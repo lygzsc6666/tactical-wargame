@@ -1,0 +1,86 @@
+package com.tacticalwargame.core.combat;
+
+/**
+ * 弹道与穿深计算（纯 Java，零游戏依赖）。
+ * 所有入参都是 {@link WeaponProfile} 与原始 double，不再依赖 ShipStats。
+ */
+public final class CombatMath {
+
+    /** 手动射击的固定散布半径（米）。 */
+    public static final double MANUAL_SPREAD = 15.0D;
+
+    private CombatMath() {
+    }
+
+    /** 散布半径：自动射击按武器散布与距离放大，手动固定 15 米。 */
+    public static double spreadRadius(WeaponProfile weapon, double distance, boolean manual) {
+        if (weapon == null) {
+            return 0.0D;
+        }
+        double base = Math.max(0.0D, weapon.dispersion()) / 2.0D;
+        double range = Math.max(1.0D, weapon.range());
+        double auto = base * (1.0D + distance / range) * 2.0D;
+        if (weapon.isTorpedo()) {
+            auto *= 0.5D;
+        }
+        return manual ? MANUAL_SPREAD : auto;
+    }
+
+    /** 距离衰减：远处穿深下降，最低保留 55%。 */
+    public static double falloff(double distance, double range) {
+        if (range <= 0.0D) {
+            return 1.0D;
+        }
+        return Math.max(0.55D, 1.0D - 0.25D * (distance / range));
+    }
+
+    /**
+     * 穿深阶梯：穿透力 = damage × 衰减，与装甲比较。
+     * ≥ 装甲×10 全伤；≥ ×5 六成；≥ ×2 两成半；否则跳弹。
+     */
+    public static double penetrationDamage(WeaponProfile weapon, double armor, double distance) {
+        if (weapon == null) {
+            return 0.0D;
+        }
+        double penetration = weapon.damage() * falloff(distance, weapon.range());
+        double safeArmor = Math.max(1.0D, armor);
+        double multiplier;
+        if (penetration >= safeArmor * 10.0D) {
+            multiplier = 1.0D;
+        } else if (penetration >= safeArmor * 5.0D) {
+            multiplier = 0.6D;
+        } else if (penetration >= safeArmor * 2.0D) {
+            multiplier = 0.25D;
+        } else {
+            multiplier = 0.0D;
+        }
+        return weapon.damage() * multiplier;
+    }
+
+    /** 飞行 tick 数（20 tick/s）。 */
+    public static int flightTicks(WeaponProfile weapon, double distance) {
+        if (weapon == null || weapon.projectileSpeed() <= 0.0D) {
+            return 1;
+        }
+        double seconds = Math.max(0.0D, distance) / weapon.projectileSpeed();
+        return Math.max(1, (int) Math.round(seconds * 20.0D));
+    }
+
+    /** 提前量：目标匀速直线运动，迭代两次求交点。 */
+    public static double[] predictImpact(double attackerX, double attackerY,
+                                         double targetX, double targetY,
+                                         double targetHeading, double targetSpeed,
+                                         double projectileSpeed) {
+        double rad = Math.toRadians(targetHeading);
+        double vx = Math.sin(rad) * targetSpeed;
+        double vy = -Math.cos(rad) * targetSpeed;
+        double speed = Math.max(1.0D, projectileSpeed);
+        double t = Math.hypot(targetX - attackerX, targetY - attackerY) / speed;
+        for (int i = 0; i < 2; i++) {
+            double px = targetX + vx * t;
+            double py = targetY + vy * t;
+            t = Math.hypot(px - attackerX, py - attackerY) / speed;
+        }
+        return new double[]{targetX + vx * t, targetY + vy * t};
+    }
+}

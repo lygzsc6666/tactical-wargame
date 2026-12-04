@@ -1,0 +1,28 @@
+# Gradle / build
+.gradle/
+build/
+run/
+out/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# 构建产物 jar（发布走 GitHub Releases）
+tactical_wargame-*.jar
+
+# MCEF 二进制依赖（见 docs/mcef-setup.md 下载）
+libs/mcef/*.jar
+
+# 备份 / 临时
+*.bak
+*.bak-*
+*.log
+
+# OS
+Thumbs.db
+.DS_Store

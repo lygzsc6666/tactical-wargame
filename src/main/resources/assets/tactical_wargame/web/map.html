@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>海战准备 - 选择战场</title>
+  <link rel="stylesheet" href="map.css">
+</head>
+<body>
+  <div id="app">
+    <header>
+      <div class="title">海战准备 <span class="dim">/ 选择战场</span></div>
+      <div class="dim" id="names"></div>
+      <button id="return" class="ghost">返回大厅</button>
+    </header>
+
+    <main>
+      <div id="maps" class="maps"></div>
+    </main>
+
+    <footer>
+      <div class="picks">
+        <div id="selfPick" class="pick">你选择了：<span class="none">—</span></div>
+        <div id="oppPick" class="pick">对手选择了：<span class="none">—</span></div>
+      </div>
+      <button id="enter" class="primary" disabled>进入配兵</button>
+    </footer>
+  </div>
+  <script src="map.js"></script>
+</body>
+</html>

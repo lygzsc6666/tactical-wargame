@@ -1,0 +1,6 @@
+* text=auto
+*.java text
+*.md text
+*.html text
+*.css text
+*.js text

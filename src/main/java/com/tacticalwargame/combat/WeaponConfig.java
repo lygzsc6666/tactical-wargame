@@ -1,0 +1,90 @@
+package com.tacticalwargame.combat;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.tacticalwargame.core.combat.WeaponProfile;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * weapons.json 的反序列化 DTO（字段名与 JSON 严格一致）。
+ * reloadTime 以「秒」书写，转成 tick（×20）；如果写得很大（>1000）则按 tick 处理。
+ */
+public class WeaponConfig {
+
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+
+    public String id = "";
+    public String name = "";
+    public String type = WeaponProfile.TYPE_MAIN_GUN;
+    public double damage;
+    public double range;
+    public double dispersion;
+    public double reloadTime = 6.0D;
+    public double projectileSpeed = 800.0D;
+    public int ammo = 120;
+    public int salvoCount = 1;
+
+    public WeaponProfile toProfile() {
+        int ticks = this.reloadTime > 1000.0D
+                ? (int) Math.round(this.reloadTime)
+                : (int) Math.round(this.reloadTime * 20.0D);
+        return new WeaponProfile(this.id, this.name, this.type, this.damage, this.range,
+                this.dispersion, Math.max(1, ticks), this.projectileSpeed,
+                Math.max(1, this.ammo), Math.max(1, this.salvoCount));
+    }
+
+    /** 一个文件可以是单个对象，也可以是数组。 */
+    public static List<WeaponProfile> parse(String json) {
+        List<WeaponProfile> out = new ArrayList<>();
+        String trimmed = json == null ? "" : json.trim();
+        if (trimmed.isEmpty()) {
+            return out;
+        }
+        if (trimmed.startsWith("[")) {
+            WeaponConfig[] array = GSON.fromJson(trimmed, WeaponConfig[].class);
+            if (array != null) {
+                for (WeaponConfig config : array) {
+                    if (config != null) {
+                        out.add(config.toProfile());
+                    }
+                }
+            }
+        } else {
+            WeaponConfig config = GSON.fromJson(trimmed, WeaponConfig.class);
+            if (config != null) {
+                out.add(config.toProfile());
+            }
+        }
+        return out;
+    }
+
+    public static String sampleJson() {
+        WeaponConfig gun = new WeaponConfig();
+        gun.id = "type94_gun";
+        gun.name = "九四式 127mm 炮";
+        gun.type = WeaponProfile.TYPE_MAIN_GUN;
+        gun.damage = 1200;
+        gun.range = 12000;
+        gun.dispersion = 80;
+        gun.reloadTime = 6;
+        gun.projectileSpeed = 800;
+        gun.ammo = 240;
+        gun.salvoCount = 1;
+
+        WeaponConfig torpedo = new WeaponConfig();
+        torpedo.id = "type93_torpedo";
+        torpedo.name = "九三式酸素鱼雷";
+        torpedo.type = WeaponProfile.TYPE_TORPEDO;
+        torpedo.damage = 8000;
+        torpedo.range = 20000;
+        torpedo.dispersion = 20;
+        torpedo.reloadTime = 30;
+        torpedo.projectileSpeed = 20;
+        torpedo.ammo = 9;
+        torpedo.salvoCount = 1;
+
+        return GSON.toJson(List.of(gun, torpedo));
+    }
+}

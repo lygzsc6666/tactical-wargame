@@ -1,0 +1,102 @@
+plugins {
+    id 'eclipse'
+    id 'idea'
+    id 'maven-publish'
+    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+// 1.20.1 跑在 Java 17 上
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+// 源码与资源里有中文，必须显式指定 UTF-8（否则中文 Windows 上按 GBK 读，中文字面量变 ?）
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+tasks.withType(ProcessResources).configureEach {
+    filteringCharset = 'UTF-8'
+}
+
+minecraft {
+    mappings channel: mapping_channel, version: mapping_version
+    copyIdeResources = true
+
+    runs {
+        client {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'info'
+            mods {
+                tactical_wargame {
+                    source sourceSets.main
+                }
+            }
+        }
+        server {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'info'
+            args '--nogui'
+            mods {
+                tactical_wargame {
+                    source sourceSets.main
+                }
+            }
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'MinecraftForge'
+        url = 'https://maven.minecraftforge.net/'
+    }
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+}
+
+// ---------------------------------------------------------------------------
+// MCEF（可选客户端依赖）
+//
+// 默认构建不拉取 MCEF，保证离线 / CI 可用；只有传 -Pmcef 时才：
+//   1) 添加 MCEF 的 maven 仓库
+//   2) 编译 src/mcef/java（McefTestScreen 等）
+//   3) 引入 MCEF API（compileOnly）与运行时实现（runtimeOnly）
+//
+// 用法：  gradle build -Pmcef
+// 注意：  游戏里仍需要把 mcef-forge 的 jar 放进 mods（或由启动器提供）
+// ---------------------------------------------------------------------------
+if (project.hasProperty('mcef')) {
+    dependencies {
+        // 用本地 jar，避免 ForgeGradle 在解析远程仓库时崩溃（artifactural 兼容问题）
+        // 下载地址：https://mcef-download.cinemamod.com/repositories/releases/com/cinemamod/
+        compileOnly files('libs/mcef/mcef-forge-2.1.6-1.20.1.jar')
+        runtimeOnly files('libs/mcef/mcef-forge-2.1.6-1.20.1.jar')
+    }
+
+    sourceSets.main.java.srcDir 'src/mcef/java'
+}
+
+// 1.20.1 生产环境使用 SRG 中间名，必须 reobf 才能在正式服加载
+tasks.named('jar', Jar).configure {
+    manifest {
+        attributes([
+                'Specification-Title'    : mod_id,
+                'Specification-Vendor'   : mod_authors,
+                'Specification-Version'  : '1',
+                'Implementation-Title'   : project.name,
+                'Implementation-Version' : project.jar.archiveVersion,
+                'Implementation-Vendor'  : mod_authors
+        ])
+    }
+    finalizedBy 'reobfJar'
+}

@@ -1,0 +1,130 @@
+package com.tacticalwargame.battle;
+
+import com.tacticalwargame.network.NetworkHandler;
+import com.tacticalwargame.network.packet.S2C_BattleLogPacket;
+import com.tacticalwargame.network.packet.S2C_BattleEndPacket;
+import com.tacticalwargame.network.packet.S2C_ShellImpactPacket;
+import com.tacticalwargame.network.packet.S2CSyncShipPositionsPacket;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * 服务端战斗驱动器：每 tick 推进所有进行中的 BattleInstance，
+ * 下发位置（每 2 tick）、战术日志、以及炮弹落点结算。
+ */
+public final class BattleManager {
+
+    private static final Map<UUID, BattleInstance> BY_PLAYER = new HashMap<>();
+    private static int syncCounter;
+
+    private BattleManager() {
+    }
+
+    public static void start(BattleSession session, BattleInstance instance) {
+        BY_PLAYER.put(session.getPlayerA(), instance);
+        BY_PLAYER.put(session.getPlayerB(), instance);
+        session.setStarted(true);
+    }
+
+    public static BattleInstance get(UUID playerId) {
+        return playerId == null ? null : BY_PLAYER.get(playerId);
+    }
+
+    public static void remove(UUID playerId) {
+        BattleInstance instance = BY_PLAYER.remove(playerId);
+        if (instance != null) {
+            BY_PLAYER.remove(instance.getPlayerA());
+            BY_PLAYER.remove(instance.getPlayerB());
+        }
+    }
+
+    public static void tick(MinecraftServer server) {
+        if (BY_PLAYER.isEmpty()) {
+            return;
+        }
+        double dt = 1.0D / 20.0D;
+        Set<BattleInstance> instances = new LinkedHashSet<>(BY_PLAYER.values());
+        for (BattleInstance instance : instances) {
+            instance.tick(dt);
+            drainLogs(server, instance);
+            drainImpacts(server, instance);
+            sendEndIfNeeded(server, instance);
+        }
+
+        syncCounter++;
+        if (syncCounter % 2 != 0) {
+            return;
+        }
+        for (BattleInstance instance : instances) {
+            broadcast(server, instance);
+        }
+    }
+
+    private static void drainLogs(MinecraftServer server, BattleInstance instance) {
+        for (BattleInstance.BattleLog log : instance.drainLogs()) {
+            if (log.recipient() == null) {
+                // 公开战报（例如某舰沉没），双方都可见
+                sendTo(server, instance.getPlayerA(), new S2C_BattleLogPacket(log.text()));
+                sendTo(server, instance.getPlayerB(), new S2C_BattleLogPacket(log.text()));
+            } else {
+                // 指令型日志只发给所属方，敌方看不到
+                sendTo(server, log.recipient(), new S2C_BattleLogPacket(log.text()));
+            }
+        }
+    }
+
+    private static void drainImpacts(MinecraftServer server, BattleInstance instance) {
+        // 落点结算已在 tick 内完成，这里只负责广播
+        for (BattleInstance.Impact impact : instance.drainImpacts()) {
+            S2C_ShellImpactPacket packet = new S2C_ShellImpactPacket(impact.shellId(),
+                    impact.x(), impact.y(), impact.hit(), impact.targetId(),
+                    impact.damage(), impact.sunk());
+            sendTo(server, instance.getPlayerA(), packet);
+            sendTo(server, instance.getPlayerB(), packet);
+        }
+    }
+
+    private static void sendEndIfNeeded(MinecraftServer server, BattleInstance instance) {
+        BattleInstance.BattleReport report = instance.pollReport();
+        if (report == null) {
+            return;
+        }
+        S2C_BattleEndPacket packet = new S2C_BattleEndPacket(report.winnerSide(), report.reason(),
+                report.killsA(), report.killsB(), report.damageA(), report.damageB());
+        sendTo(server, instance.getPlayerA(), packet);
+        sendTo(server, instance.getPlayerB(), packet);
+    }
+
+    /** 立刻给双方各发一次快照（开局时用）。 */
+    public static void broadcastNow(MinecraftServer server, BattleInstance instance) {
+        broadcast(server, instance);
+    }
+
+    private static void broadcast(MinecraftServer server, BattleInstance instance) {
+        sendSnapshot(server, instance, instance.getPlayerA());
+        sendSnapshot(server, instance, instance.getPlayerB());
+    }
+
+    private static void sendSnapshot(MinecraftServer server, BattleInstance instance, UUID playerId) {
+        ServerPlayer player = server.getPlayerList().getPlayer(playerId);
+        if (player == null) {
+            return;
+        }
+        NetworkHandler.sendToPlayer(player,
+                new S2CSyncShipPositionsPacket(instance.snapshotsFor(playerId)));
+    }
+
+    private static void sendTo(MinecraftServer server, UUID playerId, Object packet) {
+        ServerPlayer player = server.getPlayerList().getPlayer(playerId);
+        if (player == null) {
+            return;
+        }
+        NetworkHandler.sendToPlayer(player, packet);
+    }
+}

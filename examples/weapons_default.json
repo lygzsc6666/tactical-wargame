@@ -1,0 +1,26 @@
+[
+  {
+    "id": "type94_gun",
+    "name": "九四式 127mm 炮",
+    "type": "MAIN_GUN",
+    "damage": 1200,
+    "range": 12000,
+    "dispersion": 80,
+    "reloadTime": 6,
+    "projectileSpeed": 800,
+    "ammo": 240,
+    "salvoCount": 1
+  },
+  {
+    "id": "type93_torpedo",
+    "name": "九三式酸素鱼雷",
+    "type": "TORPEDO",
+    "damage": 8000,
+    "range": 20000,
+    "dispersion": 20,
+    "reloadTime": 30,
+    "projectileSpeed": 20,
+    "ammo": 9,
+    "salvoCount": 1
+  }
+]

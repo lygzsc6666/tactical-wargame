@@ -1,0 +1,77 @@
+package com.tacticalwargame.network.packet;
+
+import com.tacticalwargame.client.ClientPacketHandlers;
+import com.tacticalwargame.ship.ShipSnapshot;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.network.NetworkEvent;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+
+/** 服务端定期同步可见舰船位置。 */
+public class S2CSyncShipPositionsPacket {
+
+    private final List<ShipSnapshot> ships;
+
+    public S2CSyncShipPositionsPacket(List<ShipSnapshot> ships) {
+        this.ships = ships == null ? new ArrayList<>() : ships;
+    }
+
+    public S2CSyncShipPositionsPacket(FriendlyByteBuf buf) {
+        int count = buf.readVarInt();
+        List<ShipSnapshot> list = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            int id = buf.readVarInt();
+            String modelId = buf.readUtf(64);
+            boolean mine = buf.readBoolean();
+            double x = buf.readDouble();
+            double y = buf.readDouble();
+            double heading = buf.readDouble();
+            double speed = buf.readDouble();
+            boolean grounded = buf.readBoolean();
+            double hullLength = buf.readDouble();
+            boolean hasTarget = buf.readBoolean();
+            double targetX = buf.readDouble();
+            double targetY = buf.readDouble();
+            double hp = buf.readDouble();
+            double maxHp = buf.readDouble();
+            list.add(new ShipSnapshot(id, modelId, mine, x, y, heading, speed, grounded, hullLength,
+                    hasTarget, targetX, targetY, hp, maxHp));
+        }
+        this.ships = list;
+    }
+
+    public void encode(FriendlyByteBuf buf) {
+        buf.writeVarInt(this.ships.size());
+        for (ShipSnapshot ship : this.ships) {
+            buf.writeVarInt(ship.getId());
+            buf.writeUtf(ship.getModelId(), 64);
+            buf.writeBoolean(ship.isMine());
+            buf.writeDouble(ship.getX());
+            buf.writeDouble(ship.getY());
+            buf.writeDouble(ship.getHeading());
+            buf.writeDouble(ship.getSpeed());
+            buf.writeBoolean(ship.isGrounded());
+            buf.writeDouble(ship.getHullLength());
+            buf.writeBoolean(ship.hasFormationTarget());
+            buf.writeDouble(ship.getFormationTargetX());
+            buf.writeDouble(ship.getFormationTargetY());
+            buf.writeDouble(ship.getHp());
+            buf.writeDouble(ship.getMaxHp());
+        }
+    }
+
+    public List<ShipSnapshot> ships() {
+        return this.ships;
+    }
+
+    public static void handle(S2CSyncShipPositionsPacket msg, Supplier<NetworkEvent.Context> ctxSupplier) {
+        NetworkEvent.Context ctx = ctxSupplier.get();
+        ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                () -> () -> ClientPacketHandlers.handleSyncShipPositions(msg.ships())));
+        ctx.setPacketHandled(true);
+    }
+}

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>海战准备 - 配兵</title>
+  <link rel="stylesheet" href="fleet.css">
+</head>
+<body>
+  <div id="app">
+    <header>
+      <div class="title">海战准备 <span class="dim">/ 配兵</span></div>
+      <div class="capwrap">
+        <div class="capacity">容量 <span id="used">0</span> / <span id="cap">50</span></div>
+        <div class="capbar"><div id="capfill" class="capfill"></div></div>
+      </div>
+      <button id="return" class="ghost">Return to Java UI</button>
+    </header>
+
+    <main>
+      <section class="panel">
+        <div class="panel-title">可用舰船 <span class="dim">点击加入</span></div>
+        <div id="available" class="list"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-title">已选舰队 <span class="dim">点击移除</span></div>
+        <div id="selected" class="list"></div>
+      </section>
+    </main>
+
+    <footer>
+      <div id="status" class="status">等待服务端下发舰船目录…</div>
+      <button id="ready" class="primary">准备就绪</button>
+    </footer>
+
+    <div id="tooltip" class="tooltip"></div>
+    <div id="overlay" class="overlay">
+      <div class="overlay-box">
+        <div class="overlay-title">已登记就绪</div>
+        <div class="overlay-sub">等待对手…</div>
+      </div>
+    </div>
+  </div>
+  <script src="fleet.js"></script>
+</body>
+</html>

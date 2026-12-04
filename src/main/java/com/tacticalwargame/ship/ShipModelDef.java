@@ -1,0 +1,103 @@
+package com.tacticalwargame.ship;
+
+import com.google.gson.annotations.SerializedName;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** 具体舰船型号（对应 JSON 的 models 数组）。 */
+public class ShipModelDef {
+
+    private String modelId = "";
+    private String displayName = "";
+    private String classId = "";
+
+    /** 可选：继承另一个型号的属性覆盖链。 */
+    @SerializedName("parentModelId")
+    private String parentModelId;
+
+    /** 可选：字段名 -> 数值。 */
+    private Map<String, Double> statsOverride = new LinkedHashMap<>();
+
+    /** 可选：模块列表，例如 engine / boiler / turret_1。 */
+    private List<String> modules = new ArrayList<>();
+
+    /** 出厂武器 id 列表（指向 WeaponCatalog）。旧配置缺省时由 LoadoutResolver 兜底。 */
+    private List<String> defaultWeapons = new ArrayList<>();
+
+    public String getModelId() {
+        return this.modelId == null ? "" : this.modelId;
+    }
+
+    public void setModelId(String modelId) {
+        this.modelId = modelId;
+    }
+
+    public String getDisplayName() {
+        return this.displayName == null ? "" : this.displayName;
+    }
+
+    public void setDisplayName(String displayName) {
+        this.displayName = displayName;
+    }
+
+    public String getClassId() {
+        return this.classId == null ? "" : this.classId;
+    }
+
+    public void setClassId(String classId) {
+        this.classId = classId;
+    }
+
+    public String getParentModelId() {
+        return this.parentModelId;
+    }
+
+    public void setParentModelId(String parentModelId) {
+        this.parentModelId = parentModelId;
+    }
+
+    public boolean hasParent() {
+        return this.parentModelId != null && !this.parentModelId.isBlank();
+    }
+
+    public Map<String, Double> getStatsOverride() {
+        if (this.statsOverride == null) {
+            this.statsOverride = new LinkedHashMap<>();
+        }
+        return this.statsOverride;
+    }
+
+    public void setStatsOverride(Map<String, Double> statsOverride) {
+        this.statsOverride = statsOverride;
+    }
+
+    public List<String> getDefaultWeapons() {
+        if (this.defaultWeapons == null) {
+            this.defaultWeapons = new ArrayList<>();
+        }
+        return this.defaultWeapons;
+    }
+
+    public void setDefaultWeapons(List<String> defaultWeapons) {
+        this.defaultWeapons = defaultWeapons;
+    }
+
+    public List<String> getModules() {
+        if (this.modules == null) {
+            this.modules = new ArrayList<>();
+        }
+        return this.modules;
+    }
+
+    public void setModules(List<String> modules) {
+        this.modules = modules;
+    }
+
+    @Override
+    public String toString() {
+        return this.modelId + " (" + getClassId() + ")";
+    }
+}

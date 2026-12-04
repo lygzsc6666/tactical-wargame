@@ -1,0 +1,100 @@
+package com.tacticalwargame.ship;
+
+/**
+ * 一条战舰的同步快照（网络包与服务端→客户端传输用）。
+ * 带阵位目标与血量，客户端据此画虚线、血条。
+ */
+public class ShipSnapshot {
+
+    private final int id;
+    private final String modelId;
+    private final boolean mine;
+    private final double x;
+    private final double y;
+    private final double heading;
+    private final double speed;
+    private final boolean grounded;
+    private final double hullLength;
+
+    private final boolean hasFormationTarget;
+    private final double formationTargetX;
+    private final double formationTargetY;
+    private final double hp;
+    private final double maxHp;
+
+    public ShipSnapshot(int id, String modelId, boolean mine, double x, double y,
+                        double heading, double speed, boolean grounded, double hullLength,
+                        boolean hasFormationTarget, double formationTargetX, double formationTargetY,
+                        double hp, double maxHp) {
+        this.id = id;
+        this.modelId = modelId == null ? "" : modelId;
+        this.mine = mine;
+        this.x = x;
+        this.y = y;
+        this.heading = heading;
+        this.speed = speed;
+        this.grounded = grounded;
+        this.hullLength = hullLength;
+        this.hasFormationTarget = hasFormationTarget;
+        this.formationTargetX = formationTargetX;
+        this.formationTargetY = formationTargetY;
+        this.hp = hp;
+        this.maxHp = maxHp;
+    }
+
+    public int getId() {
+        return this.id;
+    }
+
+    public String getModelId() {
+        return this.modelId;
+    }
+
+    public boolean isMine() {
+        return this.mine;
+    }
+
+    public double getX() {
+        return this.x;
+    }
+
+    public double getY() {
+        return this.y;
+    }
+
+    public double getHeading() {
+        return this.heading;
+    }
+
+    public double getSpeed() {
+        return this.speed;
+    }
+
+    public boolean isGrounded() {
+        return this.grounded;
+    }
+
+    public double getHullLength() {
+        return this.hullLength;
+    }
+
+    public boolean hasFormationTarget() {
+        return this.hasFormationTarget;
+    }
+
+    public double getFormationTargetX() {
+        return this.formationTargetX;
+    }
+
+    public double getFormationTargetY() {
+        return this.formationTargetY;
+    }
+
+    public double getHp() {
+        return this.hp;
+    }
+
+    public double getMaxHp() {
+        return this.maxHp;
+    }
+}

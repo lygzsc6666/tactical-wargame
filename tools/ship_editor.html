@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>战术兵棋推演 · 舰船配置生成器</title>
+<style>
+  :root{--bg:#0d1117;--panel:#161b22;--line:#30363d;--text:#c9d1d9;--dim:#8b949e;--accent:#58a6ff;
+        --ok:#3fb950;--bad:#f85149;--warn:#d29922}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+    font:13px/1.5 Consolas,"Cascadia Mono","Microsoft YaHei",monospace}
+  #app{display:flex;height:100vh;overflow:hidden}
+  #left{width:420px;min-width:420px;height:100%;background:var(--panel);
+    border-right:1px solid var(--line);padding:12px;overflow-y:auto}
+  #right{flex:1;display:flex;flex-direction:column;padding:12px;gap:8px;overflow:hidden}
+  h1{font-size:14px;margin:0 0 8px;letter-spacing:.5px}
+  h2{font-size:12px;margin:0 0 6px;color:var(--dim);text-transform:uppercase;letter-spacing:1px}
+  fieldset{border:1px solid var(--line);border-radius:6px;margin:0 0 10px;padding:8px 10px}
+  legend{color:var(--dim);font-size:11px;padding:0 4px}
+  label.r{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+  label.r span{width:96px;color:var(--dim);font-size:11px;flex:none}
+  input,select{background:#0d1117;color:var(--text);border:1px solid var(--line);border-radius:4px;
+    padding:4px 6px;font:12px Consolas,monospace;min-width:0;flex:1}
+  input:focus,select:focus{outline:1px solid var(--accent);border-color:var(--accent)}
+  button{cursor:pointer;font:12px Consolas,monospace}
+  .btn{background:#21262d;color:var(--text);border:1px solid var(--line);border-radius:4px;padding:5px 10px}
+  .btn:hover{background:#2d333b}
+  .btn.primary{background:#1f6feb;border-color:#388bfd;color:#fff;font-weight:600}
+  .btn.danger{color:#ffb4ab;border-color:#6b2b2b}
+  .btn.small{padding:2px 6px;font-size:11px}
+  .row{display:flex;gap:6px;align-items:center}
+  .list{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+  .item{border:1px solid var(--line);border-radius:4px;padding:5px 6px;background:#0f141a}
+  .item .t{display:flex;justify-content:space-between;gap:6px;align-items:center}
+  .item .m{color:var(--dim);font-size:11px;margin-top:2px}
+  .tag{font-size:10px;border:1px solid var(--line);border-radius:3px;padding:0 4px;color:var(--dim)}
+  #err{color:var(--bad);font-size:12px;min-height:18px;margin:6px 0 0}
+  #okmsg{color:var(--ok);font-size:12px;min-height:0}
+  textarea{flex:1;width:100%;background:#0b0f14;color:#7ee787;border:1px solid var(--line);
+    border-radius:4px;padding:10px;font:11.5px/1.5 Consolas,monospace;resize:none}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .hint{color:var(--dim);font-size:11px}
+  .form{display:none;border:1px dashed var(--line);border-radius:4px;padding:8px;margin-top:8px}
+  .form.show{display:block}
+  .sub{border:1px solid var(--line);border-radius:4px;padding:6px;margin-bottom:6px}
+  .sub h3{font-size:11px;margin:0 0 4px;color:var(--dim)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="left">
+    <h1>舰船配置生成器</h1>
+    <div class="hint">导出到 config/tactical_wargame/ships/&lt;nationId&gt;.json</div>
+
+    <fieldset>
+      <legend>国家</legend>
+      <label class="r"><span>nationId</span><input id="nationId" value="ijn"></label>
+      <label class="r"><span>nationName</span><input id="nationName" value="大日本帝国海军"></label>
+      <label class="r"><span>torpedoRangeMul</span><input id="modTorpedo" type="number" step="0.01" value="1.0"></label>
+      <label class="r"><span>radarRangeMul</span><input id="modRadar" type="number" step="0.01" value="1.0"></label>
+      <label class="r"><span>nightVisionMul</span><input id="modNight" type="number" step="0.01" value="1.0"></label>
+      <p class="hint" style="margin:0 0 4px 102px">夜间目视倍率，越大看得越远</p>
+      <label class="r"><span>mainGunRangeMul</span><input id="modMainGun" type="number" step="0.01" value="1.0"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>舰种分类 classes</legend>
+      <div class="row">
+        <button class="btn" id="btnAddClass">添加分类</button>
+        <button class="btn small" id="btnFillSample">填充示例数据</button>
+      </div>
+      <div class="list" id="classList"></div>
+
+      <div class="form" id="classForm">
+        <label class="r"><span>classId</span><input id="cId" placeholder="destroyer"></label>
+        <label class="r"><span>displayName</span><input id="cName" placeholder="驱逐舰"></label>
+        <label class="r"><span>pointCost</span><input id="cCost" type="number" min="1" step="1" value="2"></label>
+        <div class="sub">
+          <h3>baseStats</h3>
+          <label class="r"><span>firepower</span><input id="cFirepower" type="number" step="0.1" value="30"></label>
+          <label class="r"><span>armor</span><input id="cArmor" type="number" step="0.1" value="15"></label>
+          <label class="r"><span>maxSpeed</span><input id="cMaxSpeed" type="number" step="0.1" value="15"></label>
+          <label class="r"><span>turnRate</span><input id="cTurnRate" type="number" step="0.1" value="3"></label>
+          <label class="r"><span>acceleration</span><input id="cAccel" type="number" step="0.1" value="0.5"></label>
+          <label class="r"><span>torpedoCount</span><input id="cTorp" type="number" step="1" value="9"></label>
+          <label class="r"><span>baseRadarRange</span><input id="cRadar" type="number" step="100" value="5000"></label>
+          <label class="r"><span>baseVisualRange</span><input id="cVisual" type="number" step="100" value="9000"></label>
+          <label class="r"><span>nightVisionRange</span><input id="cNightVision" type="number" step="100" placeholder="留空 = 目视一半"></label>        </div>
+        <div class="row">
+          <button class="btn primary" id="btnSaveClass">保存分类</button>
+          <button class="btn" id="btnCancelClass">取消</button>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>具体型号 models</legend>
+      <button class="btn" id="btnAddModel">添加型号</button>
+      <div class="list" id="modelList"></div>
+
+      <div class="form" id="modelForm">
+        <label class="r"><span>modelId</span><input id="mId" placeholder="fubuki"></label>
+        <label class="r"><span>displayName</span><input id="mName" placeholder="吹雪型"></label>
+        <label class="r"><span>classId</span><select id="mClass"></select></label>
+        <label class="r"><span>parentModelId</span><select id="mParent"></select></label>
+        <div class="sub">
+          <h3>statsOverride</h3>
+          <div id="ovRows"></div>
+          <button class="btn small" id="btnAddOverride">+ 添加字段</button>
+        </div>
+        <div class="sub">
+          <h3>modules</h3>
+          <div id="modRows"></div>
+          <button class="btn small" id="btnAddModule">+ 添加模块</button>
+        </div>
+        <div class="row">
+          <button class="btn primary" id="btnSaveModel">保存型号</button>
+          <button class="btn" id="btnCancelModel">取消</button>
+        </div>
+      </div>
+    </fieldset>
+    <div id="err"></div>
+  </div>
+
+  <div id="right">
+    <div class="toolbar">
+      <button class="btn primary" id="btnExport">导出 JSON</button>
+      <button class="btn" id="btnCopy">复制 JSON</button>
+      <button class="btn" id="btnDownload">下载 JSON</button>
+      <button class="btn" id="btnImport">导入 JSON</button>
+      <input type="file" id="fileInput" accept="application/json,.json" style="display:none">
+      <span id="okmsg"></span>
+    </div>
+    <textarea id="preview" readonly spellcheck="false"></textarea>
+    <div class="hint">右侧为实时预览；导出的字段与游戏读取的 JSON 完全一致。</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const STAT_FIELDS = ['firepower','armor','maxSpeed','turnRate','acceleration','torpedoCount','baseRadarRange','baseVisualRange','nightVisionRange','luck'];
+  const BASE_FIELDS = STAT_FIELDS.slice(0, 12);
+  const el = (id) => document.getElementById(id);
+
+  const state = {
+    nationId: 'ijn',
+    nationName: '大日本帝国海军',
+    modifiers: { torpedoRangeMul: 1.0, radarRangeMul: 1.0, nightVisionMul: 1.0, mainGunRangeMul: 1.0 },
+    classes: [],
+    models: []
+  };
+
+  let editingClass = -1;
+  let editingModel = -1;
+
+  // ---------------------------------------------------------------- 工具
+  function num(v, fallback) {
+    const n = parseFloat(v);
+    return Number.isFinite(n) ? n : fallback;
+  }
+  function setError(msg) { el('err').textContent = msg || ''; }
+  function setOk(msg) { el('okmsg').textContent = msg || ''; setTimeout(() => { el('okmsg').textContent = ''; }, 1500); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  }
+
+  // ---------------------------------------------------------------- 序列化
+  function buildPayload() {
+    const payload = {
+      nationId: el('nationId').value.trim(),
+      nationName: el('nationName').value.trim(),
+      modifiers: {
+        torpedoRangeMul: num(el('modTorpedo').value, 1.0),
+        radarRangeMul: num(el('modRadar').value, 1.0),
+        nightVisionMul: num(el('modNight').value, 1.0),
+        mainGunRangeMul: num(el('modMainGun').value, 1.0)
+      },
+      classes: state.classes.map((c) => ({
+        classId: c.classId,
+        displayName: c.displayName,
+        pointCost: c.pointCost,
+        baseStats: {
+          firepower: c.baseStats.firepower,
+          armor: c.baseStats.armor,
+          maxSpeed: c.baseStats.maxSpeed,
+          turnRate: c.baseStats.turnRate,
+          acceleration: c.baseStats.acceleration,
+          torpedoCount: c.baseStats.torpedoCount,
+          baseRadarRange: c.baseStats.baseRadarRange,
+          baseVisualRange: c.baseStats.baseVisualRange,          ...(c.baseStats.nightVisionRange > 0 ? { nightVisionRange: c.baseStats.nightVisionRange } : {})
+        }
+      })),
+      models: state.models.map((m) => {
+        const out = { modelId: m.modelId, displayName: m.displayName, classId: m.classId };
+        if (m.parentModelId) out.parentModelId = m.parentModelId;
+        if (m.statsOverride && Object.keys(m.statsOverride).length) out.statsOverride = Object.assign({}, m.statsOverride);
+        if (m.modules && m.modules.length) out.modules = m.modules.slice();
+        return out;
+      })
+    };
+    return payload;
+  }
+
+  function hasCycle(models) {
+    const byId = new Map(models.map((m) => [m.modelId, m]));
+    for (const m of models) {
+      const seen = new Set();
+      let cur = m;
+      while (cur && cur.parentModelId) {
+        if (seen.has(cur.modelId)) return cur.modelId;
+        seen.add(cur.modelId);
+        cur = byId.get(cur.parentModelId);
+      }
+    }
+    return null;
+  }
+
+  function validate() {
+    const payload = buildPayload();
+    if (!payload.nationId) return 'nationId 不能为空';
+    if (payload.classes.length === 0) return '至少需要一个舰种分类';
+    if (payload.models.length === 0) return '至少需要一个型号';
+
+    const classIds = new Set();
+    for (const c of payload.classes) {
+      if (!c.classId) return 'classId 不能为空';
+      if (classIds.has(c.classId)) return 'classId 重复：' + c.classId;
+      if (!Number.isInteger(c.pointCost) || c.pointCost <= 0) return 'classId ' + c.classId + ' 的 pointCost 必须是正整数';
+      classIds.add(c.classId);
+    }
+
+    const modelIds = new Set();
+    for (const m of payload.models) {
+      if (!m.modelId) return 'modelId 不能为空';
+      if (modelIds.has(m.modelId)) return 'modelId 重复：' + m.modelId;
+      modelIds.add(m.modelId);
+    }
+    for (const m of payload.models) {
+      if (!classIds.has(m.classId)) return '型号 ' + m.modelId + ' 的 classId 不存在：' + m.classId;
+      if (m.parentModelId && !modelIds.has(m.parentModelId)) {
+        return '型号 ' + m.modelId + ' 的 parentModelId 不存在：' + m.parentModelId;
+      }
+      for (const k of Object.keys(m.statsOverride || {})) {
+        if (!STAT_FIELDS.includes(k)) return '型号 ' + m.modelId + ' 的 statsOverride 含非法字段：' + k;
+        if (typeof m.statsOverride[k] !== 'number' || !Number.isFinite(m.statsOverride[k])) {
+          return '型号 ' + m.modelId + ' 的 statsOverride.' + k + ' 必须是数字';
+        }
+      }
+    }
+    if (hasCycle(payload.models)) return '型号继承链存在循环：' + hasCycle(payload.models);
+    return null;
+  }
+
+  function renderJson() {
+    el('preview').value = JSON.stringify(buildPayload(), null, 2);
+  }
+
+  // ---------------------------------------------------------------- 列表渲染
+  function renderClasses() {
+    const box = el('classList');
+    if (!state.classes.length) { box.innerHTML = '<div class="hint">还没有分类</div>'; return; }
+    box.innerHTML = state.classes.map((c, i) =>
+      '<div class="item"><div class="t"><b>' + esc(c.classId) + '</b>' +
+      '<span><button class="btn small" data-act="edit-class" data-i="' + i + '">编辑</button> ' +
+      '<button class="btn small danger" data-act="del-class" data-i="' + i + '">删除</button></span></div>' +
+      '<div class="m">' + esc(c.displayName) + ' · ' + c.pointCost + ' 点 · spd ' + c.baseStats.maxSpeed +
+      ' · fp ' + c.baseStats.firepower + '</div></div>').join('');
+  }
+
+  function renderModels() {
+    const box = el('modelList');
+    if (!state.models.length) { box.innerHTML = '<div class="hint">还没有型号</div>'; return; }
+    box.innerHTML = state.models.map((m, i) =>
+      '<div class="item"><div class="t"><b>' + esc(m.modelId) + '</b>' +
+      '<span><button class="btn small" data-act="edit-model" data-i="' + i + '">编辑</button> ' +
+      '<button class="btn small danger" data-act="del-model" data-i="' + i + '">删除</button></span></div>' +
+      '<div class="m">' + esc(m.displayName) + ' · class=' + esc(m.classId) +
+      (m.parentModelId ? ' · <span class="tag">继承 ' + esc(m.parentModelId) + '</span>' : '') +
+      (m.modules && m.modules.length ? ' · 模块 ' + m.modules.length + ' 个' : '') +
+      (m.statsOverride && Object.keys(m.statsOverride).length ? ' · 覆盖 ' + Object.keys(m.statsOverride).length + ' 项' : '') +
+      '</div></div>').join('');
+  }
+
+  function renderAll() { renderClasses(); renderModels(); renderJson(); }
+
+  // ---------------------------------------------------------------- 分类表单
+  function openClassForm(index) {
+    editingClass = index;
+    const c = index >= 0 ? state.classes[index] : null;
+    el('cId').value = c ? c.classId : '';
+    el('cName').value = c ? c.displayName : '';
+    el('cCost').value = c ? c.pointCost : 2;
+    const b = c ? c.baseStats : { firepower: 30, armor: 15, maxSpeed: 15, turnRate: 3, acceleration: 0.5, torpedoCount: 9, baseRadarRange: 5000, baseVisualRange: 9000, nightVisionRange: 6000 };
+    el('cFirepower').value = b.firepower; el('cArmor').value = b.armor; el('cMaxSpeed').value = b.maxSpeed;
+    el('cTurnRate').value = b.turnRate; el('cAccel').value = b.acceleration;
+    el('cTorp').value = b.torpedoCount; el('cRadar').value = b.baseRadarRange;
+    el('cVisual').value = b.baseVisualRange;
+    el('cNightVision').value = b.nightVisionRange > 0 ? b.nightVisionRange : '';
+    el('classForm').classList.add('show');
+    setError('');
+  }
+  function closeClassForm() { el('classForm').classList.remove('show'); editingClass = -1; }
+
+  function saveClass() {
+    const classId = el('cId').value.trim();
+    const displayName = el('cName').value.trim();
+    const pointCost = parseInt(el('cCost').value, 10);
+    if (!classId) { setError('classId 不能为空'); return; }
+    if (!displayName) { setError('displayName 不能为空'); return; }
+    if (!Number.isInteger(pointCost) || pointCost <= 0) { setError('pointCost 必须是正整数'); return; }
+    const dup = state.classes.some((c, i) => c.classId === classId && i !== editingClass);
+    if (dup) { setError('classId 重复：' + classId); return; }
+
+    const def = {
+      classId,
+      displayName,
+      pointCost,
+      baseStats: {
+        firepower: num(el('cFirepower').value, 0),
+        armor: num(el('cArmor').value, 0),
+        maxSpeed: num(el('cMaxSpeed').value, 0),
+        turnRate: num(el('cTurnRate').value, 0),
+        acceleration: num(el('cAccel').value, 0),
+        torpedoCount: num(el('cTorp').value, 0),
+        baseRadarRange: num(el('cRadar').value, 0),
+        baseVisualRange: num(el('cVisual').value, 0),
+        nightVisionRange: num(el('cNightVision').value, 0),      }
+    };
+    if (editingClass >= 0) state.classes[editingClass] = def; else state.classes.push(def);
+    closeClassForm();
+    renderAll();
+    setError('');
+  }
+
+  // ---------------------------------------------------------------- 型号表单
+  function renderOverrideRows(rows) {
+    const box = el('ovRows');
+    box.innerHTML = '';
+    (rows || []).forEach((r) => addOverrideRow(r.field, r.value));
+  }
+  function addOverrideRow(field, value) {
+    const box = el('ovRows');
+    const div = document.createElement('div');
+    div.className = 'row';
+    div.style.marginBottom = '4px';
+    const opts = STAT_FIELDS.map((f) => '<option' + (f === field ? ' selected' : '') + '>' + f + '</option>').join('');
+    div.innerHTML = '<select class="ov-field" style="flex:1">' + opts + '</select>' +
+      '<input class="ov-value" type="number" step="0.1" style="width:90px" value="' + (value == null ? 0 : value) + '">' +
+      '<button class="btn small danger ov-del">×</button>';
+    div.querySelector('.ov-del').addEventListener('click', () => div.remove());
+    box.appendChild(div);
+  }
+  function renderModuleRows(list) {
+    const box = el('modRows');
+    box.innerHTML = '';
+    (list || []).forEach((m) => addModuleRow(m));
+  }
+  function addModuleRow(value) {
+    const box = el('modRows');
+    const div = document.createElement('div');
+    div.className = 'row';
+    div.style.marginBottom = '4px';
+    div.innerHTML = '<input class="mod-value" placeholder="engine / turret_1" style="flex:1" value="' + esc(value || '') + '">' +
+      '<button class="btn small danger mod-del">×</button>';
+    div.querySelector('.mod-del').addEventListener('click', () => div.remove());
+    box.appendChild(div);
+  }
+
+  function refreshModelSelects(selectedClass, selectedParent) {
+    const cSel = el('mClass');
+    cSel.innerHTML = state.classes.length
+      ? state.classes.map((c) => '<option value="' + esc(c.classId) + '"' +
+          (c.classId === selectedClass ? ' selected' : '') + '>' + esc(c.classId) + ' · ' + esc(c.displayName) + '</option>').join('')
+      : '<option value="">（先添加分类）</option>';
+    const pSel = el('mParent');
+    pSel.innerHTML = '<option value="">（不继承）</option>' +
+      state.models.map((m) => '<option value="' + esc(m.modelId) + '"' +
+        (m.modelId === selectedParent ? ' selected' : '') + '>' + esc(m.modelId) + ' · ' + esc(m.displayName) + '</option>').join('');
+  }
+
+  function openModelForm(index) {
+    editingModel = index;
+    const m = index >= 0 ? state.models[index] : null;
+    el('mId').value = m ? m.modelId : '';
+    el('mName').value = m ? m.displayName : '';
+    refreshModelSelects(m ? m.classId : (state.classes[0] ? state.classes[0].classId : ''),
+                        m ? m.parentModelId : '');
+    const ov = m && m.statsOverride ? Object.keys(m.statsOverride).map((k) => ({ field: k, value: m.statsOverride[k] })) : [];
+    renderOverrideRows(ov);
+    renderModuleRows(m ? m.modules : []);
+    el('modelForm').classList.add('show');
+    setError('');
+  }
+  function closeModelForm() { el('modelForm').classList.remove('show'); editingModel = -1; }
+
+  function saveModel() {
+    const modelId = el('mId').value.trim();
+    const displayName = el('mName').value.trim();
+    const classId = el('mClass').value;
+    const parentModelId = el('mParent').value;
+    if (!modelId) { setError('modelId 不能为空'); return; }
+    if (!displayName) { setError('displayName 不能为空'); return; }
+    if (!classId) { setError('必须选择一个 classId'); return; }
+    const dup = state.models.some((m, i) => m.modelId === modelId && i !== editingModel);
+    if (dup) { setError('modelId 重复：' + modelId); return; }
+    if (parentModelId === modelId) { setError('parentModelId 不能指向自己'); return; }
+
+    const statsOverride = {};
+    for (const row of el('ovRows').querySelectorAll('.row')) {
+      const field = row.querySelector('.ov-field').value;
+      const raw = row.querySelector('.ov-value').value;
+      if (!STAT_FIELDS.includes(field)) { setError('非法字段：' + field); return; }
+      const value = parseFloat(raw);
+      if (!Number.isFinite(value)) { setError(field + ' 必须是数字'); return; }
+      statsOverride[field] = value;
+    }
+    const modules = [];
+    for (const row of el('modRows').querySelectorAll('.row')) {
+      const v = row.querySelector('.mod-value').value.trim();
+      if (v) modules.push(v);
+    }
+
+    const def = { modelId, displayName, classId, parentModelId, statsOverride, modules };
+    if (editingModel >= 0) state.models[editingModel] = def; else state.models.push(def);
+
+    // 保存后立刻检查循环
+    const cycle = hasCycle(state.models.map((m) => ({
+      modelId: m.modelId, parentModelId: m.parentModelId
+    })));
+    if (cycle) {
+      state.models.pop();
+      if (editingModel >= 0) { /* 编辑模式：不恢复，直接报错 */ }
+      setError('继承链存在循环：' + cycle);
+      return;
+    }
+    closeModelForm();
+    renderAll();
+    setError('');
+  }
+
+  // ---------------------------------------------------------------- 事件
+  el('btnAddClass').addEventListener('click', () => openClassForm(-1));
+  el('btnCancelClass').addEventListener('click', closeClassForm);
+  el('btnSaveClass').addEventListener('click', saveClass);
+  el('btnAddModel').addEventListener('click', () => openModelForm(-1));
+  el('btnCancelModel').addEventListener('click', closeModelForm);
+  el('btnSaveModel').addEventListener('click', saveModel);
+  el('btnAddOverride').addEventListener('click', () => addOverrideRow('firepower', 0));
+  el('btnAddModule').addEventListener('click', () => addModuleRow(''));
+
+  el('classList').addEventListener('click', (e) => {
+    const act = e.target.getAttribute && e.target.getAttribute('data-act');
+    if (!act) return;
+    const i = parseInt(e.target.getAttribute('data-i'), 10);
+    if (act === 'edit-class') openClassForm(i);
+    if (act === 'del-class') { state.classes.splice(i, 1); renderAll(); }
+  });
+  el('modelList').addEventListener('click', (e) => {
+    const act = e.target.getAttribute && e.target.getAttribute('data-act');
+    if (!act) return;
+    const i = parseInt(e.target.getAttribute('data-i'), 10);
+    if (act === 'edit-model') openModelForm(i);
+    if (act === 'del-model') { state.models.splice(i, 1); renderAll(); }
+  });
+
+  ['nationId','nationName','modTorpedo','modRadar','modNight'].forEach((id) =>
+    el(id).addEventListener('input', renderJson));
+
+  el('btnExport').addEventListener('click', () => {
+    const err = validate();
+    setError(err || '');
+    if (err) return;
+    renderJson();
+    setOk('校验通过');
+  });
+
+  el('btnCopy').addEventListener('click', async () => {
+    const err = validate();
+    setError(err || '');
+    if (err) return;
+    const text = JSON.stringify(buildPayload(), null, 2);
+    try {
+      await navigator.clipboard.writeText(text);
+      setOk('已复制');
+    } catch (e) {
+      el('preview').select();
+      setOk('已选中，请按 Ctrl+C');
+    }
+  });
+
+  el('btnDownload').addEventListener('click', () => {
+    const err = validate();
+    setError(err || '');
+    if (err) return;
+    const payload = buildPayload();
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = (payload.nationId || 'nation') + '.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    setOk('已下载');
+  });
+
+  el('btnImport').addEventListener('click', () => el('fileInput').click());
+  el('fileInput').addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        applyImported(data);
+        setOk('已导入');
+        setError('');
+      } catch (ex) {
+        setError('导入失败：' + ex.message);
+      }
+    };
+    reader.readAsText(file, 'utf-8');
+  });
+
+  function applyImported(data) {
+    state.nationId = data.nationId || '';
+    state.nationName = data.nationName || '';
+    state.modifiers = Object.assign({ torpedoRangeMul: 1, radarRangeMul: 1, nightVisionMul: 1, mainGunRangeMul: 1 }, data.modifiers || {});
+    el('nationId').value = state.nationId;
+    el('nationName').value = state.nationName;
+    el('modTorpedo').value = state.modifiers.torpedoRangeMul;
+    el('modRadar').value = state.modifiers.radarRangeMul;
+    el('modNight').value = state.modifiers.nightVisionMul == null ? 1 : state.modifiers.nightVisionMul;
+    el('modMainGun').value = state.modifiers.mainGunRangeMul == null ? 1 : state.modifiers.mainGunRangeMul;
+
+    state.classes = (data.classes || []).map((c) => ({
+      classId: c.classId || '',
+      displayName: c.displayName || '',
+      pointCost: parseInt(c.pointCost, 10) || 1,
+      baseStats: {
+        firepower: num(c.baseStats && c.baseStats.firepower, 0),
+        armor: num(c.baseStats && c.baseStats.armor, 0),
+        maxSpeed: num(c.baseStats && c.baseStats.maxSpeed, 0),
+        turnRate: num(c.baseStats && c.baseStats.turnRate, 0),
+        acceleration: num(c.baseStats && c.baseStats.acceleration, 0),
+        torpedoCount: num(c.baseStats && c.baseStats.torpedoCount, 0),
+        baseRadarRange: num(c.baseStats && c.baseStats.baseRadarRange, 0),
+        baseVisualRange: num(c.baseStats && c.baseStats.baseVisualRange, 0),
+        nightVisionRange: num(c.baseStats && c.baseStats.nightVisionRange, 0),      }
+    }));
+    state.models = (data.models || []).map((m) => ({
+      modelId: m.modelId || '',
+      displayName: m.displayName || '',
+      classId: m.classId || '',
+      parentModelId: m.parentModelId || '',
+      statsOverride: m.statsOverride && typeof m.statsOverride === 'object' ? Object.assign({}, m.statsOverride) : {},
+      modules: Array.isArray(m.modules) ? m.modules.slice() : []
+    }));
+    renderAll();
+  }
+
+  el('btnFillSample').addEventListener('click', () => {
+    applyImported({
+      nationId: 'ijn',
+      nationName: '大日本帝国海军',
+      modifiers: { torpedoRangeMul: 1.10, radarRangeMul: 0.70, nightVisionMul: 1.20, mainGunRangeMul: 1.00 },
+      classes: [
+        { classId: 'destroyer', displayName: '驱逐舰', pointCost: 2,
+          baseStats: { firepower: 30, armor: 15, maxSpeed: 15.0, turnRate: 3.0,
+                       acceleration: 0.5, torpedoCount: 9, baseRadarRange: 5000,
+                       baseVisualRange: 9000, nightVisionRange: 6000 } },
+        { classId: 'cruiser', displayName: '巡洋舰', pointCost: 6,
+          baseStats: { firepower: 85, armor: 55, maxSpeed: 16.0, turnRate: 2.0,
+                       acceleration: 0.5, torpedoCount: 8, baseRadarRange: 8000,
+                       baseVisualRange: 11000, nightVisionRange: 7500 } }
+      ],
+      models: [
+        { modelId: 'fubuki', displayName: '吹雪型', classId: 'destroyer',
+          statsOverride: { firepower: 32 },
+          modules: ['engine', 'boiler', 'turret_1', 'turret_2', 'ammo'] },
+        { modelId: 'yukikaze', displayName: '雪风', classId: 'destroyer',
+          parentModelId: 'fubuki', statsOverride: { luck: 2.0 } }
+      ]
+    });
+    setOk('已填入示例');
+    setError('');
+  });
+
+  // ---------------------------------------------------------------- 启动
+  renderAll();
+
+  // 单测钩子（无浏览器环境时也能用）
+  const api = {
+    STAT_FIELDS,
+    state,
+    buildPayload,
+    validate,
+    hasCycle,
+    applyImported
+  };
+  if (typeof window !== 'undefined') {
+    window.__shipEditor = api;
+  } else if (typeof globalThis !== 'undefined') {
+    globalThis.__shipEditor = api;
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1085 @@
+package com.tacticalwargame.battle;
+
+import com.tacticalwargame.combat.FireStrategy;
+import com.tacticalwargame.combat.FireWeaponMode;
+import com.tacticalwargame.combat.FireWeaponType;
+import com.tacticalwargame.combat.LoadoutResolver;
+import com.tacticalwargame.combat.ShellProjectile;
+import com.tacticalwargame.combat.WeaponCatalog;
+import com.tacticalwargame.core.combat.CombatMath;
+import com.tacticalwargame.core.combat.WeaponProfile;
+import com.tacticalwargame.core.math.SimplePoint;
+import com.tacticalwargame.core.math.SimplePose;
+import com.tacticalwargame.map.MapGeometry;
+import com.tacticalwargame.map.MapConfig;
+import com.tacticalwargame.ship.FormationType;
+import com.tacticalwargame.ship.FormationUtil;
+import com.tacticalwargame.ship.Ship;
+import com.tacticalwargame.ship.ShipCatalog;
+import com.tacticalwargame.ship.ShipModelDef;
+import com.tacticalwargame.ship.ShipPhysics;
+import com.tacticalwargame.ship.ShipSnapshot;
+import com.tacticalwargame.ship.ShipStats;
+
+import java.awt.geom.Point2D;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * 一局海战的实时演算状态：地图（战场坐标系）+ 双方舰船 + 阵型 + 在飞炮弹。
+ * 完全不含 Minecraft 依赖，服务端只负责驱动与网络同步。
+ */
+public class BattleInstance {
+
+    /**
+     * 一条战报。recipient 为 null 表示双方都该看到；否则只发给该玩家。
+     * 阵型/航行/开火这类指令型日志一律单发，避免战术泄露。
+     */
+    public record BattleLog(UUID recipient, String text) {
+    }
+
+    /** 一轮齐射的命中结果，交给 BattleManager 广播。 */
+    public record Impact(long shellId, int targetId, double x, double y,
+                         boolean hit, double damage, boolean sunk) {
+    }
+
+    /** 开火结果：成功的船 + 失败原因（每条对应一艘船）。 */
+    public record FireResult(List<Integer> fired, List<String> failures, List<ShellProjectile> shells) {
+    }
+
+    private static class FormationOrder {
+        private final UUID owner;
+        private final FormationType type;
+        private final int flagshipId;
+        private final double fleetSpeed;
+        private final Set<Integer> remaining = new LinkedHashSet<>();
+        private final int total;
+        private boolean completed;
+
+        private FormationOrder(UUID owner, FormationType type, int flagshipId,
+                               List<Integer> shipIds, double fleetSpeed) {
+            this.owner = owner;
+            this.type = type;
+            this.flagshipId = flagshipId;
+            this.fleetSpeed = fleetSpeed;
+            this.remaining.addAll(shipIds);
+            this.total = shipIds.size();
+        }
+    }
+
+    private final UUID playerA;
+    private final UUID playerB;
+    private final MapConfig map;
+    private final List<Ship> ships = new ArrayList<>();
+
+    private int nextShipId = 1;
+    private long ticks;
+    private final List<String> warnings = new ArrayList<>();
+
+    private final List<ShellProjectile> shells = new ArrayList<>();
+    private final List<Impact> impacts = new ArrayList<>();
+    private final List<BattleLog> pendingLogs = new ArrayList<>();
+    private final Map<Long, FormationOrder> formationOrders = new LinkedHashMap<>();
+    private long nextFormationOrderId = 1L;
+    private long nextShellId = 1L;
+    /** 阵型整齐判定：所有船距阵位 50 米以内。 */
+    private static final double FORMATION_TIGHT = 50.0D;
+
+    /** 战报：胜方 0=A / 1=B / -1=平局。 */
+    public record BattleReport(int winnerSide, String reason, int killsA, int killsB,
+                               double damageA, double damageB) {
+    }
+
+    /** 战斗时长上限（tick）：1800 秒。 */
+    public static final int TICK_LIMIT = 1800 * 20;
+
+    private boolean ended;
+    private BattleReport report;
+    private boolean reportSent;
+    private int killsA;
+    private int killsB;
+    private double damageA;
+    private double damageB;
+    private final Random random;
+    /** 单人靶场：关闭迷雾，方便测试射击。 */
+    private boolean debugMode;
+
+    public BattleInstance(UUID playerA, UUID playerB, MapConfig map, long seed) {
+        this.playerA = playerA;
+        this.playerB = playerB;
+        this.map = map;
+        this.random = new Random(seed);
+    }
+
+    /**
+     * 用双方配兵生成舰船：A 在蓝方出生范围，B 在红方出生范围，朝向互相面对。
+     *
+     * @param fleetA 型号 id 列表（必须存在于 {@link ShipCatalog}）
+     */
+    public static BattleInstance create(MapConfig rawMap, UUID playerA, List<String> fleetA,
+                                        UUID playerB, List<String> fleetB, long seed) {
+        BattleInstance battle = new BattleInstance(playerA, playerB, rawMap.battleView(), seed);
+        Random spawnRandom = new Random(seed);
+
+        Point2D.Double spawnA = battle.map.randomSpawn(true, spawnRandom);
+        Point2D.Double spawnB = battle.map.randomSpawn(false, spawnRandom);
+
+        // 航向 0 = 北 / -Y
+        double headingA = FormationUtil.headingFromVector(spawnB.x - spawnA.x, spawnB.y - spawnA.y);
+        double headingB = Ship.normalizeAngle(headingA + 180.0D);
+
+        battle.spawnFleet(playerA, fleetA, spawnA, headingA);
+        battle.spawnFleet(playerB, fleetB, spawnB, headingB);
+        return battle;
+    }
+
+    /**
+     * 单人调试靶场：玩家在 A 方出生点，B 方是环绕玩家的静止靶船。
+     * 靶船被标记为 dummy，不进移动、只挨打。
+     */
+    public static BattleInstance createDebug(MapConfig rawMap, UUID player, List<String> fleet,
+                                             int dummyCount, long seed) {
+        UUID dummyOwner = UUID.fromString("00000000-0000-0000-0000-00000000deb6");
+        BattleInstance battle = new BattleInstance(player, dummyOwner, rawMap.battleView(), seed);
+        battle.debugMode = true;
+
+        Random r = new Random(seed);
+        Point2D.Double anchor = battle.map.randomSpawn(true, r);
+        battle.spawnFleet(player, fleet, anchor, 90.0D);
+
+        List<ShipModelDef> pool = new ArrayList<>();
+        for (ShipModelDef model : ShipCatalog.getModelsByNation(
+                ShipCatalog.getNations().iterator().next().getNationId())) {
+            pool.add(model);
+        }
+
+        int count = Math.max(1, dummyCount);
+        for (int i = 0; i < count; i++) {
+            ShipModelDef model = pool.isEmpty() ? null : pool.get(r.nextInt(pool.size()));
+            if (model == null) {
+                break;
+            }
+            double angle = Math.PI * 2.0D * i / count;
+            double dist = 6000.0D;
+            double dx = anchor.x + Math.cos(angle) * dist;
+            double dy = anchor.y + Math.sin(angle) * dist;
+            double[] safe = battle.shrinkIntoWater(dx, dy, anchor.x, anchor.y);
+            if (safe == null) {
+                continue;
+            }
+            double heading = FormationUtil.headingFromVector(anchor.x - safe[0], anchor.y - safe[1]);
+            Ship dummyShip = battle.createShip(model.getModelId(), dummyOwner, safe[0], safe[1], heading);
+            dummyShip.setDummy(true);
+            battle.ships.add(dummyShip);
+        }
+        return battle;
+    }
+
+    /** 造一艘船（规格要求的入口）。 */
+    public Ship createShip(String modelId, UUID ownerId, double spawnX, double spawnY, double heading) {
+        ShipModelDef model = ShipCatalog.getModel(modelId);
+        if (model == null) {
+            throw new IllegalArgumentException("未知舰船型号：" + modelId);
+        }
+        ShipStats stats = ShipCatalog.resolveStats(model);
+        double hullLength = ShipCatalog.hullLengthOf(model);
+        double hitRadius = ShipCatalog.hitRadiusOf(model);
+        int salvo = ShipCatalog.salvoCountOf(model);
+        return new Ship(this.nextShipId++, ownerId, modelId, model.getClassId(),
+                model.getDisplayName(), stats, hullLength, hitRadius, salvo,
+                LoadoutResolver.resolve(modelId), spawnX, spawnY, heading);
+    }
+
+    public Ship createShip(String modelId, UUID ownerId, double spawnX, double spawnY) {
+        return createShip(modelId, ownerId, spawnX, spawnY, 0.0D);
+    }
+
+    private void spawnFleet(UUID owner, List<String> fleet, Point2D.Double anchor, double heading) {
+        if (fleet == null) {
+            return;
+        }
+        double rad = Math.toRadians(heading);
+        double forwardX = Math.sin(rad);
+        double forwardY = -Math.cos(rad);
+        double lateralX = Math.cos(rad);
+        double lateralY = Math.sin(rad);
+
+        for (int i = 0; i < fleet.size(); i++) {
+            String modelId = fleet.get(i);
+            if (ShipCatalog.getModel(modelId) == null) {
+                this.warnings.add("未知型号 " + modelId + "，已跳过 1 艘");
+                continue;
+            }
+            int row = i / 3;
+            int col = i % 3;
+            double offsetX = lateralX * (col - 1) * 500.0D - forwardX * row * 450.0D;
+            double offsetY = lateralY * (col - 1) * 500.0D - forwardY * row * 450.0D;
+
+            double[] safe = shrinkIntoWater(anchor.x + offsetX, anchor.y + offsetY, anchor.x, anchor.y);
+            if (safe == null) {
+                this.warnings.add("编队位 (" + Math.round(anchor.x + offsetX) + ", "
+                        + Math.round(anchor.y + offsetY) + ") 落在岛屿内，已跳过 1 艘 " + modelId);
+                continue;
+            }
+            this.ships.add(this.createShip(modelId, owner, safe[0], safe[1], heading));
+        }
+    }
+
+    private double[] shrinkIntoWater(double x, double y, double anchorX, double anchorY) {
+        double px = x;
+        double py = y;
+        for (int attempt = 0; attempt <= 10; attempt++) {
+            if (!MapGeometry.isPointInAnyIsland(this.map, px, py)) {
+                return new double[]{px, py};
+            }
+            px += (anchorX - px) * 0.2D;
+            py += (anchorY - py) * 0.2D;
+        }
+        return null;
+    }
+
+    // ---------------------------------------------------------------- 演算
+
+    public void tick(double dt) {
+        if (this.ended) {
+            return;
+        }
+        this.ticks++;
+        for (Ship ship : this.ships) {
+            ship.clearArrivedFlag();
+            ship.tickCombatTimers();
+        }
+        this.updateFormationTargets();
+        for (Ship ship : this.ships) {
+            ShipPhysics.step(ship, this.map, dt, this.ticks);
+        }
+        this.tickShells();
+        this.checkBattleEnd();
+    }
+
+    /** 每 20 tick 检查一次胜负：一方全灭，或到达时间上限按剩余血量百分比判定。 */
+    private void checkBattleEnd() {
+        if (this.ended || this.ticks % 20 != 0) {
+            return;
+        }
+        int aliveA = 0;
+        int aliveB = 0;
+        double hpA = 0.0D;
+        double hpB = 0.0D;
+        for (Ship ship : this.ships) {
+            if (!ship.isAlive()) {
+                continue;
+            }
+            if (ship.getOwnerId().equals(this.playerA)) {
+                aliveA++;
+                hpA += ship.getHp();
+            } else if (ship.getOwnerId().equals(this.playerB)) {
+                aliveB++;
+                hpB += ship.getHp();
+            }
+        }
+
+        if (aliveA == 0 || aliveB == 0) {
+            int winner = aliveA > 0 ? 0 : (aliveB > 0 ? 1 : -1);
+            this.finishBattle(winner, "全歼");
+        } else if (this.ticks >= TICK_LIMIT) {
+            this.finishBattle(hpA >= hpB ? 0 : 1, "时间到");
+        }
+    }
+
+    private void finishBattle(int winnerSide, String reason) {
+        if (this.ended) {
+            return;
+        }
+        this.ended = true;
+        this.report = new BattleReport(winnerSide, reason, this.killsA, this.killsB,
+                this.damageA, this.damageB);
+        if (winnerSide < 0) {
+            this.log("[战果] 双方战平（" + reason + "）。");
+        } else {
+            UUID winner = winnerSide == 0 ? this.playerA : this.playerB;
+            this.logTo(winner, "[战果] 我方获胜（" + reason + "）。");
+            this.logTo(this.opponentOf(winner), "[战果] 我方战败（" + reason + "）。");
+        }
+    }
+
+    /** 取一次战报；重复调用返回 null。 */
+    public BattleReport pollReport() {
+        if (this.report == null || this.reportSent) {
+            return null;
+        }
+        this.reportSent = true;
+        return this.report;
+    }
+
+    public boolean isEnded() {
+        return this.ended;
+    }
+
+    /**
+     * 动态锚点：每 tick 用旗舰的最新位置/航向重算所有成员的阵位世界坐标。
+     */
+    private void updateFormationTargets() {
+        for (Iterator<FormationOrder> iterator = this.formationOrders.values().iterator(); iterator.hasNext(); ) {
+            FormationOrder order = iterator.next();
+            Ship flagship = this.shipById(order.flagshipId);
+            if (flagship == null || !flagship.isAlive()) {
+                iterator.remove();
+                for (Integer id : order.remaining) {
+                    Ship ship = this.shipById(id);
+                    if (ship != null) {
+                        ship.clearFormationTarget();
+                    }
+                }
+                this.logTo(order.owner, "[阵型] 旗舰失联，编队解散。");
+                continue;
+            }
+
+            boolean allClose = true;
+            for (Integer id : order.remaining) {
+                Ship ship = this.shipById(id);
+                if (ship == null || !ship.isAlive() || !ship.isInFormation()) {
+                    continue;
+                }
+                SimplePose flagshipPose = new SimplePose(flagship.getPosX(), flagship.getPosY(),
+                        flagship.getHeading(), flagship.getSpeed());
+                SimplePoint world = FormationUtil.toWorld(flagshipPose,
+                        ship.getFormationOffsetX(), ship.getFormationOffsetY());
+                ship.updateFormationTarget(world.x(), world.y(), flagship.getHeading());
+                ship.setFormationFleetSpeed(order.fleetSpeed);
+                if (world.distanceTo(new SimplePoint(ship.getPosX(), ship.getPosY())) > FORMATION_TIGHT) {
+                    allClose = false;
+                }
+            }
+            if (allClose && !order.completed) {
+                order.completed = true;
+                this.logTo(order.owner, "[阵型] 编队完成。");
+            }
+        }
+    }
+
+    private void tickShells() {
+        Iterator<ShellProjectile> iterator = this.shells.iterator();
+        while (iterator.hasNext()) {
+            ShellProjectile shell = iterator.next();
+            if (!shell.tick()) {
+                continue;
+            }
+            this.resolveImpact(shell);
+            iterator.remove();
+        }
+    }
+
+    private void resolveImpact(ShellProjectile shell) {
+        if (MapGeometry.isPointInAnyIsland(this.map, shell.getImpactX(), shell.getImpactY())) {
+            shell.resolve(false, 0.0D);
+            this.impacts.add(new Impact(shell.getId(), -1, shell.getImpactX(), shell.getImpactY(), false, 0.0D, false));
+            return;
+        }
+
+        // 长条形命中：落点到舰体中线的距离 ≤ 半宽
+        Ship target = null;
+        double best = Double.MAX_VALUE;
+        for (Ship ship : this.ships) {
+            if (!ship.isAlive() || ship.getOwnerId().equals(shell.getOwnerId())) {
+                continue;
+            }
+            if (!MapGeometry.isPointHitShip(shell.getImpactX(), shell.getImpactY(), ship)) {
+                continue;
+            }
+            double dist = Math.hypot(ship.getPosX() - shell.getImpactX(), ship.getPosY() - shell.getImpactY());
+            if (dist < best) {
+                best = dist;
+                target = ship;
+            }
+        }
+
+        if (target == null) {
+            shell.resolve(false, 0.0D);
+            this.impacts.add(new Impact(shell.getId(), -1, shell.getImpactX(), shell.getImpactY(), false, 0.0D, false));
+            this.logTo(shell.getOwnerId(), "[炮击] 跨射，未命中。");
+            this.notifyNearMiss(shell);
+            return;
+        }
+
+        double damage = this.computeDamage(shell, target);
+        boolean sunkBefore = target.isAlive();
+        target.damage(damage);
+        boolean sunk = sunkBefore && !target.isAlive();
+        boolean attackerIsA = shell.getOwnerId().equals(this.playerA);
+        if (attackerIsA) {
+            this.damageA += damage;
+        } else {
+            this.damageB += damage;
+        }
+        if (sunk) {
+            if (attackerIsA) {
+                this.killsA++;
+            } else {
+                this.killsB++;
+            }
+        }
+        shell.resolve(true, damage);
+        this.impacts.add(new Impact(shell.getId(), target.getId(), shell.getImpactX(), shell.getImpactY(),
+                true, damage, sunk));
+        String targetName = target.getDisplayName();
+        if (sunk) {
+            this.logTo(shell.getOwnerId(), "[战果] 击沉敌方 " + targetName + "。");
+            this.logTo(target.getOwnerId(), "[战损] 我方 " + targetName + " 被击沉。");
+            this.log("[战况] 一艘战舰沉没。");
+        } else if (damage > 0.0D) {
+            this.logTo(shell.getOwnerId(), "[炮击] 命中敌舰 " + targetName + "，伤害 " + Math.round(damage) + "。");
+            this.logTo(target.getOwnerId(), "[战损] 我方 " + targetName + " 被击中，损失 " + Math.round(damage) + "。");
+        } else {
+            this.logTo(shell.getOwnerId(), "[炮击] 命中敌舰 " + targetName + "，但未能击穿装甲。");
+            this.logTo(target.getOwnerId(), "[战损] 我方 " + targetName + " 被命中，装甲挡下了这一发。");
+        }
+    }
+
+    /** 落点附近有敌舰时，只给那一方发警报（不暴露开火方是谁）。 */
+    private void notifyNearMiss(ShellProjectile shell) {
+        for (Ship ship : this.ships) {
+            if (!ship.isAlive() || ship.getOwnerId().equals(shell.getOwnerId())) {
+                continue;
+            }
+            double dist = Math.hypot(ship.getPosX() - shell.getImpactX(), ship.getPosY() - shell.getImpactY());
+            if (dist <= 600.0D) {
+                this.logTo(ship.getOwnerId(), "[警报] 我方 " + ship.getDisplayName()
+                        + " 遭到敌方炮击，弹着点距离约 " + Math.round(dist) + " 米。");
+            }
+        }
+    }
+
+    /**
+     * 穿深阶梯：穿深 >= 装甲*1.5 重创，>= 装甲 中创，>= 装甲*0.6 轻伤，否则跳弹。
+     */
+    private double computeDamage(ShellProjectile shell, Ship target) {
+        Ship attacker = this.shipById(shell.getAttackerId());
+        if (attacker == null) {
+            return 0.0D;
+        }
+        WeaponProfile profile = attacker.findWeapon(shell.getWeaponId());
+        if (profile == null) {
+            // 攻击方已沉没或武器被移除：用默认主炮兜底，绝不 NPE
+            profile = WeaponCatalog.defaultGun();
+        }
+        double distance = Math.hypot(target.getPosX() - shell.getStartX(), target.getPosY() - shell.getStartY());
+        return CombatMath.penetrationDamage(profile, target.getStats().getArmor(), distance);
+    }
+
+    /**
+     * 穿深阶梯结算（纯函数，便于单测）。
+     *
+     * <p>穿深 = 火力 × 距离衰减 ×（鱼雷 1.6）。穿深 ≥ 装甲×1.5 重创 240；
+     * ≥ 装甲 中创 120；≥ 装甲×0.6 轻伤 45；否则跳弹 0。鱼雷再 ×1.4。</p>
+     */
+    public static double penetrationDamage(double firepower, double armor, FireWeaponType weapon,
+                                           double distance, double range) {
+        double falloff = range <= 0.0D ? 1.0D : Math.max(0.55D, 1.0D - 0.25D * (distance / range));
+        double penetration = firepower * falloff * (weapon == FireWeaponType.TORPEDO ? 1.6D : 1.0D);
+        double safeArmor = Math.max(1.0D, armor);
+
+        double base;
+        if (penetration >= safeArmor * 1.5D) {
+            base = 240.0D;
+        } else if (penetration >= safeArmor) {
+            base = 120.0D;
+        } else if (penetration >= safeArmor * 0.6D) {
+            base = 45.0D;
+        } else {
+            base = 0.0D;
+        }
+        return base * (weapon == FireWeaponType.TORPEDO ? 1.4D : 1.0D);
+    }
+
+    /** 落点是否落在舰船碰撞圆内（纯函数）。 */
+    public static boolean isHit(double impactX, double impactY, double shipX, double shipY, double hitRadius) {
+        return Math.hypot(impactX - shipX, impactY - shipY) <= hitRadius;
+    }
+
+    // ---------------------------------------------------------------- 阵型
+
+    /**
+     * 给一组船下达阵型指令。
+     *
+     * @return null 表示成功；否则是失败原因
+     */
+    public String applyFormation(UUID owner, List<Integer> shipIds, FormationType type,
+                                 int flagshipId, double spacing) {
+        if (type == null) {
+            return "未知阵型";
+        }
+        List<Ship> selected = new ArrayList<>();
+        for (Integer id : shipIds) {
+            Ship ship = this.shipById(id);
+            if (ship == null || !ship.getOwnerId().equals(owner) || !ship.isAlive()) {
+                return "存在不属于你的舰船";
+            }
+            selected.add(ship);
+        }
+        if (selected.isEmpty()) {
+            return "没有可编队的舰船";
+        }
+        if (!type.allows(selected.size())) {
+            return type.getDisplayName() + " 至少需要 " + type.getMinShips() + " 艘舰船";
+        }
+
+        Ship flagship = this.shipById(flagshipId);
+        if (flagship == null || !selected.contains(flagship)) {
+            flagship = selected.get(0);
+        }
+
+        // 速度木桶：全队按最慢的船推进
+        double fleetSpeed = Double.MAX_VALUE;
+        for (Ship ship : selected) {
+            fleetSpeed = Math.min(fleetSpeed, ship.getStats().getMaxSpeed());
+        }
+        if (fleetSpeed == Double.MAX_VALUE) {
+            fleetSpeed = 0.0D;
+        }
+        fleetSpeed = Math.max(fleetSpeed, 20.0D);
+
+        double heading = flagship.getHeading();
+        SimplePose flagshipPose = new SimplePose(flagship.getPosX(), flagship.getPosY(),
+                heading, flagship.getSpeed());
+        List<SimplePose> poses = new ArrayList<>();
+        int flagshipIndex = selected.indexOf(flagship);
+        for (Ship ship : selected) {
+            poses.add(new SimplePose(ship.getPosX(), ship.getPosY(), ship.getHeading(), ship.getSpeed()));
+        }
+        List<SimplePoint> slots = FormationUtil.assign(type, poses, flagshipIndex, spacing);
+
+        long orderId = this.nextFormationOrderId++;
+        List<Integer> ids = new ArrayList<>();
+        for (int i = 0; i < selected.size(); i++) {
+            Ship ship = selected.get(i);
+            SimplePoint slot = slots.get(i);
+            if (slot == null) {
+                continue;
+            }
+            SimplePoint offset = FormationUtil.localOffset(flagshipPose, slot);
+            ship.setFormationOrder(offset.x(), offset.y(), heading, type, orderId, fleetSpeed);
+            ship.order(heading, fleetSpeed);
+            ship.updateFormationTarget(slot.x(), slot.y(), heading);
+            ids.add(ship.getId());
+        }
+        if (ids.isEmpty()) {
+            return "阵位计算失败";
+        }
+        this.formationOrders.put(orderId,
+                new FormationOrder(owner, type, flagship.getId(), ids, fleetSpeed));
+        this.logTo(owner, "[阵型] 我方 " + selected.size() + " 艘舰船开始编队："
+                + type.getDisplayName() + "（旗舰 " + flagship.getDisplayName() + "，航速上限 "
+                + Math.round(fleetSpeed) + "）。");
+        return null;
+    }
+
+    /** 玩家拖拽新航向时调用：立即解散这些船的阵型。 */    /** 玩家拖拽新航向时调用：立即解散这些船的阵型。 */
+    public void clearFormationTargets(UUID owner, List<Integer> shipIds) {
+        for (Ship ship : this.ships) {
+            if (!ship.getOwnerId().equals(owner)) {
+                continue;
+            }
+            if (shipIds != null && !shipIds.isEmpty() && !shipIds.contains(ship.getId())) {
+                continue;
+            }
+            ship.clearFormationTarget();
+        }
+        // 只把这几艘船从订单里摘掉，未框选的船继续跟随旗舰
+        for (Iterator<FormationOrder> it = this.formationOrders.values().iterator(); it.hasNext(); ) {
+            FormationOrder order = it.next();
+            if (!order.owner.equals(owner)) {
+                continue;
+            }
+            if (shipIds != null) {
+                order.remaining.removeAll(shipIds);
+            }
+            if (order.remaining.isEmpty()) {
+                it.remove();
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- 开火
+
+    /**
+     * 开火：对每艘被框选的舰船分别结算。
+     *
+     * <p>AUTO：从 targets 里挑一个可见且在射程内的目标，服务端算提前量（迭代两次），
+     * 散布半径 ×2 作为惩罚。MANUAL：直接用客户端给的瞄准点，散布固定 15 米。</p>
+     */
+    /**
+     * 开火：对每艘被框选的舰船分别结算。
+     *
+     * <p>AUTO：先按策略把 attackers 分配到 targets（集火），再对各自目标算提前量，
+     * 散布 ×2 作为惩罚。MANUAL：直接用客户端给的瞄准点，散布固定 15 米。</p>
+     */
+    public FireResult fire(UUID owner, List<Integer> attackers, List<Integer> targets,
+                           FireWeaponMode mode, FireStrategy strategy, FireWeaponType weapon,
+                           double aimX, double aimY) {
+        List<Integer> fired = new ArrayList<>();
+        List<String> failures = new ArrayList<>();
+        List<ShellProjectile> spawned = new ArrayList<>();
+        if (this.ended) {
+            failures.add("战斗已结束");
+            return new FireResult(fired, failures, spawned);
+        }
+
+        Map<Integer, Ship> assignment = new LinkedHashMap<>();
+        if (mode == FireWeaponMode.AUTO) {
+            List<Ship> candidates = this.collectCandidates(owner, targets);
+            if (candidates.isEmpty()) {
+                failures.add("没有可攻击的敌方目标");
+                return new FireResult(fired, failures, spawned);
+            }
+            assignment = this.assignTargets(owner, attackers, candidates, strategy, weapon);
+        }
+
+        Map<Integer, Integer> focusCount = new LinkedHashMap<>();
+        Map<Integer, String> focusName = new LinkedHashMap<>();
+
+        for (Integer attackerId : attackers) {
+            Ship attacker = this.shipById(attackerId);
+            if (attacker == null || !attacker.getOwnerId().equals(owner)) {
+                failures.add("舰船 " + attackerId + " 不属于你");
+                continue;
+            }
+            WeaponProfile profile = this.resolveWeapon(attacker, weapon);
+            if (profile == null) {
+                failures.add(attacker.getDisplayName() + "：未挂载" + weapon.getDisplayName());
+                continue;
+            }
+            String error = this.validateCommon(attacker, profile);
+            if (error != null) {
+                failures.add(attacker.getDisplayName() + "：" + error);
+                continue;
+            }
+
+            double range = profile.range();
+            double weaponSpeed = profile.projectileSpeed();
+
+            double centerX;
+            double centerY;
+            int assignedTargetId = -1;
+
+            if (mode == FireWeaponMode.AUTO) {
+                Ship target = assignment.get(attackerId);
+                if (target == null || !target.isAlive()) {
+                    failures.add(attacker.getDisplayName() + "：没有射程内且可见的目标");
+                    continue;
+                }
+                double targetDist = Math.hypot(target.getPosX() - attacker.getPosX(),
+                        target.getPosY() - attacker.getPosY());
+                if (targetDist > range) {
+                    failures.add(attacker.getDisplayName() + "：目标超出射程（"
+                            + Math.round(targetDist) + " / " + Math.round(range) + " 米）");
+                    continue;
+                }
+                if (!this.isSpottedBy(owner, target)) {
+                    failures.add(attacker.getDisplayName() + "：目标不可见");
+                    continue;
+                }
+                double[] pred = CombatMath.predictImpact(attacker.getPosX(), attacker.getPosY(),
+                        target.getPosX(), target.getPosY(), target.getHeading(),
+                        target.getSpeed(), weaponSpeed);
+                centerX = pred[0];
+                centerY = pred[1];
+                assignedTargetId = target.getId();
+                focusCount.merge(target.getId(), 1, Integer::sum);
+                focusName.put(target.getId(), target.getDisplayName());
+            } else {
+                double distance = Math.hypot(aimX - attacker.getPosX(), aimY - attacker.getPosY());
+                if (distance > range) {
+                    failures.add(attacker.getDisplayName() + "：瞄准点超出射程（"
+                            + Math.round(distance) + " / " + Math.round(range) + " 米）");
+                    continue;
+                }
+                centerX = aimX;
+                centerY = aimY;
+            }
+
+            double distanceToCenter = Math.hypot(centerX - attacker.getPosX(), centerY - attacker.getPosY());
+            double radius = CombatMath.spreadRadius(profile, distanceToCenter,
+                    mode == FireWeaponMode.MANUAL);
+
+            int salvo = profile.isTorpedo()
+                    ? Math.max(1, profile.salvoCount())
+                    : Math.max(1, attacker.getSalvoCount());
+            attacker.consumeWeapon(profile.id());
+
+            int predictedTicks = CombatMath.flightTicks(profile, distanceToCenter);
+
+            for (int i = 0; i < salvo; i++) {
+                double u = this.random.nextDouble();
+                double r = radius * Math.sqrt(-2.0D * Math.log(1.0D - u));
+                double theta = Math.PI * 2.0D * this.random.nextDouble();
+                double impactX = centerX + Math.cos(theta) * r;
+                double impactY = centerY + Math.sin(theta) * r;
+
+                int flightTicks = CombatMath.flightTicks(profile,
+                        Math.hypot(impactX - attacker.getPosX(), impactY - attacker.getPosY()));
+                ShellProjectile shell = new ShellProjectile(this.nextShellId++, attacker.getId(), owner,
+                        assignedTargetId, weapon, profile.id(),
+                        attacker.getPosX(), attacker.getPosY(),
+                        impactX, impactY, Math.max(flightTicks, predictedTicks));
+                this.shells.add(shell);
+                spawned.add(shell);
+            }
+            fired.add(attacker.getId());
+
+            if (mode == FireWeaponMode.MANUAL) {
+                this.logTo(owner, "[开火] 我方 " + attacker.getDisplayName() + " 向 ("
+                        + Math.round(centerX) + ", " + Math.round(centerY) + ") 海域开火（"
+                        + profile.name() + "，齐射 " + salvo + " 发）。");
+            }
+        }
+
+        // 集火战报：按目标聚合，避免逐船刷屏
+        for (Map.Entry<Integer, Integer> entry : focusCount.entrySet()) {
+            this.logTo(owner, "[开火] 我方 " + entry.getValue() + " 艘舰船集火敌方 "
+                    + focusName.get(entry.getKey()) + "（" + strategy.getDisplayName() + "）。");
+        }
+
+        return new FireResult(fired, failures, spawned);
+    }
+
+    /** 解析该舰使用的武器：优先自身挂载，缺失时按型号出厂配置兜底。 */
+    private WeaponProfile resolveWeapon(Ship ship, FireWeaponType type) {
+        boolean torpedo = type == FireWeaponType.TORPEDO;
+        WeaponProfile profile = ship.findFirstWeapon(torpedo);
+        if (profile != null) {
+            return profile;
+        }
+        for (WeaponProfile candidate : LoadoutResolver.resolve(ship.getModelId())) {
+            if (candidate.isTorpedo() == torpedo) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    private List<Ship> collectCandidates(UUID owner, List<Integer> targets) {
+        List<Ship> out = new ArrayList<>();
+        for (Integer id : targets) {
+            Ship ship = this.shipById(id);
+            if (ship != null && ship.isAlive() && !ship.getOwnerId().equals(owner)) {
+                out.add(ship);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * 集火分配：按策略排出目标优先级，再按「预计需要几艘船才能打沉」分配 attackers，
+     * 打不完的顺延到下一个目标。
+     */
+    private Map<Integer, Ship> assignTargets(UUID owner, List<Integer> attackers,
+                                             List<Ship> targets, FireStrategy strategy,
+                                             FireWeaponType weapon) {
+        double cx = 0.0D;
+        double cy = 0.0D;
+        int count = 0;
+        for (Integer id : attackers) {
+            Ship ship = this.shipById(id);
+            if (ship != null) {
+                cx += ship.getPosX();
+                cy += ship.getPosY();
+                count++;
+            }
+        }
+        if (count > 0) {
+            cx /= count;
+            cy /= count;
+        }
+        final double fleetX = cx;
+        final double fleetY = cy;
+
+        List<Ship> ordered = new ArrayList<>(targets);
+        if (strategy == FireStrategy.LEAST_HP) {
+            ordered.sort((l, r) -> Double.compare(l.getHp() / Math.max(1.0D, l.getMaxHp()),
+                    r.getHp() / Math.max(1.0D, r.getMaxHp())));
+        } else if (strategy == FireStrategy.HIGH_THREAT) {
+            ordered.sort((l, r) -> Integer.compare(
+                    ShipCatalog.getPointCost(r.getModelId()), ShipCatalog.getPointCost(l.getModelId())));
+        } else {
+            ordered.sort((l, r) -> Double.compare(
+                    Math.hypot(l.getPosX() - fleetX, l.getPosY() - fleetY),
+                    Math.hypot(r.getPosX() - fleetX, r.getPosY() - fleetY)));
+        }
+
+        Map<Integer, Ship> assignment = new LinkedHashMap<>();
+        int index = 0;
+        int budget = ordered.isEmpty() ? 0 : this.estimateShotsNeeded(ordered.get(0), attackers, weapon);
+
+        for (Integer attackerId : attackers) {
+            Ship attacker = this.shipById(attackerId);
+            if (attacker == null) {
+                continue;
+            }
+            if (budget <= 0) {
+                index++;
+                if (index >= ordered.size()) {
+                    index = ordered.size() - 1;
+                }
+                budget = this.estimateShotsNeeded(ordered.get(index), attackers, weapon);
+                if (index == ordered.size() - 1 && budget <= 0) {
+                    budget = 1;
+                }
+            }
+            assignment.put(attackerId, ordered.get(index));
+            budget--;
+        }
+        return assignment;
+    }
+
+    /** 粗略估计：打沉目标大概需要几艘船的一轮齐射（至少 1）。 */
+    private int estimateShotsNeeded(Ship target, List<Integer> attackers, FireWeaponType weapon) {
+        double damagePerShot = 1.0D;
+        for (Integer id : attackers) {
+            Ship attacker = this.shipById(id);
+            if (attacker == null) {
+                continue;
+            }
+            WeaponProfile profile = this.resolveWeapon(attacker, weapon);
+            if (profile == null) {
+                continue;
+            }
+            double distance = Math.hypot(target.getPosX() - attacker.getPosX(),
+                    target.getPosY() - attacker.getPosY());
+            double perShell = CombatMath.penetrationDamage(profile,
+                    target.getStats().getArmor(), distance);
+            if (perShell > 0.0D) {
+                damagePerShot = Math.max(damagePerShot,
+                        perShell * Math.max(1, attacker.getSalvoCount()));
+            }
+        }
+        return Math.max(1, (int) Math.ceil(target.getHp() / damagePerShot));
+    }
+    private String validateCommon(Ship attacker, WeaponProfile weapon) {
+        if (!attacker.isAlive()) {
+            return "已被击沉";
+        }
+        if (attacker.hasFormationTarget()) {
+            return "正在编队机动";
+        }
+        if (weapon == null || weapon.range() <= 0.0D) {
+            return "没有可用武器";
+        }
+        if (!attacker.canFire(weapon.id())) {
+            return weapon.name() + " 冷却中或弹药耗尽";
+        }
+        return null;
+    }
+
+
+    /** 提前量：迭代两次，用预测点重算飞行时间。 */
+    private double[] predictImpact(Ship attacker, Ship target, double weaponSpeed) {
+        return predictImpactPoint(attacker.getPosX(), attacker.getPosY(),
+                target.getPosX(), target.getPosY(), target.getHeading(), target.getSpeed(), weaponSpeed);
+    }
+
+    /**
+     * 纯函数提前量：目标以 heading/speed 匀速直线运动，求武器飞行到目标所需时间后的交点。
+     * 迭代两次即收敛（舰速远小于弹速）。
+     */
+    public static double[] predictImpactPoint(double attackerX, double attackerY,
+                                              double targetX, double targetY,
+                                              double targetHeading, double targetSpeed,
+                                              double weaponSpeed) {
+        double rad = Math.toRadians(targetHeading);
+        double vx = Math.sin(rad) * targetSpeed;
+        double vy = -Math.cos(rad) * targetSpeed;
+        double speed = Math.max(1.0D, weaponSpeed);
+
+        double t = Math.hypot(targetX - attackerX, targetY - attackerY) / speed;
+        for (int i = 0; i < 2; i++) {
+            double px = targetX + vx * t;
+            double py = targetY + vy * t;
+            t = Math.hypot(px - attackerX, py - attackerY) / speed;
+        }
+        return new double[]{targetX + vx * t, targetY + vy * t};
+    }
+    // ---------------------------------------------------------------- 查询
+
+    public Ship shipById(int id) {
+        for (Ship ship : this.ships) {
+            if (ship.getId() == id) {
+                return ship;
+            }
+        }
+        return null;
+    }
+
+    public MapConfig getMap() {
+        return this.map;
+    }
+
+    public UUID getPlayerA() {
+        return this.playerA;
+    }
+
+    public UUID getPlayerB() {
+        return this.playerB;
+    }
+
+    public List<Ship> getShips() {
+        return Collections.unmodifiableList(this.ships);
+    }
+
+    public long getTicks() {
+        return this.ticks;
+    }
+
+    public List<String> getWarnings() {
+        return Collections.unmodifiableList(this.warnings);
+    }
+
+    /** 双方可见（例如击沉这种公开战果）。 */
+    private void log(String text) {
+        this.pendingLogs.add(new BattleLog(null, text));
+    }
+
+    /** 仅发给某一方。 */
+    private void logTo(UUID recipient, String text) {
+        if (recipient != null && text != null && !text.isEmpty()) {
+            this.pendingLogs.add(new BattleLog(recipient, text));
+        }
+    }
+
+    /** 取走本 tick 新增的日志；调用方按 recipient 精确分发。 */
+    public List<BattleLog> drainLogs() {
+        List<BattleLog> logs = new ArrayList<>(this.pendingLogs);
+        this.pendingLogs.clear();
+        return logs;
+    }
+
+    /** 取走本 tick 结算完的命中事件。 */
+    public List<Impact> drainImpacts() {
+        List<Impact> out = new ArrayList<>(this.impacts);
+        this.impacts.clear();
+        return out;
+    }
+
+    public boolean involves(UUID playerId) {
+        return playerId != null && (playerId.equals(this.playerA) || playerId.equals(this.playerB));
+    }
+
+    public UUID opponentOf(UUID playerId) {
+        if (this.playerA.equals(playerId)) {
+            return this.playerB;
+        }
+        if (this.playerB.equals(playerId)) {
+            return this.playerA;
+        }
+        return null;
+    }
+
+    public boolean orderFleet(UUID owner, List<Integer> shipIds, double heading, double speed) {
+        if (this.ended) {
+            return false;
+        }
+        // 新航向优先级最高：先解散阵型
+        this.clearFormationTargets(owner, shipIds);
+        boolean any = false;
+        for (Ship ship : this.ships) {
+            if (!ship.getOwnerId().equals(owner) || !ship.isAlive()) {
+                continue;
+            }
+            if (shipIds != null && !shipIds.isEmpty() && !shipIds.contains(ship.getId())) {
+                continue;
+            }
+            if (ship.isGrounded(this.ticks)) {
+                continue;
+            }
+            ship.order(heading, speed);
+            any = true;
+        }
+        return any;
+    }
+
+    public double minMaxSpeedOf(UUID owner, List<Integer> shipIds) {
+        double min = Double.MAX_VALUE;
+        for (Ship ship : this.ships) {
+            if (!ship.getOwnerId().equals(owner)) {
+                continue;
+            }
+            if (shipIds != null && !shipIds.isEmpty() && !shipIds.contains(ship.getId())) {
+                continue;
+            }
+            min = Math.min(min, ship.getStats().getMaxSpeed());
+        }
+        return min == Double.MAX_VALUE ? 0.0D : min;
+    }
+
+    public static double detectionRange(ShipStats observer, boolean night) {
+        if (observer == null) {
+            return 0.0D;
+        }
+        double visual = night
+                ? observer.getEffectiveNightVisualRange()
+                : observer.getEffectiveDayVisualRange();
+        return Math.max(observer.getEffectiveRadarRange(), visual);
+    }
+
+    public boolean isNight() {
+        return this.map != null && this.map.isNightBattle();
+    }
+
+    public boolean isSpottedBy(UUID viewer, Ship target) {
+        // 靶场不做迷雾，直接全部可见
+        if (this.debugMode) {
+            return true;
+        }
+        boolean night = isNight();
+        for (Ship own : this.ships) {
+            if (!own.getOwnerId().equals(viewer) || !own.isAlive()) {
+                continue;
+            }
+            double range = detectionRange(own.getStats(), night);
+            if (range <= 0.0D) {
+                continue;
+            }
+            double dx = own.getPosX() - target.getPosX();
+            double dy = own.getPosY() - target.getPosY();
+            if (dx * dx + dy * dy > range * range) {
+                continue;
+            }
+            if (MapGeometry.doesLineHitAnyIsland(
+                    this.map, own.getPosX(), own.getPosY(), target.getPosX(), target.getPosY())) {
+                continue;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    public List<ShipSnapshot> snapshotsFor(UUID viewer) {
+        List<ShipSnapshot> out = new ArrayList<>();
+        for (Ship ship : this.ships) {
+            boolean mine = ship.getOwnerId().equals(viewer);
+            if (!ship.isAlive()) {
+                continue;
+            }
+            if (!mine && !isSpottedBy(viewer, ship)) {
+                continue;
+            }
+            // 敌方阵位属于战术情报，只同步给本方
+            boolean showTarget = mine && ship.hasFormationTarget();
+            out.add(new ShipSnapshot(ship.getId(), ship.getModelId(), mine,
+                    ship.getPosX(), ship.getPosY(), ship.getHeading(), ship.getSpeed(),
+                    ship.isGrounded(this.ticks), ship.getHullLength(),
+                    showTarget, showTarget ? ship.getFormationTargetX() : 0.0D,
+                    showTarget ? ship.getFormationTargetY() : 0.0D,
+                    ship.getHp(), ship.getMaxHp()));
+        }
+        return out;
+    }
+}

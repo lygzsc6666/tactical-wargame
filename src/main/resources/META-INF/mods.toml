@@ -1,0 +1,28 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+issueTrackerURL="https://example.com/issues"
+
+[[mods]]
+modId="tactical_wargame"
+version="${file.jarVersion}"
+displayName="战术兵棋推演"
+displayTest="MATCH_VERSION"
+description='''
+战术兵棋推演（Tactical Wargame）—— 纯 UI 驱动的联机大厅平台。
+右键「对战台」打开模式选择界面，进入海战大厅后可与其他玩家进行定向挑战。
+'''
+
+[[dependencies.tactical_wargame]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.tactical_wargame]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.20.1,1.21)"
+    ordering="NONE"
+    side="BOTH"

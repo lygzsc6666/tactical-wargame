@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>战术兵棋推演 · MCEF 连通性测试</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #2b2f33;
+      color: #e6eef7;
+      font-family: "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+    .wrap {
+      box-sizing: border-box;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 10px;
+      padding: 16px 14px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: 1px;
+      color: #ffd770;
+      text-shadow: 0 2px 0 #000;
+    }
+    .sub {
+      color: #9aa7b4;
+      font-size: 11px;
+    }
+    button {
+      padding: 7px 18px;
+      font-size: 13px;
+      color: #101418;
+      background: #ffd770;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button:hover { background: #ffe49a; }
+    button:active { transform: translateY(1px); }
+    #log {
+      width: 100%;
+      flex: 1;
+      min-height: 48px;
+      overflow-y: auto;
+      padding: 10px 14px;
+      box-sizing: border-box;
+      background: #1c2024;
+      border: 1px solid #3d444c;
+      border-radius: 4px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 11px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .incoming { color: #4fc3ff; }
+    .outgoing { color: #ffd770; }
+    .error { color: #ff6b6b; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>战术兵棋推演 - MCEF 已连接</h1>
+  <div class="sub">按 J 让 Java 发一条 JSON 过来；点按钮把 JSON 发回 Java</div>
+  <button id="send">发送测试指令</button>
+  <div id="log">[system] 页面已加载，等待 Java 消息…</div>
+</div>
+
+<script>
+  /* Java 以「物理像素」创建浏览器（保证清晰），这里用 zoom 把 CSS 布局缩回 GUI 尺寸，
+     否则 20px 的字在 1654px 的视口里会显得极小 */
+  var pageScale = parseFloat(new URLSearchParams(location.search).get('scale') || '1');
+  if (pageScale > 1) {
+    document.documentElement.style.zoom = String(pageScale);
+  }
+
+  var logEl = document.getElementById('log');
+
+  function log(kind, text) {
+    var line = document.createElement('div');
+    line.className = kind;
+    var time = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+    line.textContent = '[' + time + '] ' + text;
+    logEl.appendChild(line);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  /* ---------------- Java -> JS ----------------
+     Java 侧调用 browser.runJavaScript("window.onJavaMessage('...')") */
+  window.onJavaMessage = function (raw) {
+    var data;
+    try {
+      data = (typeof raw === 'string') ? JSON.parse(raw) : raw;
+    } catch (e) {
+      log('error', '收到无法解析的数据: ' + raw);
+      return;
+    }
+    log('incoming', '← Java: ' + JSON.stringify(data));
+    if (data && data.type === 'TEST_PING') {
+      log('incoming', '    ' + (data.message || '(无消息体)'));
+    }
+  };
+
+  /* ---------------- JS -> Java ----------------
+     MCEF 注入 window.cefQuery，Java 侧由 IJSQueryHandler 接收 request 字符串 */
+  function sendToJava(payload) {
+    var json = JSON.stringify(payload);
+    if (typeof window.cefQuery === 'function') {
+      window.cefQuery({
+        request: json,
+        onSuccess: function (response) {
+          log('outgoing', '→ Java: ' + json + '  (ack: ' + response + ')');
+        },
+        onFailure: function (code, msg) {
+          log('error', '→ Java 失败 [' + code + ']: ' + msg);
+        }
+      });
+    } else {
+      log('error', 'window.cefQuery 不存在：MCEF 未加载，或页面不是通过 MCEF 打开的');
+    }
+  }
+
+  document.getElementById('send').addEventListener('click', function () {
+    sendToJava({ action: 'TEST_CLICK', payload: 'Hello from Web!' });
+  });
+
+  /* 自检：页面加载 1.5 秒后自动回传一次，即使鼠标输入尚未转发到 CEF，
+     也能证明 JS -> Java 通道是通的 */
+  setTimeout(function () {
+    sendToJava({ action: 'AUTO_HELLO', payload: 'Hello from Web!' });
+  }, 1500);
+
+  /* 兼容：有些 MCEF 版本用 cefQuery 事件而不是 window.cefQuery */
+  if (typeof window.cefQuery !== 'function') {
+    log('error', '提示：未检测到 window.cefQuery，请确认 MCEF 已安装且浏览器已初始化');
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>战术兵棋推演 · 海战地图生成器</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --line: #30363d;
+    --text: #c9d1d9;
+    --dim: #8b949e;
+    --accent: #58a6ff;
+    --green: #2f5d3a;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--bg); color: var(--text);
+    font: 13px/1.5 "Segoe UI", "Microsoft YaHei", sans-serif;
+  }
+  #app { display: flex; height: 100vh; overflow: hidden; }
+
+  #panel {
+    width: 360px; min-width: 360px; height: 100%;
+    background: var(--panel); border-right: 1px solid var(--line);
+    padding: 14px; overflow-y: auto;
+  }
+  h1 { font-size: 15px; margin: 0 0 4px; letter-spacing: .5px; }
+  .sub { color: var(--dim); font-size: 11px; margin-bottom: 14px; }
+  fieldset { border: 1px solid var(--line); border-radius: 6px; margin: 0 0 12px; padding: 10px; }
+  legend { color: var(--dim); font-size: 11px; padding: 0 4px; }
+  label.row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  label.row span { width: 92px; color: var(--dim); font-size: 12px; }
+  input[type=text], input[type=number] {
+    flex: 1; min-width: 0; background: #0d1117; color: var(--text);
+    border: 1px solid var(--line); border-radius: 4px; padding: 5px 7px; font-size: 12px;
+  }
+  input[type=range] { flex: 1; }
+  input:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
+
+  .btn {
+    display: block; width: 100%; margin: 6px 0; padding: 8px 10px;
+    background: #21262d; color: var(--text); border: 1px solid var(--line);
+    border-radius: 5px; cursor: pointer; font-size: 12px; text-align: center;
+    transition: background .12s, border-color .12s;
+  }
+  .btn:hover { background: #2d333b; border-color: #444c56; }
+  .btn.active { background: #1f6feb33; border-color: var(--accent); color: #cfe4ff; }
+  .btn.primary { background: #1f6feb; border-color: #388bfd; color: #fff; font-weight: 600; }
+  .btn.primary:hover { background: #2b7ef5; }
+  .btn.danger { color: #ffb4ab; border-color: #6b2b2b; }
+  .btn.danger:hover { background: #3d1f1f; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  .modeRow { display: flex; gap: 6px; }
+  .modeRow .btn { margin: 0; }
+
+  textarea {
+    width: 100%; height: 140px; resize: vertical;
+    background: #0d1117; color: #7ee787; border: 1px solid var(--line);
+    border-radius: 4px; padding: 8px; font: 11px/1.45 Consolas, monospace;
+  }
+  .hint { color: var(--dim); font-size: 11px; margin: 6px 0 0; }
+  .warn { color: #f0b429; font-size: 11px; margin-top: 6px; min-height: 16px; }
+  .fileRow { display: flex; gap: 6px; align-items: center; }
+  .fileRow input[type=file] { flex: 1; font-size: 11px; color: var(--dim); }
+
+  #stage {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 10px; padding: 16px;
+  }
+  canvas {
+    width: 600px; height: 600px; display: block;
+    border: 1px solid #2b3d52; border-radius: 4px;
+    box-shadow: 0 0 0 6px #0b1220, 0 12px 40px rgba(0,0,0,.55);
+    cursor: crosshair;
+  }
+  #preview { width: 180px; height: 180px; display: none; border: 1px solid var(--line); border-radius: 4px; }
+  #status {
+    font: 11px/1.5 Consolas, monospace; color: var(--dim);
+    display: flex; gap: 18px;
+  }
+  #status b { color: var(--text); font-weight: 600; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div id="panel">
+    <h1>战术兵棋推演 · 海战地图生成器</h1>
+    <div class="sub">导出 JSON 后放入 <code>config/tactical_wargame/maps/</code></div>
+
+    <fieldset>
+      <legend>基础参数</legend>
+      <label class="row"><span>地图 ID</span><input id="mapId" type="text" value="map_001"></label>
+      <label class="row"><span>地图名称</span><input id="mapName" type="text" value="铁底湾海战"></label>
+      <label class="row"><span>海域尺寸</span><input id="mapSize" type="number" value="50000" min="1000" step="1000"></label>
+      <label class="row"><span>舰队容量</span><input id="capacity" type="number" value="50" min="1" step="1"></label>
+      <div class="modeRow" style="margin-top:6px">
+        <button class="btn active" id="btnDay">昼战</button>
+        <button class="btn" id="btnNight">夜战</button>
+      </div>
+      <p class="hint" id="battleHint">昼战：雷达 + 昼间目视探测。</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>绘制模式</legend>
+      <div class="modeRow">
+        <button class="btn active" id="modeSpawn">设置出生点</button>
+        <button class="btn" id="modeIsland">绘制岛屿</button>
+      </div>
+      <p class="hint" id="modeHint">左键 = 蓝方出生点，右键 = 红方出生点</p>
+      <label class="row"><span>出生范围半径</span><input id="spawnRadius" type="number" value="1500" min="0" step="100"><span id="radiusUnit" style="width:auto;color:#666">米</span></label>
+      <p class="hint">半径 &gt; 0 时，游戏会在该圆内随机选一个非陆地位置作为出生点。</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>岛屿</legend>
+      <button class="btn" id="finishIsland">完成当前岛屿</button>
+      <button class="btn danger" id="clearIslands">清空所有岛屿</button>
+      <p class="hint">绘制模式下左键逐点点击，至少 3 个点才能闭合。</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>从图片生成岛屿</legend>
+      <div class="fileRow">
+        <input type="file" id="imageFile" accept="image/*">
+      </div>
+      <label class="row"><span>网格精度</span>
+        <select id="gridSize" style="flex:1;background:#0d1117;color:#c9d1d9;border:1px solid #30363d;border-radius:4px;padding:5px 7px;font-size:12px">
+          <option value="80">80 × 80（快）</option>
+          <option value="120" selected>120 × 120</option>
+          <option value="200">200 × 200（细）</option>
+        </select>
+      </label>
+      <button class="btn" id="importImage">识别图片并生成岛屿</button>
+      <canvas id="preview" width="180" height="180"></canvas>
+      <p class="hint">蓝色判定为海水，其余视为陆地；岛屿轮廓会被自动简化。</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>导出</legend>
+      <button class="btn primary" id="exportJson">生成并导出 JSON</button>
+      <textarea id="output" readonly placeholder="点击上方按钮生成 JSON …"></textarea>
+      <div class="warn" id="warn"></div>
+    </fieldset>
+  </div>
+
+  <div id="stage">
+    <canvas id="canvas" width="600" height="600"></canvas>
+    <div id="status">
+      <span>模式 <b id="stMode">出生点</b></span>
+      <span>临时顶点 <b id="stVerts">0</b></span>
+      <span>岛屿 <b id="stIslands">0</b></span>
+      <span>鼠标世界坐标 <b id="stPos">-, -</b></span>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width;
+  const H = canvas.height;
+  const GRID_DIV = 10;
+
+  const el = (id) => document.getElementById(id);
+
+  let mode = 'spawn';
+  let nightBattle = false;
+  let spawnA = null;
+  let spawnB = null;
+  let islands = [];
+  let pending = [];
+  let hover = null;
+
+  // ------------------------------------------------------------ 坐标换算
+  function mapSize() {
+    const v = parseFloat(el('mapSize').value);
+    return Number.isFinite(v) && v > 0 ? v : 50000;
+  }
+  function spawnRadius() {
+    const v = parseFloat(el('spawnRadius').value);
+    return Number.isFinite(v) && v > 0 ? v : 0;
+  }
+  function pxToWorld(px) {
+    return Math.round((px / W) * mapSize());
+  }
+  function radiusToPx(radius) {
+    return (radius / mapSize()) * W;
+  }
+
+  // ------------------------------------------------------------ 绘制
+  function draw() {
+    ctx.fillStyle = '#0a2233';
+    ctx.fillRect(0, 0, W, H);
+
+    drawGrid();
+
+    islands.forEach((island) => {
+      drawPolygon(island.points, 'rgba(47, 93, 58, 0.92)', 'rgba(126, 200, 140, 0.85)', 2);
+    });
+
+    if (pending.length > 0) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 214, 112, 0.95)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(pending[0].x, pending[0].y);
+      for (let i = 1; i < pending.length; i++) {
+        ctx.lineTo(pending[i].x, pending[i].y);
+      }
+      if (hover && mode === 'island') {
+        ctx.lineTo(hover.x, hover.y);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      pending.forEach((p, i) => {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffd670';
+        ctx.fill();
+        ctx.strokeStyle = '#8a6d1f';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(255, 214, 112, 0.85)';
+        ctx.font = '10px Consolas, monospace';
+        ctx.fillText(String(i + 1), p.x + 6, p.y - 5);
+      });
+    }
+
+    const rPx = radiusToPx(spawnRadius());
+    if (spawnA) drawSpawn(spawnA, '#3b82f6', 'A 蓝方', rPx);
+    if (spawnB) drawSpawn(spawnB, '#ef4444', 'B 红方', rPx);
+
+    if (hover) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(hover.x, 0); ctx.lineTo(hover.x, H);
+      ctx.moveTo(0, hover.y); ctx.lineTo(W, hover.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    updateStatus();
+  }
+
+  function drawGrid() {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.lineWidth = 1;
+    for (let i = 1; i < GRID_DIV; i++) {
+      const x = (W / GRID_DIV) * i;
+      const y = (H / GRID_DIV) * i;
+      ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawPolygon(points, fill, stroke, lineWidth) {
+    if (!points || points.length < 2) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+    for (let i = 1; i < points.length; i++) {
+      ctx.lineTo(points[i].x, points[i].y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = lineWidth;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawSpawn(p, color, label, radiusPx) {
+    ctx.save();
+    if (radiusPx > 1) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, radiusPx, 0, Math.PI * 2);
+      ctx.fillStyle = color + '22';
+      ctx.fill();
+      ctx.strokeStyle = color + '99';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = color;
+    ctx.font = 'bold 11px Consolas, monospace';
+    ctx.fillText(label, p.x + 16, p.y + 4);
+    ctx.restore();
+  }
+
+  function updateStatus() {
+    el('stMode').textContent = mode === 'spawn' ? '出生点' : '岛屿';
+    el('stVerts').textContent = String(pending.length);
+    el('stIslands').textContent = String(islands.length);
+    el('stPos').textContent = hover ? pxToWorld(hover.x) + ', ' + pxToWorld(hover.y) : '-, -';
+  }
+
+  // ------------------------------------------------------------ 画布事件
+  function localPos(evt) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: (evt.clientX - rect.left) * (W / rect.width),
+      y: (evt.clientY - rect.top) * (H / rect.height)
+    };
+  }
+
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  canvas.addEventListener('mousemove', (e) => {
+    hover = localPos(e);
+    draw();
+  });
+
+  canvas.addEventListener('mouseleave', () => {
+    hover = null;
+    draw();
+  });
+
+  canvas.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    const p = localPos(e);
+
+    if (mode === 'spawn') {
+      if (e.button === 0) {
+        spawnA = p;
+      } else if (e.button === 2) {
+        spawnB = p;
+      }
+      draw();
+      return;
+    }
+
+    if (e.button === 0) {
+      pending.push(p);
+      draw();
+    }
+  });
+
+  // ------------------------------------------------------------ 模式切换
+  el('modeSpawn').addEventListener('click', () => {
+    mode = 'spawn';
+    el('modeSpawn').classList.add('active');
+    el('modeIsland').classList.remove('active');
+    el('modeHint').textContent = '左键 = 蓝方出生点，右键 = 红方出生点';
+    draw();
+  });
+
+  el('modeIsland').addEventListener('click', () => {
+    mode = 'island';
+    el('modeIsland').classList.add('active');
+    el('modeSpawn').classList.remove('active');
+    el('modeHint').textContent = '左键逐点添加顶点，点「完成当前岛屿」闭合成陆地';
+    draw();
+  });
+
+  // ------------------------------------------------------------ 岛屿操作
+  el('finishIsland').addEventListener('click', () => {
+    const warn = el('warn');
+    if (mode !== 'island') {
+      warn.textContent = '请先切换到「绘制岛屿」模式。';
+      return;
+    }
+    if (pending.length < 3) {
+      warn.textContent = '至少需要 3 个顶点才能闭合多边形。';
+      return;
+    }
+    islands.push({ id: 'island_' + (islands.length + 1), points: pending.slice() });
+    pending = [];
+    warn.textContent = '';
+    draw();
+  });
+
+  el('clearIslands').addEventListener('click', () => {
+    islands = [];
+    pending = [];
+    el('warn').textContent = '';
+    draw();
+  });
+
+  el('spawnRadius').addEventListener('input', draw);
+
+  el('btnDay').addEventListener('click', () => {
+    nightBattle = false;
+    el('btnDay').classList.add('active');
+    el('btnNight').classList.remove('active');
+    el('battleHint').textContent = '昼战：雷达 + 昼间目视探测。';
+  });
+
+  el('btnNight').addEventListener('click', () => {
+    nightBattle = true;
+    el('btnNight').classList.add('active');
+    el('btnDay').classList.remove('active');
+    el('battleHint').textContent = '夜战：雷达 + 夜间目视探测，客户端海水与光照会更暗。';
+  });
+
+  // ------------------------------------------------------------ 图片识别
+  // 蓝色 -> 水；其余 -> 陆。生成 mask 后按连通块追踪边界。
+  function isWaterPixel(r, g, b, a) {
+    if (a <= 40) return true;
+    return b > 85 && b >= r + 8 && b >= g + 2;
+  }
+
+  function buildMaskFromPixels(pixels, gridSize, pixelAt) {
+    const mask = new Uint8Array(gridSize * gridSize);
+    for (let gy = 0; gy < gridSize; gy++) {
+      for (let gx = 0; gx < gridSize; gx++) {
+        const px = pixelAt(gx, gy);
+        mask[gy * gridSize + gx] = isWaterPixel(px[0], px[1], px[2], px[3]) ? 0 : 1;
+      }
+    }
+    return mask;
+  }
+
+  function findComponents(mask, gridSize) {
+    const seen = new Uint8Array(mask.length);
+    const comps = [];
+    const stack = [];
+    for (let i = 0; i < mask.length; i++) {
+      if (!mask[i] || seen[i]) continue;
+      const cells = [];
+      stack.length = 0;
+      stack.push(i);
+      seen[i] = 1;
+      while (stack.length) {
+        const cur = stack.pop();
+        cells.push(cur);
+        const cx = cur % gridSize;
+        const cy = (cur - cx) / gridSize;
+        const neighbours = [
+          [cx - 1, cy], [cx + 1, cy], [cx, cy - 1], [cx, cy + 1]
+        ];
+        for (const [nx, ny] of neighbours) {
+          if (nx < 0 || ny < 0 || nx >= gridSize || ny >= gridSize) continue;
+          const ni = ny * gridSize + nx;
+          if (mask[ni] && !seen[ni]) { seen[ni] = 1; stack.push(ni); }
+        }
+      }
+      comps.push(cells);
+    }
+    return comps;
+  }
+
+  /** 沿格子边界把一块陆地的外轮廓串成闭合点列（网格坐标）。 */
+  function traceLoop(cells, gridSize) {
+    const inSet = new Set(cells);
+    const edges = new Map(); // "x,y" -> [{x,y}]
+    const addEdge = (ax, ay, bx, by) => {
+      const key = ax + ',' + ay;
+      if (!edges.has(key)) edges.set(key, []);
+      edges.get(key).push({ x: bx, y: by });
+    };
+    for (const idx of cells) {
+      const cx = idx % gridSize;
+      const cy = (idx - cx) / gridSize;
+      const up = cy > 0 && inSet.has((cy - 1) * gridSize + cx);
+      const down = cy < gridSize - 1 && inSet.has((cy + 1) * gridSize + cx);
+      const left = cx > 0 && inSet.has(cy * gridSize + cx - 1);
+      const right = cx < gridSize - 1 && inSet.has(cy * gridSize + cx + 1);
+      if (!up) addEdge(cx, cy, cx + 1, cy);
+      if (!right) addEdge(cx + 1, cy, cx + 1, cy + 1);
+      if (!down) addEdge(cx + 1, cy + 1, cx, cy + 1);
+      if (!left) addEdge(cx, cy + 1, cx, cy);
+    }
+    if (edges.size === 0) return [];
+
+    const startKey = edges.keys().next().value;
+    const loop = [];
+    let curKey = startKey;
+    let guard = 0;
+    while (guard++ < edges.size + 4) {
+      const outs = edges.get(curKey);
+      if (!outs || outs.length === 0) break;
+      const next = outs.shift();
+      loop.push({ x: Number(curKey.split(',')[0]), y: Number(curKey.split(',')[1]) });
+      curKey = next.x + ',' + next.y;
+      if (curKey === startKey) break;
+    }
+    return loop;
+  }
+
+  /** Ramer–Douglas–Peucker 折线简化。 */
+  function simplifyRDP(points, epsilon) {
+    if (points.length < 3) return points.slice();
+    const sqEps = epsilon * epsilon;
+
+    const sqSegDist = (p, a, b) => {
+      let x = a.x, y = a.y;
+      let dx = b.x - x, dy = b.y - y;
+      if (dx !== 0 || dy !== 0) {
+        const t = ((p.x - x) * dx + (p.y - y) * dy) / (dx * dx + dy * dy);
+        if (t > 1) { x = b.x; y = b.y; }
+        else if (t > 0) { x += dx * t; y += dy * t; }
+      }
+      dx = p.x - x; dy = p.y - y;
+      return dx * dx + dy * dy;
+    };
+
+    const rdp = (lo, hi, out) => {
+      let maxSq = sqEps;
+      let index = -1;
+      for (let i = lo + 1; i < hi; i++) {
+        const d = sqSegDist(points[i], points[lo], points[hi]);
+        if (d > maxSq) { maxSq = d; index = i; }
+      }
+      if (index >= 0) {
+        rdp(lo, index, out);
+        out.push(index);
+        rdp(index, hi, out);
+      }
+    };
+
+    const keep = [0];
+    rdp(0, points.length - 1, keep);
+    keep.push(points.length - 1);
+    keep.sort((a, b) => a - b);
+    return keep.map((i) => points[i]);
+  }
+
+  /** 把 mask 转成世界坐标岛屿数组，便于单测。 */
+  function maskToIslands(mask, gridSize, worldSize, startIndex) {
+    const comps = findComponents(mask, gridSize);
+    const out = [];
+    let index = startIndex || 1;
+    const minCells = Math.max(4, Math.round(gridSize * gridSize * 0.0004));
+    const epsilon = Math.max(0.6, gridSize / 100);
+
+    for (const cells of comps) {
+      if (cells.length < minCells) continue;
+      const loop = traceLoop(cells, gridSize);
+      if (loop.length < 4) continue;
+      // 去掉闭合重复点，再做简化
+      const simplified = simplifyRDP(loop, epsilon);
+      if (simplified.length < 3) continue;
+      if (out.length >= 60) break;
+      out.push({
+        id: 'island_' + index++,
+        points: simplified.map((p) => ({
+          x: Math.round(p.x / gridSize * worldSize),
+          y: Math.round(p.y / gridSize * worldSize)
+        }))
+      });
+    }
+    return out;
+  }
+
+  el('importImage').addEventListener('click', () => {
+    const warn = el('warn');
+    const file = el('imageFile').files && el('imageFile').files[0];
+    if (!file) {
+      warn.textContent = '请先选择一张图片。';
+      return;
+    }
+    const gridSize = parseInt(el('gridSize').value, 10) || 120;
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const off = document.createElement('canvas');
+      off.width = gridSize;
+      off.height = gridSize;
+      const octx = off.getContext('2d');
+      // 等比铺满，居中裁切
+      const scale = Math.max(gridSize / img.width, gridSize / img.height);
+      const dw = img.width * scale;
+      const dh = img.height * scale;
+      octx.drawImage(img, (gridSize - dw) / 2, (gridSize - dh) / 2, dw, dh);
+      const data = octx.getImageData(0, 0, gridSize, gridSize).data;
+
+      const mask = new Uint8Array(gridSize * gridSize);
+      for (let i = 0; i < gridSize * gridSize; i++) {
+        mask[i] = isWaterPixel(data[i * 4], data[i * 4 + 1], data[i * 4 + 2], data[i * 4 + 3]) ? 0 : 1;
+      }
+
+      const generated = maskToIslands(mask, gridSize, mapSize(), islands.length + 1);
+      if (generated.length === 0) {
+        warn.textContent = '没有识别到陆地：整张图可能都被判为海水。';
+      } else {
+        islands = islands.concat(generated);
+        warn.textContent = '识别出 ' + generated.length + ' 座岛屿。';
+      }
+
+      // 预览
+      const preview = el('preview');
+      preview.style.display = 'block';
+      const pctx = preview.getContext('2d');
+      pctx.clearRect(0, 0, preview.width, preview.height);
+      pctx.drawImage(img, 0, 0, preview.width, preview.height);
+
+      URL.revokeObjectURL(url);
+      draw();
+    };
+    img.onerror = () => {
+      warn.textContent = '图片读取失败。';
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  });
+
+  // ------------------------------------------------------------ 导出 JSON
+  el('exportJson').addEventListener('click', () => {
+    const warn = el('warn');
+    warn.textContent = '';
+
+    if (!spawnA || !spawnB) {
+      warn.textContent = '提示：蓝方/红方出生点未设置，已使用默认位置填充。';
+    }
+
+    const size = mapSize();
+    const a = spawnA ? { x: pxToWorld(spawnA.x), y: pxToWorld(spawnA.y) }
+      : { x: Math.round(size * 0.1), y: Math.round(size * 0.5) };
+    const b = spawnB ? { x: pxToWorld(spawnB.x), y: pxToWorld(spawnB.y) }
+      : { x: Math.round(size * 0.9), y: Math.round(size * 0.5) };
+
+    const payload = {
+      id: el('mapId').value.trim() || 'map_001',
+      name: el('mapName').value.trim() || '未命名海域',
+      worldSize: size,
+      maxCapacity: Math.max(1, parseInt(el('capacity').value, 10) || 50),
+      nightBattle: nightBattle,
+      spawnAX: a.x,
+      spawnAY: a.y,
+      spawnBX: b.x,
+      spawnBY: b.y,
+      spawnARadius: spawnRadius(),
+      spawnBRadius: spawnRadius(),
+      islands: islands.map((island) => ({
+        id: island.id,
+        points: island.points.map((p) => ({ x: pxToWorld(p.x), y: pxToWorld(p.y) }))
+      }))
+    };
+
+    el('output').value = JSON.stringify(payload, null, 2);
+    el('output').scrollTop = 0;
+    if (islands.length === 0 && !warn.textContent) {
+      warn.textContent = '提示：当前没有任何岛屿，导出的 islands 为空数组。';
+    }
+  });
+
+  // ------------------------------------------------------------ 初始状态
+  spawnA = { x: W * 0.08, y: H * 0.5 };
+  spawnB = { x: W * 0.92, y: H * 0.5 };
+  draw();
+  updateStatus();
+
+  // 单测钩子
+  if (typeof window !== 'undefined') {
+    window.__editor = {
+      isWaterPixel,
+      buildMaskFromPixels,
+      findComponents,
+      traceLoop,
+      simplifyRDP,
+      maskToIslands
+    };
+  }
+})();
+</script>
+</body>
+</html>

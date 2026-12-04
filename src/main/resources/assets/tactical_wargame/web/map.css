@@ -1,0 +1,107 @@
+:root {
+  --bg: #070a08;
+  --panel: #0d130e;
+  --line: #2c4230;
+  --line-bright: #4f7a55;
+  --green: #7dff9b;
+  --amber: #ffc24b;
+  --dim: #6d8a70;
+  --night: #3a5f9e;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--green);
+  font-family: Consolas, "Courier New", "Microsoft YaHei", monospace;
+  font-size: 1.6vw;
+  overflow: hidden;
+  user-select: none;
+}
+
+#app { height: 100%; display: flex; flex-direction: column; }
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding: 0.55em 0.8em;
+  border-bottom: 1px solid var(--line-bright);
+  background: #0a0f0b;
+}
+.title { color: var(--amber); letter-spacing: 0.15em; }
+.dim { color: var(--dim); }
+
+main {
+  flex: 1;
+  min-height: 0;
+  padding: 0.7em;
+  overflow-y: auto;
+}
+
+.maps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16em, 1fr));
+  gap: 0.6em;
+}
+
+.card {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  padding: 0.6em 0.7em;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+}
+
+.card:hover { border-color: var(--line-bright); background: #142016; }
+.card.selected { border-color: var(--amber); background: #1b1a10; }
+.card.selected .name { color: var(--amber); }
+
+.card .name { font-size: 1.05em; }
+.card .meta { color: var(--dim); font-size: 0.8em; display: flex; gap: 0.8em; }
+
+.tag {
+  font-size: 0.72em;
+  padding: 0.1em 0.45em;
+  border: 1px solid var(--line-bright);
+  color: var(--dim);
+}
+.tag.night { border-color: var(--night); color: #93b6ff; background: #101a2c; }
+
+footer {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding: 0.6em 0.8em;
+  border-top: 1px solid var(--line-bright);
+  background: #0a0f0b;
+}
+
+.picks { flex: 1; display: flex; flex-direction: column; gap: 0.2em; }
+.pick { color: var(--dim); }
+.pick .val { color: var(--green); }
+.pick .none { color: #4a5a4d; }
+
+button {
+  font-family: inherit;
+  font-size: 0.95em;
+  padding: 0.4em 1.1em;
+  border-radius: 0;
+  border: 1px solid var(--line-bright);
+  background: transparent;
+  color: var(--green);
+  cursor: pointer;
+}
+button:hover { background: #16241a; }
+button.primary { border-color: var(--green); color: #061006; background: var(--green); }
+button.primary:hover { background: #a4ffb6; }
+button.primary:disabled { opacity: .35; cursor: default; background: transparent; color: var(--dim); }
+button.ghost { font-size: 0.75em; padding: 0.2em 0.6em; border-color: var(--line); color: var(--dim); }
+button.ghost:hover { color: var(--amber); border-color: var(--amber); }
+
+.empty { color: var(--dim); padding: 1em; }

@@ -1,0 +1,481 @@
+package com.tacticalwargame.ship;
+
+import com.tacticalwargame.core.combat.WeaponProfile;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * 一艘战舰的运行时状态（服务端权威）。坐标单位：米，航向单位：度（0 = 正北 / -Y，90 = 正东 / +X）。
+ */
+public class Ship {
+
+    /** 主炮单舰备弹。 */
+    public static final int MAIN_GUN_AMMO = 120;
+    /** 主炮冷却（tick）。 */
+    public static final int MAIN_GUN_COOLDOWN_TICKS = 120;
+    /** 鱼雷冷却（tick）。 */
+    public static final int TORPEDO_COOLDOWN_TICKS = 600;
+
+    private final int id;
+    private final UUID ownerId;
+    private final String modelId;
+    private final String classId;
+    private final String displayName;
+    private final ShipStats stats;
+    private final double hullLength;
+    private final double hitRadius;
+    /** 主炮一次齐射的炮弹数（驱逐 2 / 巡洋 3 / 战列 4）。 */
+    private final int salvoCount;
+
+    private double posX;
+    private double posY;
+    private double heading;
+    private double speed;
+
+    private double targetHeading;
+    private double targetSpeed;
+
+    private boolean alive = true;
+    /** 靶船：不移动、不转向，只保留碰撞与受击。 */
+    private boolean dummy;
+    private long groundedUntilTick = -1L;
+
+    // 阵型目标（null 表示没有阵型任务）
+    private Double formationTargetX;
+    private Double formationTargetY;
+    private double formationTargetHeading;
+    private FormationType formationType;
+    /** 编队整体航向：编队期间所有船都朝它走，避免各自盯着目标点乱转。 */
+    private double formationHeading;
+    /** 编队速度上限（木桶效应：取全队最慢）。 */
+    private double formationFleetSpeed;
+    private long formationOrderId;
+
+    // 战斗状态
+    private double maxHp;
+    private double hp;
+    private int mainGunAmmo = MAIN_GUN_AMMO;
+    private int torpedoAmmo;
+    private int mainGunCooldown;
+    private int torpedoCooldown;
+
+    /** 出厂武器（来自 LoadoutResolver，数据源是 weapons.json）。 */
+    private final List<WeaponProfile> weapons = new ArrayList<>();
+    /** 每件武器的余弹与冷却（key = weaponId）。 */
+    private final Map<String, Integer> ammoMap = new LinkedHashMap<>();
+    private final Map<String, Integer> cooldownMap = new LinkedHashMap<>();
+
+    /** 本 tick 是否刚抵达阵位（由 ShipPhysics 置位，BattleInstance 消费后清除）。 */
+    private transient boolean arrivedThisTick;
+
+    public Ship(int id, UUID ownerId, String modelId, String classId, String displayName,
+                ShipStats stats, double hullLength, double hitRadius, int salvoCount,
+                List<WeaponProfile> weapons,
+                double posX, double posY, double heading) {
+        this.id = id;
+        this.ownerId = ownerId;
+        this.modelId = modelId;
+        this.classId = classId;
+        this.displayName = displayName;
+        this.stats = stats;
+        this.hullLength = hullLength;
+        this.hitRadius = hitRadius;
+        this.salvoCount = Math.max(1, salvoCount);
+        this.posX = posX;
+        this.posY = posY;
+        this.heading = heading;
+        this.targetHeading = heading;
+        this.speed = 0.0D;
+        this.targetSpeed = 0.0D;
+        this.maxHp = 500.0D + stats.getArmor() * 8.0D;
+        this.hp = this.maxHp;
+        this.torpedoAmmo = (int) Math.max(0.0D, stats.getTorpedoCount());
+        if (weapons != null) {
+            for (WeaponProfile weapon : weapons) {
+                if (weapon == null) {
+                    continue;
+                }
+                this.weapons.add(weapon);
+                this.ammoMap.put(weapon.id(), weapon.ammo());
+                this.cooldownMap.put(weapon.id(), 0);
+            }
+        }
+    }
+
+    /** 兼容旧构造（没有武器列表）：武器为空时开火走 LoadoutResolver 兜底。 */
+    public Ship(int id, UUID ownerId, String modelId, String classId, String displayName,
+                ShipStats stats, double hullLength, double hitRadius, int salvoCount,
+                double posX, double posY, double heading) {
+        this(id, ownerId, modelId, classId, displayName, stats, hullLength, hitRadius,
+                salvoCount, List.of(), posX, posY, heading);
+    }
+
+    // ---------------------------------------------------------------- 基础
+
+    public int getId() {
+        return this.id;
+    }
+
+    public UUID getOwnerId() {
+        return this.ownerId;
+    }
+
+    public String getModelId() {
+        return this.modelId;
+    }
+
+    public String getClassId() {
+        return this.classId;
+    }
+
+    public String getDisplayName() {
+        return this.displayName;
+    }
+
+    public ShipStats getStats() {
+        return this.stats;
+    }
+
+    public double getHullLength() {
+        return this.hullLength;
+    }
+
+    /** 舰宽（米）：暂时按舰长的 1/8 计算。 */
+    public double getBeamWidth() {
+        return this.hullLength / 8.0D;
+    }
+
+    /** 命中判定用的碰撞半径（驱逐舰 50m、战列舰 130m 一档）。 */
+    public double getHitRadius() {
+        return this.hitRadius;
+    }
+
+    public int getSalvoCount() {
+        return this.salvoCount;
+    }
+
+    public double getPosX() {
+        return this.posX;
+    }
+
+    public double getPosY() {
+        return this.posY;
+    }
+
+    public void setPosition(double posX, double posY) {
+        this.posX = posX;
+        this.posY = posY;
+    }
+
+    public double getHeading() {
+        return this.heading;
+    }
+
+    public void setHeading(double heading) {
+        this.heading = heading;
+    }
+
+    public double getSpeed() {
+        return this.speed;
+    }
+
+    public void setSpeed(double speed) {
+        this.speed = speed;
+    }
+
+    public double getTargetHeading() {
+        return this.targetHeading;
+    }
+
+    public double getTargetSpeed() {
+        return this.targetSpeed;
+    }
+
+    public void order(double heading, double speed) {
+        this.targetHeading = normalizeAngle(heading);
+        this.targetSpeed = Math.max(0.0D, Math.min(speed, this.stats.getMaxSpeed()));
+    }
+
+    public boolean isAlive() {
+        return this.alive;
+    }
+
+    public boolean isDummy() {
+        return this.dummy;
+    }
+
+    public void setDummy(boolean dummy) {
+        this.dummy = dummy;
+    }
+
+    public void setAlive(boolean alive) {
+        this.alive = alive;
+    }
+
+    // ---------------------------------------------------------------- 武器
+
+    public List<WeaponProfile> getWeapons() {
+        return this.weapons;
+    }
+
+    public WeaponProfile findWeapon(String weaponId) {
+        for (WeaponProfile weapon : this.weapons) {
+            if (weapon.id().equals(weaponId)) {
+                return weapon;
+            }
+        }
+        return null;
+    }
+
+    public WeaponProfile findFirstWeapon(boolean torpedo) {
+        for (WeaponProfile weapon : this.weapons) {
+            if (weapon.isTorpedo() == torpedo) {
+                return weapon;
+            }
+        }
+        return null;
+    }
+
+    public int ammoOf(String weaponId) {
+        return this.ammoMap.getOrDefault(weaponId, 0);
+    }
+
+    public int cooldownOf(String weaponId) {
+        return this.cooldownMap.getOrDefault(weaponId, 0);
+    }
+
+    public boolean canFire(String weaponId) {
+        WeaponProfile weapon = findWeapon(weaponId);
+        if (weapon == null) {
+            return false;
+        }
+        return ammoOf(weaponId) > 0 && cooldownOf(weaponId) <= 0;
+    }
+
+    public void consumeWeapon(String weaponId) {
+        WeaponProfile weapon = findWeapon(weaponId);
+        if (weapon == null) {
+            return;
+        }
+        this.ammoMap.put(weaponId, Math.max(0, ammoOf(weaponId) - 1));
+        this.cooldownMap.put(weaponId, Math.max(1, weapon.reloadTicks()));
+    }
+
+    // ---------------------------------------------------------------- 生命 / 弹药
+
+    public double getMaxHp() {
+        return this.maxHp;
+    }
+
+    public double getHp() {
+        return this.hp;
+    }
+
+    public void damage(double amount) {
+        this.hp = Math.max(0.0D, this.hp - Math.max(0.0D, amount));
+        if (this.hp <= 0.0D) {
+            this.alive = false;
+            this.speed = 0.0D;
+        }
+    }
+
+    public int getMainGunAmmo() {
+        WeaponProfile gun = findFirstWeapon(false);
+        return gun == null ? this.mainGunAmmo : ammoOf(gun.id());
+    }
+
+    public int getTorpedoAmmo() {
+        WeaponProfile torpedo = findFirstWeapon(true);
+        return torpedo == null ? this.torpedoAmmo : ammoOf(torpedo.id());
+    }
+
+    public boolean canFireMainGun() {
+        WeaponProfile gun = findFirstWeapon(false);
+        return gun == null ? (this.mainGunAmmo > 0 && this.mainGunCooldown <= 0) : canFire(gun.id());
+    }
+
+    public boolean canFireTorpedo() {
+        WeaponProfile torpedo = findFirstWeapon(true);
+        return torpedo == null
+                ? (this.torpedoAmmo > 0 && this.torpedoCooldown <= 0) : canFire(torpedo.id());
+    }
+
+    public void consumeMainGun() {
+        WeaponProfile gun = findFirstWeapon(false);
+        if (gun != null) {
+            consumeWeapon(gun.id());
+            return;
+        }
+        this.mainGunAmmo = Math.max(0, this.mainGunAmmo - 1);
+        this.mainGunCooldown = MAIN_GUN_COOLDOWN_TICKS;
+    }
+
+    public void consumeTorpedo() {
+        WeaponProfile torpedo = findFirstWeapon(true);
+        if (torpedo != null) {
+            consumeWeapon(torpedo.id());
+            return;
+        }
+        this.torpedoAmmo = Math.max(0, this.torpedoAmmo - 1);
+        this.torpedoCooldown = TORPEDO_COOLDOWN_TICKS;
+    }
+
+    public int getMainGunCooldown() {
+        return this.mainGunCooldown;
+    }
+
+    public int getTorpedoCooldown() {
+        return this.torpedoCooldown;
+    }
+
+    public void tickCombatTimers() {
+        if (this.mainGunCooldown > 0) {
+            this.mainGunCooldown--;
+        }
+        if (this.torpedoCooldown > 0) {
+            this.torpedoCooldown--;
+        }
+        for (Map.Entry<String, Integer> entry : this.cooldownMap.entrySet()) {
+            if (entry.getValue() > 0) {
+                this.cooldownMap.put(entry.getKey(), entry.getValue() - 1);
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- 阵型
+
+    /** 是否处于编队跟随状态（动态锚点）。 */
+    private boolean inFormation;
+    /** 相对旗舰的本地偏移：right 向右、behind 向后。 */
+    private double formationOffsetX;
+    private double formationOffsetY;
+
+    public boolean isInFormation() {
+        return this.inFormation;
+    }
+
+    public double getFormationOffsetX() {
+        return this.formationOffsetX;
+    }
+
+    public double getFormationOffsetY() {
+        return this.formationOffsetY;
+    }
+
+    public boolean hasFormationTarget() {
+        return this.formationTargetX != null && this.formationTargetY != null;
+    }
+
+    public double getFormationTargetX() {
+        return this.formationTargetX == null ? 0.0D : this.formationTargetX;
+    }
+
+    public double getFormationTargetY() {
+        return this.formationTargetY == null ? 0.0D : this.formationTargetY;
+    }
+
+    public double getFormationTargetHeading() {
+        return this.formationTargetHeading;
+    }
+
+    public FormationType getFormationType() {
+        return this.formationType;
+    }
+
+    public long getFormationOrderId() {
+        return this.formationOrderId;
+    }
+
+    public double getFormationHeading() {
+        return this.formationHeading;
+    }
+
+    public double getFormationFleetSpeed() {
+        return this.formationFleetSpeed;
+    }
+
+    public void setFormationHeading(double heading) {
+        this.formationHeading = heading;
+    }
+
+    public void setFormationFleetSpeed(double speed) {
+        this.formationFleetSpeed = Math.max(0.0D, speed);
+    }
+
+    /** 结阵：记录相对旗舰的偏移、整体航向与速度上限。 */
+    public void setFormationOrder(double offsetRight, double offsetBehind, double heading,
+                                  FormationType type, long orderId, double fleetSpeed) {
+        this.formationOffsetX = offsetRight;
+        this.formationOffsetY = offsetBehind;
+        this.formationHeading = heading;
+        this.formationFleetSpeed = Math.max(0.0D, fleetSpeed);
+        this.formationType = type;
+        this.formationOrderId = orderId;
+        this.inFormation = true;
+    }
+
+    /** 每 tick 由舰队更新：把相对偏移换算成这一 tick 的世界目标。 */
+    public void updateFormationTarget(double x, double y, double heading) {
+        this.formationTargetX = x;
+        this.formationTargetY = y;
+        this.formationHeading = heading;
+        this.inFormation = true;
+    }
+
+    public void clearFormationTarget() {
+        this.formationTargetX = null;
+        this.formationTargetY = null;
+        this.formationType = null;
+        this.inFormation = false;
+        this.formationOffsetX = 0.0D;
+        this.formationOffsetY = 0.0D;
+    }
+
+    public boolean isArrivedThisTick() {
+        return this.arrivedThisTick;
+    }
+
+    public void markArrived() {
+        this.arrivedThisTick = true;
+    }
+
+    public void clearArrivedFlag() {
+        this.arrivedThisTick = false;
+    }
+
+    // ---------------------------------------------------------------- 搁浅    // ---------------------------------------------------------------- 搁浅
+
+    public long getGroundedUntilTick() {
+        return this.groundedUntilTick;
+    }
+
+    public boolean isGrounded(long currentTick) {
+        return this.groundedUntilTick >= 0L && currentTick < this.groundedUntilTick;
+    }
+
+    public void ground(long currentTick, int durationTicks) {
+        this.groundedUntilTick = currentTick + durationTicks;
+        this.speed = 0.0D;
+        onGrounded();
+    }
+
+    /** 预留钩子：后续可以在这里扣船体、起火、减速上限等。 */
+    protected void onGrounded() {
+    }
+
+    /** 把角度归一到 (-180, 180]。 */
+    public static double normalizeAngle(double angle) {
+        double a = angle % 360.0D;
+        if (a > 180.0D) {
+            a -= 360.0D;
+        }
+        if (a <= -180.0D) {
+            a += 360.0D;
+        }
+        return a;
+    }
+}

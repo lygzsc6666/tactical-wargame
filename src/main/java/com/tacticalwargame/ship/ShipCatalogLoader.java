@@ -1,0 +1,109 @@
+package com.tacticalwargame.ship;
+
+import com.mojang.logging.LogUtils;
+import net.minecraftforge.fml.loading.FMLPaths;
+import org.slf4j.Logger;
+
+import java.io.IOException;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Stream;
+
+/**
+ * 舰船目录的文件加载器：扫描 {@code config/tactical_wargame/ships/*.json}，
+ * 目录为空时写一份由 {@link UnitType} 生成的示例，然后交给 {@link ShipCatalog} 校验。
+ */
+public final class ShipCatalogLoader {
+
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final String DEFAULT_FILE_NAME = "default_ijn.json";
+
+    private ShipCatalogLoader() {
+    }
+
+    public static Path shipsDirectory() {
+        return FMLPaths.CONFIGDIR.get().resolve("tactical_wargame").resolve("ships");
+    }
+
+    /**
+     * @throws IllegalStateException 配置非法；调用方（服务端启动事件）会让启动失败
+     */
+    public static void loadFromDisk() {
+        Path dir = shipsDirectory();
+        try {
+            Files.createDirectories(dir);
+        } catch (IOException e) {
+            throw new IllegalStateException("舰船配置错误：无法创建目录 " + dir, e);
+        }
+
+        List<Path> files = listJson(dir);
+        if (files.isEmpty()) {
+            Path sample = dir.resolve(DEFAULT_FILE_NAME);
+            writeDefaultSample(sample);
+            LOGGER.info("[战术兵棋] 舰船目录为空，已生成默认示例 {}", sample);
+            files = listJson(dir);
+        }
+
+        List<NationDef> nations = new ArrayList<>();
+        for (Path file : files) {
+            nations.add(readNation(file));
+        }
+
+        try {
+            ShipCatalog.loadDefinitions(nations);
+        } catch (IllegalStateException e) {
+            LOGGER.error("[战术兵棋] {}", e.getMessage());
+            throw e;
+        }
+
+        LOGGER.info("[战术兵棋] 舰船目录加载完成：{} 个国家 / {} 个型号",
+                ShipCatalog.getNations().size(), countModels());
+    }
+
+    private static int countModels() {
+        int total = 0;
+        for (NationDef nation : ShipCatalog.getNations()) {
+            total += nation.getModels().size();
+        }
+        return total;
+    }
+
+    private static List<Path> listJson(Path dir) {
+        try (Stream<Path> stream = Files.list(dir)) {
+            return stream
+                    .filter(p -> p.getFileName().toString().toLowerCase().endsWith(".json"))
+                    .sorted()
+                    .toList();
+        } catch (IOException e) {
+            throw new IllegalStateException("舰船配置错误：无法列出目录 " + dir, e);
+        }
+    }
+
+    private static NationDef readNation(Path file) {
+        try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+            NationDef nation = ShipCatalog.gson().fromJson(reader, NationDef.class);
+            if (nation == null) {
+                throw new IllegalStateException("舰船配置错误：" + file.getFileName() + " 解析结果为空");
+            }
+            return nation;
+        } catch (IllegalStateException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IllegalStateException(
+                    "舰船配置错误：" + file.getFileName() + " 解析失败：" + e.getMessage(), e);
+        }
+    }
+
+    private static void writeDefaultSample(Path file) {
+        try (Writer writer = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
+            writer.write(ShipCatalog.defaultSampleJson());
+        } catch (IOException e) {
+            throw new IllegalStateException("舰船配置错误：无法写入默认示例 " + file, e);
+        }
+    }
+}
