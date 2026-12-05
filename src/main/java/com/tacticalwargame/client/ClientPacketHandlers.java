@@ -85,7 +85,22 @@ public final class ClientPacketHandlers {
 
     public static void handleStartBattle(MapConfig map, int side) {
         ClientBattleState.begin(map, side);
+        if (com.tacticalwargame.client.McefUiConfig.isUseMcefUI() && openWebTacticalMap(side)) {
+            return;
+        }
         Minecraft.getInstance().setScreen(new TacticalMapScreen(side));
+    }
+
+    /** MCEF 版海图（静态底图阶段）只在 -Pmcef 构建里存在，缺失时回退旧界面。 */
+    private static boolean openWebTacticalMap(int side) {
+        try {
+            Class<?> type = Class.forName("com.tacticalwargame.client.mcef.TacticalMapWebScreen");
+            Object screen = type.getConstructor(int.class).newInstance(side);
+            Minecraft.getInstance().setScreen((net.minecraft.client.gui.screens.Screen) screen);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     public static void handleSyncShipPositions(List<ShipSnapshot> ships) {

@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>战术海图</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b1b28;
+      font-family: Consolas, "Courier New", "Microsoft YaHei", monospace;
+      user-select: none;
+    }
+    #map { display: block; width: 100%; height: 100%; cursor: crosshair; }
+    #hud {
+      position: fixed;
+      top: 6px;
+      left: 8px;
+      color: #7fd4ff;
+      font-size: 13px;
+      line-height: 1.5;
+      text-shadow: 0 1px 0 #000;
+      pointer-events: none;
+    }
+    #hud .dim { color: #5c7f96; }
+    #exit {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.78);
+      z-index: 10;
+    }
+    #exit.show { display: flex; }
+    .dialog {
+      border: 1px solid #4f7a55;
+      background: #0b1310;
+      padding: 22px 28px;
+      text-align: center;
+      color: #cfe3d4;
+    }
+    .dialog h2 { margin: 0 0 14px; font-size: 18px; color: #ffc24b; font-weight: normal; }
+    .dialog button {
+      font-family: inherit;
+      font-size: 13px;
+      padding: 6px 18px;
+      margin: 0 6px;
+      border: 1px solid #4f7a55;
+      border-radius: 0;
+      background: transparent;
+      color: #cfe3d4;
+      cursor: pointer;
+    }
+    .dialog button:hover { background: #16241a; }
+    .dialog button.danger { border-color: #ff6b5e; color: #ff8a80; }
+  </style>
+</head>
+<body>
+  <canvas id="map"></canvas>
+  <div id="hud">[战术海图] <span id="zoomText">缩放: -</span> <span class="dim">|</span> <span id="posText">坐标: -, -</span> <span class="dim">|</span> <span id="islandText">岛屿: -</span></div>
+
+  <div id="exit">
+    <div class="dialog">
+      <h2>确认退出战斗？</h2>
+      <button id="exitYes" class="danger">确认退出</button>
+      <button id="exitNo">继续战斗</button>
+    </div>
+  </div>
+
+<script>
+(function () {
+  'use strict';
+
+  var canvas = document.getElementById('map');
+  var ctx = canvas.getContext('2d');
+  var hudZoom = document.getElementById('zoomText');
+  var hudPos = document.getElementById('posText');
+  var hudIslands = document.getElementById('islandText');
+  var exitEl = document.getElementById('exit');
+
+  // ---------------------------------------------------------------- 状态
+
+  var data = {
+    minX: 0, minY: 0, maxX: 50000, maxY: 50000,
+    islands: []
+  };
+  var camX = 25000, camY = 25000;
+  var zoom = 0.005;          // 屏幕像素 / 世界米
+  var dragging = false;
+  var dragLastX = 0, dragLastY = 0;
+  var needsRedraw = true;
+
+  function send(payload) {
+    if (typeof window.cefQuery !== 'function') return;
+    window.cefQuery({
+      request: JSON.stringify(payload),
+      onSuccess: function () {},
+      onFailure: function () {}
+    });
+  }
+
+  // ---------------------------------------------------------------- 坐标
+
+  function worldToScreenX(x) { return (x - camX) * zoom + canvas.width / 2; }
+  function worldToScreenY(y) { return (y - camY) * zoom + canvas.height / 2; }
+
+  function screenToWorldX(px) { return (px - canvas.width / 2) / zoom + camX; }
+  function screenToWorldY(py) { return (py - canvas.height / 2) / zoom + camY; }
+
+  // ---------------------------------------------------------------- 渲染
+
+  function resize() {
+    var w = Math.max(1, Math.floor(window.innerWidth));
+    var h = Math.max(1, Math.floor(window.innerHeight));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+      needsRedraw = true;
+    }
+  }
+
+  function gridStep() {
+    // 目标：屏幕上每格 >= 60px，取 1/2/5 序列
+    var target = 60 / zoom;
+    var pow = Math.pow(10, Math.floor(Math.log(target) / Math.LN10));
+    var n = target / pow;
+    var mult = n <= 1 ? 1 : (n <= 2 ? 2 : (n <= 5 ? 5 : 10));
+    return mult * pow;
+  }
+
+  function draw() {
+    var w = canvas.width, h = canvas.height;
+    ctx.fillStyle = '#0b1b28';
+    ctx.fillRect(0, 0, w, h);
+
+    var left = screenToWorldX(0);
+    var right = screenToWorldX(w);
+    var top = screenToWorldY(0);
+    var bottom = screenToWorldY(h);
+
+    // 世界边界（深蓝）
+    var bx1 = worldToScreenX(data.minX), by1 = worldToScreenY(data.minY);
+    var bx2 = worldToScreenX(data.maxX), by2 = worldToScreenY(data.maxY);
+    ctx.strokeStyle = '#2f7ab5';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(bx1, by1, bx2 - bx1, by2 - by1);
+
+    // 网格
+    var step = gridStep();
+    var pixelsPerStep = step * zoom;
+    var alpha = Math.min(0.35, Math.max(0.08, pixelsPerStep / 400));
+    ctx.strokeStyle = 'rgba(120, 180, 220, ' + (alpha + 0.06).toFixed(3) + ')';
+    ctx.lineWidth = 1;
+
+    var startX = Math.floor(left / step) * step;
+    for (var x = startX; x <= right; x += step) {
+      var sx = worldToScreenX(x);
+      ctx.beginPath();
+      ctx.moveTo(sx, 0);
+      ctx.lineTo(sx, h);
+      ctx.stroke();
+    }
+    var startY = Math.floor(top / step) * step;
+    for (var y = startY; y <= bottom; y += step) {
+      var sy = worldToScreenY(y);
+      ctx.beginPath();
+      ctx.moveTo(0, sy);
+      ctx.lineTo(w, sy);
+      ctx.stroke();
+    }
+
+    // 岛屿
+    for (var i = 0; i < data.islands.length; i++) {
+      var pts = data.islands[i].points;
+      if (!pts || pts.length < 3) continue;
+      ctx.beginPath();
+      ctx.moveTo(worldToScreenX(pts[0].x), worldToScreenY(pts[0].y));
+      for (var k = 1; k < pts.length; k++) {
+        ctx.lineTo(worldToScreenX(pts[k].x), worldToScreenY(pts[k].y));
+      }
+      ctx.closePath();
+      ctx.fillStyle = '#1e4a2e';
+      ctx.fill();
+      ctx.strokeStyle = '#63e08f';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    hudZoom.textContent = '缩放: ' + zoom.toFixed(4);
+    hudIslands.textContent = '岛屿: ' + data.islands.length + ' / 边界: '
+      + Math.round(data.minX) + ',' + Math.round(data.minY) + ' ~ '
+      + Math.round(data.maxX) + ',' + Math.round(data.maxY);
+    needsRedraw = false;
+  }
+
+  function loop() {
+    resize();
+    if (needsRedraw) {
+      draw();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  // ---------------------------------------------------------------- 交互
+
+  function zoomAt(px, py, factor) {
+    var wx = screenToWorldX(px);
+    var wy = screenToWorldY(py);
+    var next = Math.max(0.0002, Math.min(2.0, zoom * factor));
+    if (next === zoom) return;
+    zoom = next;
+    // 保持鼠标下的世界点不动
+    camX = wx - (px - canvas.width / 2) / zoom;
+    camY = wy - (py - canvas.height / 2) / zoom;
+    needsRedraw = true;
+  }
+
+  canvas.addEventListener('mousedown', function (e) {
+    if (e.button === 2) {
+      dragging = true;
+      dragLastX = e.clientX;
+      dragLastY = e.clientY;
+      e.preventDefault();
+    }
+  });
+
+  window.addEventListener('mousemove', function (e) {
+    if (dragging) {
+      var dx = e.clientX - dragLastX;
+      var dy = e.clientY - dragLastY;
+      dragLastX = e.clientX;
+      dragLastY = e.clientY;
+      camX -= dx / zoom;
+      camY -= dy / zoom;
+      needsRedraw = true;
+    }
+    hudPos.textContent = '坐标: ' + Math.round(screenToWorldX(e.clientX)) + ', '
+      + Math.round(screenToWorldY(e.clientY));
+  });
+
+  window.addEventListener('mouseup', function (e) {
+    if (e.button === 2) {
+      dragging = false;
+    }
+  });
+
+  window.addEventListener('blur', function () {
+    dragging = false;
+  });
+
+  canvas.addEventListener('mouseleave', function () {
+    dragging = false;
+  });
+
+  canvas.addEventListener('contextmenu', function (e) {
+    e.preventDefault();
+  });
+
+  canvas.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    var factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+    zoomAt(e.clientX, e.clientY, factor);
+  }, { passive: false });
+
+  window.addEventListener('resize', function () {
+    needsRedraw = true;
+  });
+
+  // ---------------------------------------------------------------- Java 桥
+
+  window.receiveTerrain = function (json) {
+    if (!json) return;
+    data.minX = json.minX;
+    data.minY = json.minY;
+    data.maxX = json.maxX;
+    data.maxY = json.maxY;
+    data.islands = json.islands || [];
+
+    // 首次数据到达时把视野对准地图中心并 fit
+    camX = (data.minX + data.maxX) / 2;
+    camY = (data.minY + data.maxY) / 2;
+    var fitX = canvas.width / Math.max(1, data.maxX - data.minX);
+    var fitY = canvas.height / Math.max(1, data.maxY - data.minY);
+    zoom = Math.max(0.0002, Math.min(fitX, fitY) * 0.9);
+
+    needsRedraw = true;
+  };
+
+  window.showExitConfirm = function () {
+    exitEl.classList.add('show');
+  };
+
+  window.hideExitConfirm = function () {
+    exitEl.classList.remove('show');
+  };
+
+  document.getElementById('exitYes').addEventListener('click', function () {
+    send({ action: 'CONFIRM_EXIT' });
+  });
+  document.getElementById('exitNo').addEventListener('click', function () {
+    exitEl.classList.remove('show');
+    send({ action: 'CANCEL_EXIT' });
+  });
+
+  // 初始请求地形
+  setTimeout(function () {
+    send({ action: 'REQUEST_DATA' });
+  }, 150);
+
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

@@ -8,6 +8,7 @@ import org.slf4j.Logger;
 
 import java.io.IOException;
 import java.io.Reader;
+import java.awt.geom.Point2D;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -114,11 +115,34 @@ public final class MapRegistry {
         sample.setSpawnB(45000.0D, 25000.0D);
         sample.setSpawnARadius(2000.0D);
         sample.setSpawnBRadius(2000.0D);
+
+        // 默认地图给几座岛，避免“空海图”看起来像渲染失败
+        sample.getIslands().add(island("island_1", new double[][]{
+                {23500, 21500}, {27000, 22000}, {28200, 25200},
+                {26200, 27800}, {23200, 26800}
+        }));
+        sample.getIslands().add(island("island_2", new double[][]{
+                {12000, 9000}, {15500, 9500}, {16200, 12400},
+                {13800, 13600}, {11500, 11800}
+        }));
+        sample.getIslands().add(island("island_3", new double[][]{
+                {33500, 36000}, {37200, 35200}, {38600, 38200},
+                {35800, 40200}
+        }));
         try (java.io.Writer writer = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
             GSON.toJson(sample, writer);
         } catch (IOException e) {
             LOGGER.error("[战术兵棋] 无法写入默认地图 {}", file, e);
         }
+    }
+
+    private static IslandData island(String id, double[][] points) {
+        IslandData data = new IslandData();
+        data.setId(id);
+        for (double[] p : points) {
+            data.getPoints().add(new Point2D.Double(p[0], p[1]));
+        }
+        return data;
     }
 
     /** 供 /tacticalwargame reloadmap 使用的语义化入口。 */
