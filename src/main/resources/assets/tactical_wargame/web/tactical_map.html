@@ -80,6 +80,12 @@
       position: fixed; left: 50%; transform: translateX(-50%); bottom: 2px;
       font-size: 11px; color: #55675a; pointer-events: none; z-index: 3; white-space: nowrap;
     }
+    #mission {
+      position: fixed; top: 6px; left: 50%; transform: translateX(-50%);
+      padding: 5px 18px; background: rgba(0,0,0,0.55);
+      border: 1px solid #ffc24b; color: #ffd770; font-size: 13px; z-index: 4;
+      white-space: nowrap;
+    }
     #exit {
       position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
       background: rgba(0, 0, 0, 0.78); z-index: 10;
@@ -161,6 +167,7 @@
     <div class="row" id="pGun">主炮: -</div>
     <div class="row" id="pTorp">鱼雷: -</div>
   </div>
+  <div id="mission">任务：歼灭敌方全部舰船</div>
   <div id="hint">[F] 开火 | [A] 手动瞄准 | [C] 视角居中 | [右键拖拽] 平移 | [ESC] 退出</div>
   <div id="log"></div>
   <canvas id="mini" width="200" height="200"></canvas>
@@ -192,7 +199,8 @@
   var logEl = document.getElementById('log');
   var mini = document.getElementById('mini');
   var miniCtx = mini.getContext('2d', { alpha: false });
-  var panelEl = document.getElementById('panel');
+  var missionEl = document.getElementById(''mission'');
+  var fireErrorUntil = 0;
   var pName = document.getElementById('pName');
   var pHp = document.getElementById('pHp');
   var pMove = document.getElementById('pMove');
@@ -547,8 +555,8 @@
 
   var sprites = {};
   (function loadSprites() {
-    var classes = ['destroyer', 'light_cruiser', 'heavy_cruiser', 'fast_battleship',
-      'battleship', 'light_carrier', 'carrier'];
+    var classes = ['destroyer', 'light_cruiser', 'heavy_cruiser', 'torpedo_cruiser',
+      'fast_battleship', 'battleship', 'light_carrier', 'carrier', 'transport'];
     ['blue', 'red'].forEach(function (side) {
       classes.forEach(function (cls) {
         var img = new Image();
@@ -569,7 +577,7 @@
     drawShips(now);
     drawSteer();
     drawAim();
-    updatePanel();
+    try { updatePanel(); } catch (e2) { }
     drawMinimap();
     drawShells(now);
     drawImpacts(now);
@@ -600,7 +608,12 @@
       || shells.length > 0 || impacts.length > 0 || floats.length > 0;
     var frame = now < fastUntil ? 16 : FRAME_MS;   // 交互时 60 FPS，静止/常规 30 FPS
     if (wantDraw && now - lastDrawAt >= frame) {
-      draw();
+      try {
+        draw();
+      } catch (err) {
+        missionEl.textContent = '绘图错误: ' + (err && err.message ? err.message : err);
+        needsRedraw = false;
+      }
     }
     requestAnimationFrame(loop);
   }
@@ -725,7 +738,7 @@
       selected = [];
       for (var i = 0; i < world.ships.length; i++) {
         var s = world.ships[i];
-        if (!s.mine || s.wreck) continue;
+        if (!s.mine || s.wreck || s.ai) continue;
         var sx = worldToScreenX(s.x), sy = worldToScreenY(s.y);
         if (sx >= x1 && sx <= x2 && sy >= y1 && sy <= y2) selected.push(s.id);
       }
@@ -736,7 +749,7 @@
       var best = null, bestD = 1e9;
       for (var k = 0; k < world.ships.length; k++) {
         var s2 = world.ships[k];
-        if (s2.wreck) continue;
+        if (s2.wreck || s2.ai) continue;
         var d = Math.hypot(s2.x - wx, s2.y - wy) * zoom;
         if (d < 18 && d < bestD) { bestD = d; best = s2; }
       }
@@ -841,6 +854,23 @@
   window.receiveWorld = function (json) {
     if (!json) return;
     var incoming = json.ships || [];
+    var total = 0, alive = 0;
+    for (var mi = 0; mi < incoming.length; mi++) {
+      var ms = incoming[mi];
+      if (!ms.ai || ms.classId !== 'transport') continue;
+      total++;
+      if (!ms.wreck) alive++;
+    }
+    if (Date.now() < fireErrorUntil) { /* 开火错误优先显示 */ }
+    else if (json.missionType === 'CONVOY') {
+      missionEl.textContent = '任务：保护我方运输船 (' + alive + '/' + total + ')';
+    } else if (json.missionType === 'ESCORT') {
+      missionEl.textContent = '任务：击沉敌方运输船 (' + (total - alive) + '/' + total + ')';
+    } else if (json.missionType === 'TIMED') {
+      missionEl.textContent = '任务：限时歼灭';
+    } else {
+      missionEl.textContent = '任务：歼灭敌方全部舰船';
+    }
     // 保存上一帧位置，交给 200ms 插值
     var byId = {};
     for (var i = 0; i < world.ships.length; i++) byId[world.ships[i].id] = world.ships[i];
@@ -1051,6 +1081,13 @@
   }
 
   function updatePanel() {
+    var panelEl = document.getElementById('panel');
+    var pName = document.getElementById('pName');
+    var pHp = document.getElementById('pHp');
+    var pMove = document.getElementById('pMove');
+    var pGun = document.getElementById('pGun');
+    var pTorp = document.getElementById('pTorp');
+    if (!panelEl) return;
     var only = null;
     if (selected.length === 1) {
       for (var i = 0; i < world.ships.length; i++) {
@@ -1083,6 +1120,19 @@
     needsRedraw = true;
     if (p >= 1) camAnim = null;
   }
+
+  window.onFireResult = function (failures) {
+    if (!failures || !failures.length) return;
+    missionEl.textContent = '开火失败: ' + failures[0];
+    missionEl.style.borderColor = '#ff6b5e';
+    missionEl.style.color = '#ff8a80';
+    fireErrorUntil = Date.now() + 3000;
+    setTimeout(function () {
+      missionEl.style.borderColor = '#ffc24b';
+      missionEl.style.color = '#ffd770';
+      needsRedraw = true;
+    }, 3000);
+  };
 
   window.showExitConfirm = function () { exitEl.classList.add('show'); };
   window.hideExitConfirm = function () { exitEl.classList.remove('show'); };

@@ -222,6 +222,12 @@ public class TacticalMapScreen extends Screen implements com.tacticalwargame.cli
     // ---------------------------------------------------------------- 日志与提示
 
     @Override
+    public void onFireResult(java.util.List<String> failures) {
+        for (String failure : failures) {
+            this.appendServerLog("[开火] " + failure);
+        }
+    }
+
     public void onBattleLog(String line) {
         this.appendServerLog(line);
     }

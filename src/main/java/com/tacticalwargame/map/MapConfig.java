@@ -42,6 +42,11 @@ public class MapConfig {
     /** 是否允许空母支援（预留）。 */
     private boolean carrierSupport = false;
 
+    /** 胜利条件；旧地图缺省按纯歼灭战处理。 */
+    private VictoryConfig victory = new VictoryConfig();
+    /** 地图自带 AI 舰船（运输/护航）。 */
+    private java.util.List<AiShipDef> aiShips = new java.util.ArrayList<>();
+
     /**
      * 标记这份配置是否已经平移到“战场坐标系”（以地图中心为原点，范围 ±worldSize/2）。
      * transient：不参与 JSON 序列化。
@@ -81,6 +86,20 @@ public class MapConfig {
 
     public boolean isCarrierSupport() {
         return this.carrierSupport;
+    }
+
+    public VictoryConfig getVictory() {
+        if (this.victory == null) {
+            this.victory = new VictoryConfig();
+        }
+        return this.victory;
+    }
+
+    public java.util.List<AiShipDef> getAiShips() {
+        if (this.aiShips == null) {
+            this.aiShips = new java.util.ArrayList<>();
+        }
+        return this.aiShips;
     }
 
     public int getMaxCapacity() {

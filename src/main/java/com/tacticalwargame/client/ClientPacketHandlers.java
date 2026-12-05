@@ -139,8 +139,8 @@ public final class ClientPacketHandlers {
     // ---------------------------------------------------------------- 战斗
 
     public static void handleFireResult(List<Integer> fired, List<String> failures) {
-        if (Minecraft.getInstance().screen instanceof TacticalMapScreen screen) {
-            screen.onFireResult(new ArrayList<>(fired), new ArrayList<>(failures));
+        if (Minecraft.getInstance().screen instanceof TacticalMapView view) {
+            view.onFireResult(new ArrayList<>(failures));
         }
     }
 

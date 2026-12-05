@@ -12,6 +12,7 @@ import com.tacticalwargame.core.math.SimplePoint;
 import com.tacticalwargame.core.math.SimplePose;
 import com.tacticalwargame.map.MapGeometry;
 import com.tacticalwargame.map.MapConfig;
+import com.tacticalwargame.map.AiShipDef;
 import com.tacticalwargame.ship.FormationType;
 import com.tacticalwargame.ship.FormationUtil;
 import com.tacticalwargame.ship.Ship;
@@ -104,6 +105,7 @@ public class BattleInstance {
     private boolean ended;
     private BattleReport report;
     private boolean reportSent;
+    private int aiTransportTotal;
     private int killsA;
     private int killsB;
     private double damageA;
@@ -138,6 +140,7 @@ public class BattleInstance {
 
         battle.spawnFleet(playerA, fleetA, spawnA, headingA);
         battle.spawnFleet(playerB, fleetB, spawnB, headingB);
+        battle.spawnMapAiShips(rawMap);
         return battle;
     }
 
@@ -190,10 +193,45 @@ public class BattleInstance {
             dummyShip.setDummy(true);
             battle.ships.add(dummyShip);
         }
+        battle.spawnMapAiShips(rawMap);
         return battle;
     }
 
     /** 造一艘船（规格要求的入口）。 */
+    /** 生成地图自带的 AI 舰船：固定航向、固定航速直线航行。 */
+    private void spawnMapAiShips(MapConfig rawMap) {
+        for (AiShipDef def : rawMap.getAiShips()) {
+            UUID owner = "B".equalsIgnoreCase(def.getSide()) ? this.playerB : this.playerA;
+            double[] safe = this.shrinkIntoWater(def.getX(), def.getY(), def.getX(), def.getY());
+            if (safe == null) {
+                continue;
+            }
+            Ship ship = this.createShip(def.getClassId(), owner, safe[0], safe[1], def.getHeading());
+            ship.setAi(true);
+            ship.setAiRole(def.getRole());
+            ship.order(def.getHeading(), Math.max(0.0D, def.getSpeed()));
+            this.ships.add(ship);
+            if (AiShipDef.ROLE_TRANSPORT.equals(def.getRole())) {
+                this.aiTransportTotal++;
+            }
+        }
+    }
+
+    public int getAiTransportTotal() {
+        return this.aiTransportTotal;
+    }
+
+    public int aiTransportsAlive() {
+        int alive = 0;
+        for (Ship ship : this.ships) {
+            if (ship.isAlive() && ship.isAi()
+                    && AiShipDef.ROLE_TRANSPORT.equals(ship.getAiRole())) {
+                alive++;
+            }
+        }
+        return alive;
+    }
+
     public Ship createShip(String modelId, UUID ownerId, double spawnX, double spawnY, double heading) {
         ShipModelDef model = ShipCatalog.getModel(modelId);
         if (model == null) {
@@ -278,6 +316,22 @@ public class BattleInstance {
     /** 每 20 tick 检查一次胜负：一方全灭，或到达时间上限按剩余血量百分比判定。 */
     private void checkBattleEnd() {
         if (this.ended || this.ticks % 20 != 0) {
+            return;
+        }
+        com.tacticalwargame.map.VictoryConfig victory = this.map.getVictory();
+        String vType = victory.getType();
+        boolean convoy = "CONVOY".equals(vType) || "ESCORT".equals(vType);
+        if (convoy && this.aiTransportTotal > 0) {
+            if (this.aiTransportsAlive() == 0) {
+                boolean defenderIsA = "A".equalsIgnoreCase(victory.getDefender());
+                this.finishBattle(defenderIsA ? 1 : 0, "运输船全部被击沉");
+                return;
+            }
+        }
+        if (this.ticks >= victory.getTimeLimitSec() * 20
+                && ("TIMED".equals(vType) || convoy)) {
+            boolean defenderIsA = "A".equalsIgnoreCase(victory.getDefender());
+            this.finishBattle(defenderIsA ? 0 : 1, "时间到");
             return;
         }
         int aliveA = 0;
@@ -1100,7 +1154,7 @@ public class BattleInstance {
                     showTarget, showTarget ? ship.getFormationTargetX() : 0.0D,
                     showTarget ? ship.getFormationTargetY() : 0.0D,
                     ship.getHp(), ship.getMaxHp(),
-                    ship.getMainGunCooldown(), ship.getMainGunAmmo(), ship.getTorpedoAmmo()));
+                    ship.getMainGunCooldown(), ship.getMainGunAmmo(), ship.getTorpedoAmmo(), ship.isAi()));
         }
         return out;
     }

@@ -109,6 +109,7 @@
       <div class="modeRow">
         <button class="btn active" id="modeSpawn">设置出生点</button>
         <button class="btn" id="modeIsland">绘制岛屿</button>
+      <button class="btn" id="modeShip">放置舰船</button>
       </div>
       <p class="hint" id="modeHint">左键 = 蓝方出生点，右键 = 红方出生点</p>
       <label class="row"><span>出生范围半径</span><input id="spawnRadius" type="number" value="1500" min="0" step="100"><span id="radiusUnit" style="width:auto;color:#666">米</span></label>
@@ -155,14 +156,57 @@
         <label><input type="checkbox" class="allow" value="destroyer" checked> 驱逐舰</label>
         <label><input type="checkbox" class="allow" value="light_cruiser" checked> 轻巡</label>
         <label><input type="checkbox" class="allow" value="heavy_cruiser" checked> 重巡</label>
+        <label><input type="checkbox" class="allow" value="torpedo_cruiser" checked> 雷巡</label>
         <label><input type="checkbox" class="allow" value="fast_battleship" checked> 高速战列</label>
         <label><input type="checkbox" class="allow" value="battleship" checked> 战列舰</label>
         <label><input type="checkbox" class="allow" value="light_carrier" checked> 轻母</label>
         <label><input type="checkbox" class="allow" value="carrier" checked> 航母</label>
+        <label><input type="checkbox" class="allow" value="transport" checked> 运输/补给</label>
       </div>
       <label style="display:block;margin-top:6px;font-size:12px;color:#c9d1d9">
         <input type="checkbox" id="carrierSupport"> 允许空母支援（预留）
       </label>
+    </fieldset>
+
+    <fieldset style="margin-top:10px;border:1px solid #30363d;border-radius:6px;padding:8px">
+      <legend style="color:#8b949e;font-size:12px">胜利条件</legend>
+      <label class="row"><span>类型</span>
+        <select id="victoryType">
+          <option value="ANNIHILATION">歼灭战</option>
+          <option value="CONVOY">护送（保护运输船）</option>
+          <option value="ESCORT">拦截（击沉运输船）</option>
+          <option value="TIMED">限时战</option>
+        </select>
+      </label>
+      <label class="row"><span>防守方</span>
+        <select id="victoryDefender"><option value="A">A 蓝方</option><option value="B">B 红方</option></select>
+      </label>
+      <label class="row"><span>时间上限（秒）</span><input id="victoryTime" type="number" value="1800" step="60" min="60"></label>
+    </fieldset>
+
+    <fieldset style="margin-top:10px;border:1px solid #30363d;border-radius:6px;padding:8px">
+      <legend style="color:#8b949e;font-size:12px">AI 舰船（放置模式）</legend>
+      <label class="row"><span>舰种</span>
+        <select id="shipClass">
+          <option value="transport">运输船</option>
+          <option value="destroyer">驱逐舰</option>
+          <option value="light_cruiser">轻巡</option>
+          <option value="heavy_cruiser">重巡</option>
+          <option value="torpedo_cruiser">雷巡</option>
+          <option value="battleship">战列舰</option>
+          <option value="carrier">航母</option>
+        </select>
+      </label>
+      <label class="row"><span>阵营</span>
+        <select id="shipSide"><option value="A">A 蓝方</option><option value="B">B 红方</option></select>
+      </label>
+      <label class="row"><span>角色</span>
+        <select id="shipRole"><option value="TRANSPORT">运输</option><option value="ESCORT">护航</option></select>
+      </label>
+      <label class="row"><span>航向</span><input id="shipHeading" type="number" value="90" min="0" max="359"></label>
+      <label class="row"><span>航速</span><input id="shipSpeed" type="number" value="40" min="0" step="5"></label>
+      <div id="shipList" style="max-height:120px;overflow:auto;margin-top:6px;font-size:12px;color:#c9d1d9"></div>
+      <button class="btn danger" id="delShip" style="margin-top:6px">删除选中舰船</button>
     </fieldset>
     </fieldset>
   </div>
@@ -195,6 +239,8 @@
   let spawnA = null;
   let spawnB = null;
   let islands = [];
+  let aiShips = [];
+  let selectedShip = -1;
   let pending = [];
   let hover = null;
 
@@ -273,6 +319,29 @@
     const rPx = radiusToPx(spawnRadius());
     if (spawnA) drawSpawn(spawnA, '#3b82f6', 'A 蓝方', rPx);
     if (spawnB) drawSpawn(spawnB, '#ef4444', 'B 红方', rPx);
+
+    aiShips.forEach((s, i) => {
+      ctx.save();
+      ctx.translate(s.px, s.py);
+      ctx.rotate(s.heading * Math.PI / 180);
+      ctx.beginPath();
+      ctx.moveTo(0, -9);
+      ctx.lineTo(4, 7);
+      ctx.lineTo(0, 4);
+      ctx.lineTo(-4, 7);
+      ctx.closePath();
+      ctx.fillStyle = s.side === 'A' ? 'rgba(96,165,250,0.9)' : 'rgba(248,113,113,0.9)';
+      ctx.fill();
+      if (i === selectedShip) {
+        ctx.strokeStyle = '#ffd54f';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      ctx.restore();
+      ctx.fillStyle = '#c9d1d9';
+      ctx.font = '10px Consolas';
+      ctx.fillText(s.id, s.px + 7, s.py - 7);
+    });
 
     if (hover) {
       ctx.save();
@@ -388,6 +457,21 @@
       return;
     }
 
+    if (mode === 'ship' && e.button === 0) {
+      aiShips.push({
+        id: 'ai_' + (aiShips.length + 1),
+        classId: el('shipClass').value,
+        side: el('shipSide').value,
+        role: el('shipRole').value,
+        px: p.x, py: p.y,
+        heading: parseFloat(el('shipHeading').value) || 0,
+        speed: parseFloat(el('shipSpeed').value) || 40
+      });
+      selectedShip = aiShips.length - 1;
+      renderShipList();
+      draw();
+      return;
+    }
     if (e.button === 0) {
       pending.push(p);
       draw();
@@ -400,6 +484,15 @@
     el('modeSpawn').classList.add('active');
     el('modeIsland').classList.remove('active');
     el('modeHint').textContent = '左键 = 蓝方出生点，右键 = 红方出生点';
+    draw();
+  });
+
+  el('modeShip').addEventListener('click', () => {
+    mode = 'ship';
+    el('modeSpawn').classList.remove('active');
+    el('modeIsland').classList.remove('active');
+    el('modeShip').classList.add('active');
+    el('modeHint').textContent = '左键点击海面放置 AI 舰船';
     draw();
   });
 
@@ -672,6 +765,29 @@
     draw();
   });
 
+  function renderShipList() {
+    const box = el('shipList');
+    if (!aiShips.length) { box.innerHTML = '<div style="color:#8b949e">还没有摆放 AI 舰船</div>'; return; }
+    box.innerHTML = aiShips.map((s, i) =>
+      '<div class="item' + (i === selectedShip ? ' active' : '') + '" data-i="' + i + '">'
+      + esc(s.id) + ' · ' + esc(s.classId) + ' · ' + s.side + ' · ' + s.role + '</div>').join('');
+    Array.prototype.forEach.call(box.querySelectorAll('.item'), (node) => {
+      node.addEventListener('click', () => {
+        selectedShip = parseInt(node.getAttribute('data-i'), 10);
+        renderShipList();
+        draw();
+      });
+    });
+  }
+
+  el('delShip').addEventListener('click', () => {
+    if (selectedShip < 0) return;
+    aiShips.splice(selectedShip, 1);
+    selectedShip = -1;
+    renderShipList();
+    draw();
+  });
+
   // ------------------------------------------------------------ 导出 JSON
   el('exportJson').addEventListener('click', () => {
     const warn = el('warn');
@@ -699,6 +815,21 @@
       spawnBY: b.y,
       spawnARadius: spawnRadius(),
       spawnBRadius: spawnRadius(),
+      victory: {
+        type: el('victoryType').value,
+        defender: el('victoryDefender').value,
+        timeLimitSec: Math.max(60, parseInt(el('victoryTime').value, 10) || 1800)
+      },
+      aiShips: aiShips.map((s) => ({
+        id: s.id,
+        classId: s.classId,
+        side: s.side,
+        role: s.role,
+        x: pxToWorld(s.px),
+        y: pxToWorld(s.py),
+        heading: s.heading,
+        speed: s.speed
+      })),
       allowedClasses: Array.prototype.filter.call(
         document.querySelectorAll('.allow'), (c) => c.checked).map((c) => c.value),
       carrierSupport: el('carrierSupport').checked,

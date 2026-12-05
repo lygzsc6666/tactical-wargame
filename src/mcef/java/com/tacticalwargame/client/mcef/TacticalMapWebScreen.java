@@ -215,8 +215,22 @@ public class TacticalMapWebScreen extends Screen implements CefMessageRouterHand
             }
             Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
         }
-        return target.toUri().toString();
-    }
+        Path spriteDir = dir.resolve("ships");
+        Files.createDirectories(spriteDir);
+        String[] classes = {"destroyer", "light_cruiser", "heavy_cruiser", "torpedo_cruiser",
+                "fast_battleship", "battleship", "light_carrier", "carrier", "transport"};
+        for (String cls : classes) {
+            for (String side : new String[]{"blue", "red"}) {
+                String name = "ship_" + cls + "_" + side + ".png";
+                try (InputStream sprite = TacticalMapWebScreen.class.getResourceAsStream(
+                        "/assets/tactical_wargame/textures/gui/ships/" + name)) {
+                    if (sprite != null) {
+                        Files.copy(sprite, spriteDir.resolve(name), StandardCopyOption.REPLACE_EXISTING);
+                    }
+                }
+            }
+        }
+        return target.toUri().toString();    }
 
     // ---------------------------------------------------------------- 渲染
 
@@ -502,7 +516,9 @@ public class TacticalMapWebScreen extends Screen implements CefMessageRouterHand
             item.addProperty("hp", ship.getHp());
             item.addProperty("maxHp", ship.getMaxHp());
             item.addProperty("hull", ship.getHullLength());
+            item.addProperty("speed", ship.getSpeed());
             item.addProperty("classId", ship.getClassId());
+            item.addProperty("ai", ship.isAi());
             item.addProperty("gunCd", ship.getMainGunCooldown());
             item.addProperty("gunAmmo", ship.getMainGunAmmo());
             item.addProperty("torpAmmo", ship.getTorpedoAmmo());
@@ -510,11 +526,31 @@ public class TacticalMapWebScreen extends Screen implements CefMessageRouterHand
             item.addProperty("grounded", ship.isGrounded());
             ships.add(item);
         }
+        com.tacticalwargame.map.MapConfig map = ClientBattleState.map();
+        if (map != null) {
+            root.addProperty("missionType", map.getVictory().getType());
+            root.addProperty("missionDefender", map.getVictory().getDefender());
+        }
         root.add("ships", ships);
         try {
             this.browser.executeJavaScript("window.receiveWorld(" + root + ");", "", 0);
         } catch (Throwable t) {
             LOGGER.error("[MCEF] 下发实时数据失败", t);
+        }
+    }
+
+    @Override
+    public void onFireResult(java.util.List<String> failures) {
+        if (this.browser == null || failures == null || failures.isEmpty()) {
+            return;
+        }
+        com.google.gson.JsonArray arr = new com.google.gson.JsonArray();
+        for (String f : failures) {
+            arr.add(f);
+        }
+        try {
+            this.browser.executeJavaScript("window.onFireResult(" + arr + ");", "", 0);
+        } catch (Throwable ignored) {
         }
     }
 

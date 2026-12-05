@@ -212,6 +212,14 @@ public class Ship {
         this.dummy = dummy;
     }
 
+    private boolean ai;
+    private String aiRole = "";
+
+    public boolean isAi() { return this.ai; }
+    public void setAi(boolean ai) { this.ai = ai; }
+    public String getAiRole() { return this.aiRole; }
+    public void setAiRole(String role) { this.aiRole = role == null ? "" : role; }
+
     public void setAlive(boolean alive) {
         this.alive = alive;
     }
