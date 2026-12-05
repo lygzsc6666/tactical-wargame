@@ -26,6 +26,15 @@
       pointer-events: none;
     }
     #hud .dim { color: #5c7f96; }
+    #controls {
+      position: fixed; right: 10px; bottom: 10px; display: flex; gap: 8px; z-index: 5;
+    }
+    #controls button {
+      font-family: inherit; font-size: 13px; padding: 7px 16px; border-radius: 0;
+      border: 1px solid #4f7a55; background: rgba(8, 20, 12, 0.85); color: #cfe3d4; cursor: pointer;
+    }
+    #controls button:hover { background: #16241a; }
+    #controls button#fire { border-color: #ffc24b; color: #ffc24b; }
     #exit {
       position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
       background: rgba(0, 0, 0, 0.78); z-index: 10;
@@ -45,7 +54,12 @@
   <canvas id="map"></canvas>
   <div id="hud">[战术海图] <span id="zoomText">缩放: -</span> <span class="dim">|</span>
     <span id="posText">坐标: -, -</span> <span class="dim">|</span>
-    <span id="islandText">岛屿: -</span></div>
+    <span id="islandText">岛屿: -</span> <span class="dim">|</span> <span id="selText">已选 0 / 目标 -</span></div>
+
+  <div id="controls">
+    <button id="weapon">主炮</button>
+    <button id="fire">开火 (F)</button>
+  </div>
 
   <div id="exit">
     <div class="dialog">
@@ -65,6 +79,9 @@
   var hudZoom = document.getElementById('zoomText');
   var hudPos = document.getElementById('posText');
   var hudIslands = document.getElementById('islandText');
+  var hudSel = document.getElementById('selText');
+  var weaponBtn = document.getElementById('weapon');
+  var fireBtn = document.getElementById('fire');
   var exitEl = document.getElementById('exit');
 
   var FRAME_MS = 33;          // 30 FPS
@@ -77,6 +94,16 @@
     ships: []
   };
 
+  var shells = [];
+  var impacts = [];
+  var floats = [];
+  var MAX_EFFECTS = 30;
+  var selected = [];
+  var targetId = -1;
+  var weaponMode = 'MAIN_GUN';
+  var selStart = null;
+  var selNow = null;
+
   var camX = 25000, camY = 25000;
   var zoom = 0.005;
 
@@ -88,6 +115,7 @@
   // 离屏地形（岛屿预渲染）
   var terrain = null;         // { canvas, scale, minX, minY, span }
   var terrainLoaded = false;
+  var pendingFit = false;
   var TERRAIN_SIZE = 2048;
 
   // 平移/缩放由 Java 侧驱动（CEF 右键事件不可靠），这里只暴露函数
@@ -284,6 +312,22 @@
       ctx.fill();
       ctx.restore();
 
+      // 选中 / 目标环
+      if (selected.indexOf(ship.id) >= 0) {
+        ctx.strokeStyle = '#ffd54f';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(sx, sy, Math.max(9, len * 0.9), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      if (ship.id === targetId) {
+        ctx.strokeStyle = '#ff5252';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(sx, sy, Math.max(11, len * 1.05), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       if (!ship.wreck && ship.maxHp > 0) {
         var ratio = Math.max(0, Math.min(1, ship.hp / ship.maxHp));
         var bw = Math.max(14, len);
@@ -297,12 +341,98 @@
     }
   }
 
+  function drawShells(now) {
+    for (var i = shells.length - 1; i >= 0; i--) {
+      var sh = shells[i];
+      var p = (now - sh.start) / sh.duration;
+      if (p >= 1) {
+        shells.splice(i, 1);
+        continue;
+      }
+      var x = sh.sx + (sh.tx - sh.sx) * p;
+      var y = sh.sy + (sh.ty - sh.sy) * p;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(worldToScreenX(x), worldToScreenY(y), 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawImpacts(now) {
+    for (var i = impacts.length - 1; i >= 0; i--) {
+      var fx = impacts[i];
+      var p = (now - fx.start) / fx.life;
+      if (p >= 1) {
+        impacts.splice(i, 1);
+        continue;
+      }
+      var x = worldToScreenX(fx.x);
+      var y = worldToScreenY(fx.y);
+      if (fx.hit) {
+        var r = 4 + 18 * p;
+        ctx.fillStyle = 'rgba(255, 120, 40, ' + (0.45 * (1 - p)).toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        var rr = 3 + 14 * p;
+        ctx.strokeStyle = 'rgba(150, 220, 255, ' + (0.6 * (1 - p)).toFixed(3) + ')';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(x, y, rr, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+  }
+
+  function drawFloats(now) {
+    ctx.font = 'bold 14px Consolas, "Microsoft YaHei", monospace';
+    ctx.textAlign = 'center';
+    for (var i = floats.length - 1; i >= 0; i--) {
+      var f = floats[i];
+      var p = (now - f.start) / f.life;
+      if (p >= 1) {
+        floats.splice(i, 1);
+        continue;
+      }
+      var x = worldToScreenX(f.x);
+      var y = worldToScreenY(f.y) - 22 * p;
+      ctx.fillStyle = 'rgba(255, 80, 70, ' + (1 - p).toFixed(3) + ')';
+      ctx.fillText(f.text, x, y);
+    }
+    ctx.textAlign = 'left';
+  }
+
+  function fitCamera() {
+    camX = (world.minX + world.maxX) / 2;
+    camY = (world.minY + world.maxY) / 2;
+    var fitX = canvas.width / Math.max(1, world.maxX - world.minX);
+    var fitY = canvas.height / Math.max(1, world.maxY - world.minY);
+    zoom = Math.max(0.0002, Math.min(fitX, fitY) * 0.9);
+    pendingFit = false;
+    needsRedraw = true;
+  }
+
   function draw() {
     var now = performance.now();
+    if (pendingFit && canvas.width > 16 && canvas.height > 16) {
+      fitCamera();
+    }
     drawTerrain();
     drawGrid();
     drawBorder();
     drawShips(now);
+    drawShells(now);
+    drawImpacts(now);
+    drawFloats(now);
+
+    if (selStart && selNow) {
+      var rx1 = Math.min(selStart.x, selNow.x), ry1 = Math.min(selStart.y, selNow.y);
+      var rx2 = Math.max(selStart.x, selNow.x), ry2 = Math.max(selStart.y, selNow.y);
+      ctx.strokeStyle = 'rgba(255, 213, 79, 0.9)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(rx1, ry1, rx2 - rx1, ry2 - ry1);
+    }
 
     hudZoom.textContent = '缩放: ' + zoom.toFixed(4);
     hudIslands.textContent = '岛屿: ' + world.islands.length + ' / 边界: '
@@ -316,7 +446,8 @@
   function loop() {
     resize();
     var now = performance.now();
-    var wantDraw = needsRedraw || now < animUntil;
+    var wantDraw = needsRedraw || now < animUntil
+      || shells.length > 0 || impacts.length > 0 || floats.length > 0;
     var frame = now < fastUntil ? 16 : FRAME_MS;   // 交互时 60 FPS，静止/常规 30 FPS
     if (wantDraw && now - lastDrawAt >= frame) {
       draw();
@@ -349,13 +480,112 @@
   };
 
   canvas.addEventListener('mousedown', function (e) {
-    if (window.__nativeInput) return;
     if (e.button === 2) {
+      if (window.__nativeInput) return;
       dragging = true;
       dragLastX = e.clientX;
       dragLastY = e.clientY;
       e.preventDefault();
+      return;
     }
+    if (e.button !== 0) return;
+    if (e.target !== canvas) return;
+    selStart = { x: e.clientX, y: e.clientY };
+    selNow = { x: e.clientX, y: e.clientY };
+    // 左键：点己方选中 / 点敌方设为目标（松开时若拖动过则改为框选）
+    var wx = screenToWorldX(e.clientX);
+    var wy = screenToWorldY(e.clientY);
+    var best = null;
+    var bestD = 1e9;
+    for (var i = 0; i < world.ships.length; i++) {
+      var s2 = world.ships[i];
+      if (s2.wreck) continue;
+      var d = Math.hypot(s2.x - wx, s2.y - wy) * zoom;
+      if (d < 18 && d < bestD) { bestD = d; best = s2; }
+    }
+    if (best && !selStart) {
+      if (best.mine) {
+        var idx = selected.indexOf(best.id);
+        if (idx >= 0) selected.splice(idx, 1); else selected.push(best.id);
+      } else {
+        targetId = best.id;
+      }
+      updateSelText();
+      needsRedraw = true;
+    }
+  });
+
+  canvas.addEventListener('mousemove', function (e) {
+    if (selStart) {
+      selNow = { x: e.clientX, y: e.clientY };
+      needsRedraw = true;
+    }
+  });
+
+  window.addEventListener('mouseup', function (e) {
+    if (e.button !== 0 || !selStart) return;
+    var dx = Math.abs(e.clientX - selStart.x);
+    var dy = Math.abs(e.clientY - selStart.y);
+    if (dx > 6 || dy > 6) {
+      // 框选：选中矩形内的己方舰船
+      var x1 = Math.min(selStart.x, e.clientX), x2 = Math.max(selStart.x, e.clientX);
+      var y1 = Math.min(selStart.y, e.clientY), y2 = Math.max(selStart.y, e.clientY);
+      selected = [];
+      for (var i = 0; i < world.ships.length; i++) {
+        var s = world.ships[i];
+        if (!s.mine || s.wreck) continue;
+        var sx = worldToScreenX(s.x), sy = worldToScreenY(s.y);
+        if (sx >= x1 && sx <= x2 && sy >= y1 && sy <= y2) selected.push(s.id);
+      }
+      updateSelText();
+    } else {
+      // 点击选船 / 选目标
+      var wx = screenToWorldX(e.clientX), wy = screenToWorldY(e.clientY);
+      var best = null, bestD = 1e9;
+      for (var k = 0; k < world.ships.length; k++) {
+        var s2 = world.ships[k];
+        if (s2.wreck) continue;
+        var d = Math.hypot(s2.x - wx, s2.y - wy) * zoom;
+        if (d < 18 && d < bestD) { bestD = d; best = s2; }
+      }
+      if (best) {
+        if (best.mine) {
+          var idx = selected.indexOf(best.id);
+          if (idx >= 0) selected.splice(idx, 1); else selected.push(best.id);
+        } else {
+          targetId = best.id;
+        }
+        updateSelText();
+      }
+    }
+    selStart = null;
+    selNow = null;
+    needsRedraw = true;
+  });
+
+  function updateSelText() {
+    var name = '-';
+    for (var i = 0; i < world.ships.length; i++) {
+      if (world.ships[i].id === targetId) name = world.ships[i].name;
+    }
+    hudSel.textContent = '已选 ' + selected.length + ' / 目标 ' + name;
+  }
+
+  window.doFire = function () {
+    if (selected.length === 0 || targetId < 0) {
+      hudSel.textContent = '先左键选己方舰船，再点敌方目标';
+      return;
+    }
+    send({ action: 'FIRE', attackers: selected.slice(), targetId: targetId, weapon: weaponMode });
+  };
+
+  weaponBtn.addEventListener('click', function () {
+    weaponMode = weaponMode === 'MAIN_GUN' ? 'TORPEDO' : 'MAIN_GUN';
+    weaponBtn.textContent = weaponMode === 'MAIN_GUN' ? '主炮' : '鱼雷';
+  });
+
+  fireBtn.addEventListener('click', function () {
+    window.doFire();
   });
 
   window.addEventListener('mousemove', function (e) {
@@ -404,11 +634,7 @@
     if (!terrainLoaded) {
       terrainLoaded = true;
       world.ships = [];
-      camX = (world.minX + world.maxX) / 2;
-      camY = (world.minY + world.maxY) / 2;
-      var fitX = canvas.width / Math.max(1, world.maxX - world.minX);
-      var fitY = canvas.height / Math.max(1, world.maxY - world.minY);
-      zoom = Math.max(0.0002, Math.min(fitX, fitY) * 0.9);
+      pendingFit = true;
       animUntil = 0;
     }
 
@@ -433,6 +659,36 @@
     }
     world.ships = incoming;
     animUntil = performance.now() + INTERP_MS;
+    needsRedraw = true;
+  };
+
+  window.spawnShell = function (json) {
+    if (!json) return;
+    shells.push({
+      sx: json.startX, sy: json.startY,
+      tx: json.targetX, ty: json.targetY,
+      start: performance.now(),
+      duration: Math.max(50, json.flightTicks * 50)
+    });
+    if (shells.length > 80) shells.shift();
+    needsRedraw = true;
+  };
+
+  window.spawnImpact = function (json) {
+    if (!json) return;
+    var now = performance.now();
+    if (impacts.length >= MAX_EFFECTS) {
+      // 数量保护：直接丢弃
+    } else {
+      impacts.push({ x: json.x, y: json.y, hit: !!json.hit, start: now, life: 500 });
+    }
+    if (json.damage > 0 && floats.length < MAX_EFFECTS) {
+      floats.push({
+        x: json.x, y: json.y,
+        text: '-' + Math.round(json.damage),
+        start: now, life: 1000
+      });
+    }
     needsRedraw = true;
   };
 

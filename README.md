@@ -1,4 +1,4 @@
-# 战术兵棋推演 (tactical_wargame) · v0.28.3
+# 战术兵棋推演 (tactical_wargame) · v0.32.2
 
 Minecraft **1.20.1 / Forge 47.x** 的联机海战兵棋。
 

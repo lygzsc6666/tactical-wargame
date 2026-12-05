@@ -17,6 +17,10 @@ import com.tacticalwargame.map.IslandData;
 import com.tacticalwargame.map.MapConfig;
 import com.tacticalwargame.network.NetworkHandler;
 import com.tacticalwargame.network.packet.C2S_LeaveBattlePacket;
+import com.tacticalwargame.combat.FireStrategy;
+import com.tacticalwargame.combat.FireWeaponMode;
+import com.tacticalwargame.combat.FireWeaponType;
+import com.tacticalwargame.network.packet.C2S_FireWeaponPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -33,6 +37,8 @@ import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 
 import java.awt.geom.Point2D;
+import java.util.ArrayList;
+import java.util.List;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -44,7 +50,7 @@ import java.nio.file.StandardCopyOption;
  * <p>只负责：地形数据下发、摄像机/缩放输入转发、ESC 退出确认。
  * 不接实体、阵型、开火 —— 这些仍由旧的 {@code TacticalMapScreen} 处理。</p>
  */
-public class TacticalMapWebScreen extends Screen implements CefMessageRouterHandler {
+public class TacticalMapWebScreen extends Screen implements CefMessageRouterHandler, com.tacticalwargame.client.TacticalMapView {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
@@ -374,6 +380,12 @@ public class TacticalMapWebScreen extends Screen implements CefMessageRouterHand
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == GLFW.GLFW_KEY_F) {
+            if (this.browser != null) {
+                this.browser.executeJavaScript("window.doFire();", "", 0);
+            }
+            return true;
+        }
         if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
             this.exitConfirmOpen = true;
             this.showExitConfirm();
@@ -488,6 +500,44 @@ public class TacticalMapWebScreen extends Screen implements CefMessageRouterHand
         }
     }
 
+    // ---------------------------------------------------------------- 实时层事件
+
+    @Override
+    public void onShellFired(double startX, double startY, double targetX, double targetY,
+                             int flightTicks) {
+        if (this.browser == null) {
+            return;
+        }
+        JsonObject json = new JsonObject();
+        json.addProperty("startX", startX);
+        json.addProperty("startY", startY);
+        json.addProperty("targetX", targetX);
+        json.addProperty("targetY", targetY);
+        json.addProperty("flightTicks", flightTicks);
+        try {
+            this.browser.executeJavaScript("window.spawnShell(" + json + ");", "", 0);
+        } catch (Throwable t) {
+            LOGGER.warn("[MCEF] spawnShell 失败", t);
+        }
+    }
+
+    @Override
+    public void onShellImpact(double x, double y, boolean hit, double damage) {
+        if (this.browser == null) {
+            return;
+        }
+        JsonObject json = new JsonObject();
+        json.addProperty("x", x);
+        json.addProperty("y", y);
+        json.addProperty("hit", hit);
+        json.addProperty("damage", damage);
+        try {
+            this.browser.executeJavaScript("window.spawnImpact(" + json + ");", "", 0);
+        } catch (Throwable t) {
+            LOGGER.warn("[MCEF] spawnImpact 失败", t);
+        }
+    }
+
     // ---------------------------------------------------------------- JS 消息
 
     @Override
@@ -501,6 +551,29 @@ public class TacticalMapWebScreen extends Screen implements CefMessageRouterHand
                 case "REQUEST_DATA" -> {
                     this.pushData();
                     callback.success("OK");
+                }
+                case "FIRE" -> {
+                    List<Integer> attackers = new ArrayList<>();
+                    JsonArray array = json.has("attackers")
+                            ? json.getAsJsonArray("attackers") : new JsonArray();
+                    for (com.google.gson.JsonElement el : array) {
+                        attackers.add(el.getAsInt());
+                    }
+                    int targetId = json.has("targetId") ? json.get("targetId").getAsInt() : -1;
+                    String weaponId = json.has("weapon") ? json.get("weapon").getAsString() : "MAIN_GUN";
+                    FireWeaponType weapon = "TORPEDO".equalsIgnoreCase(weaponId)
+                            ? FireWeaponType.TORPEDO : FireWeaponType.MAIN_GUN;
+                    com.tacticalwargame.client.ClientShip target = ClientBattleState.ship(targetId);
+                    if (!attackers.isEmpty() && target != null) {
+                        long now = System.currentTimeMillis();
+                        NetworkHandler.sendToServer(new C2S_FireWeaponPacket(
+                                attackers, List.of(targetId), FireWeaponMode.AUTO,
+                                FireStrategy.NEAREST, weapon,
+                                target.renderX(now), target.renderY(now)));
+                        callback.success("OK");
+                    } else {
+                        callback.failure(400, "no selection");
+                    }
                 }
                 case "CONFIRM_EXIT" -> {
                     this.exitConfirmOpen = false;

@@ -39,7 +39,7 @@ import java.util.Set;
  *
  * <p>航向约定：0° = 正北 = -Y，90° = 正东 = +X。所有三角函数都先 {@code Math.toRadians}。</p>
  */
-public class TacticalMapScreen extends Screen {
+public class TacticalMapScreen extends Screen implements com.tacticalwargame.client.TacticalMapView {
 
     private static final double MIN_ZOOM = 0.005D;
     private static final double MAX_ZOOM = 1.0D;
@@ -237,6 +237,21 @@ public class TacticalMapScreen extends Screen {
         }
     }
 
+    @Override
+    public void onShellFired(double startX, double startY, double targetX, double targetY,
+                             int flightTicks) {
+        // 旧界面直接从 ClientBattleState 读取在飞炮弹，无需额外处理
+    }
+
+    @Override
+    public void onShellImpact(double x, double y, boolean hit, double damage) {
+        // 旧界面走带 sunk / targetId 的完整重载
+    }
+
+    @Override
+    public void onShellImpactPacket(com.tacticalwargame.network.packet.S2C_ShellImpactPacket msg) {
+        this.onShellImpact(msg.x(), msg.y(), msg.hit(), msg.sunk(), msg.damage(), msg.targetId());
+    }
     public void onShellImpact(double x, double y, boolean hit, boolean sunk,
                               double damage, int targetId) {
         this.splashes.add(new double[]{x, y, System.currentTimeMillis() + 700.0D, hit ? 1.0D : 0.0D});

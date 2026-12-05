@@ -152,7 +152,10 @@ public class BattleInstance {
         battle.debugMode = true;
 
         Random r = new Random(seed);
-        Point2D.Double anchor = battle.map.randomSpawn(true, r);
+        // 固定用 A 方出生点作为锚点：randomSpawn 可能落在岛边，
+        // 导致 shrinkIntoWater 全部失败、第二局一个靶船都生成不出来
+        Point2D.Double anchor = new Point2D.Double(
+                battle.map.getSpawnAX(), battle.map.getSpawnAY());
         battle.spawnFleet(player, fleet, anchor, 90.0D);
 
         List<ShipModelDef> pool = new ArrayList<>();
@@ -168,10 +171,17 @@ public class BattleInstance {
                 break;
             }
             double angle = Math.PI * 2.0D * i / count;
-            double dist = 6000.0D;
+            // 靶船放在 350~530 米，鱼雷约 18~27 秒命中（20m/s）
+            double dist = 350.0D + (i % 3) * 90.0D;
             double dx = anchor.x + Math.cos(angle) * dist;
             double dy = anchor.y + Math.sin(angle) * dist;
             double[] safe = battle.shrinkIntoWater(dx, dy, anchor.x, anchor.y);
+            if (safe == null) {
+                // 兜底：贴着锚点找一小段水面，保证至少有一艘靶船
+                for (int k = 1; k <= 6 && safe == null; k++) {
+                    safe = battle.shrinkIntoWater(anchor.x + k * 150.0D, anchor.y, anchor.x, anchor.y);
+                }
+            }
             if (safe == null) {
                 continue;
             }

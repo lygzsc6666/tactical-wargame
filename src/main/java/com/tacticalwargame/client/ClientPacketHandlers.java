@@ -149,13 +149,15 @@ public final class ClientPacketHandlers {
         ClientBattleState.addShell(new ClientShell(msg.shellId(), msg.attackerId(),
                 msg.startX(), msg.startY(), msg.targetX(), msg.targetY(),
                 msg.flightTicks(), gameTime, msg.torpedo()));
+        if (Minecraft.getInstance().screen instanceof TacticalMapView view) {
+            view.onShellFiredPacket(msg);
+        }
     }
 
     public static void handleShellImpact(S2C_ShellImpactPacket msg) {
         ClientBattleState.removeShell(msg.shellId());
-        if (Minecraft.getInstance().screen instanceof TacticalMapScreen screen) {
-            screen.onShellImpact(msg.x(), msg.y(), msg.hit(), msg.sunk(),
-                    msg.damage(), msg.targetId());
+        if (Minecraft.getInstance().screen instanceof TacticalMapView view) {
+            view.onShellImpactPacket(msg);
         }
     }
 
