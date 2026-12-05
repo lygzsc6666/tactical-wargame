@@ -54,8 +54,17 @@ public class TacticalMapWebScreen extends Screen implements CefMessageRouterHand
     private boolean browserFocused;
     private String status = "正在初始化 MCEF…";
     private int pushTimer = 10;
+    private int worldTimer = 4;
+    private long lastMouseMoveAt;
+    private boolean panning;
+    private double panLastX;
+    private double panLastY;
+    private double panAccumX;
+    private double panAccumY;
+    private long lastPanFlushAt;
     private int pushCount;
     private boolean exitConfirmOpen;
+    private int ticks;
 
     public TacticalMapWebScreen(int side) {
         super(Component.literal("战术海图（Web）"));
@@ -70,12 +79,21 @@ public class TacticalMapWebScreen extends Screen implements CefMessageRouterHand
 
     @Override
     public void tick() {
-        if (this.browser != null && this.pushCount < 15) {
+        this.ticks++;
+        if (this.browser == null) {
+            return;
+        }
+        if (this.pushCount < 15) {
             if (--this.pushTimer <= 0) {
                 this.pushTimer = 10;
                 this.pushCount++;
                 this.pushData();
             }
+        }
+        // 实时层：每 4 tick（0.2s）推一次舰船快照，前端负责 200ms 插值
+        if (--this.worldTimer <= 0) {
+            this.worldTimer = 4;
+            this.pushWorld();
         }
     }
 
@@ -154,12 +172,22 @@ public class TacticalMapWebScreen extends Screen implements CefMessageRouterHand
         return Math.max(1.0D, Minecraft.getInstance().getWindow().getGuiScale());
     }
 
+    /** 渲染缩放系数：全屏时封顶 1600x900，由 MC 放大贴图，降低 CEF 光栅化开销。 */
+    private double renderFactor() {
+        double scale = this.guiScale();
+        double pw = this.width * scale;
+        double ph = this.height * scale;
+        double f = Math.min(1.0D, Math.min(1600.0D / Math.max(1.0D, pw),
+                900.0D / Math.max(1.0D, ph)));
+        return Math.max(0.5D, f);
+    }
+
     private int pixelWidth() {
-        return Math.max(64, (int) Math.round(this.width * this.guiScale()));
+        return Math.max(64, (int) Math.round(this.width * this.guiScale() * this.renderFactor()));
     }
 
     private int pixelHeight() {
-        return Math.max(64, (int) Math.round(this.height * this.guiScale()));
+        return Math.max(64, (int) Math.round(this.height * this.guiScale() * this.renderFactor()));
     }
 
     @Override
@@ -223,11 +251,11 @@ public class TacticalMapWebScreen extends Screen implements CefMessageRouterHand
     }
 
     private int localX(double mx) {
-        return (int) Math.round(mx * this.guiScale());
+        return (int) Math.round(mx * this.guiScale() * this.renderFactor());
     }
 
     private int localY(double my) {
-        return (int) Math.round(my * this.guiScale());
+        return (int) Math.round(my * this.guiScale() * this.renderFactor());
     }
 
     private static int cefButton(int mcButton) {
@@ -238,11 +266,44 @@ public class TacticalMapWebScreen extends Screen implements CefMessageRouterHand
         };
     }
 
+    /** 把累积的拖拽位移合并成一次 JS 调用（最多 16ms 一次），避免事件洪泛。 */
+    private void flushPan() {
+        if (this.browser == null) {
+            this.panAccumX = 0.0D;
+            this.panAccumY = 0.0D;
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (now - this.lastPanFlushAt < 16L) {
+            return;
+        }
+        if (Math.abs(this.panAccumX) < 0.01D && Math.abs(this.panAccumY) < 0.01D) {
+            return;
+        }
+        this.lastPanFlushAt = now;
+        double cssPerGui = this.guiScale() * this.renderFactor();
+        double dx = this.panAccumX * cssPerGui;
+        double dy = this.panAccumY * cssPerGui;
+        this.panAccumX = 0.0D;
+        this.panAccumY = 0.0D;
+        try {
+            this.browser.executeJavaScript("window.panBy(" + dx + "," + dy + ");", "", 0);
+        } catch (Throwable ignored) {
+        }
+    }
+
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (this.browser != null && inBrowser(mx, my)) {
             this.browserFocused = true;
             this.browser.setFocus(true);
+            // 右键（MC button 1）开始平移：由 Java 直接驱动 JS，绕过 CEF 右键事件
+            if (button == 1) {
+                this.panning = true;
+                this.panLastX = mx;
+                this.panLastY = my;
+                return true;
+            }
             int px = localX(mx);
             int py = localY(my);
             this.browser.sendMouseMove(px, py);
@@ -254,6 +315,10 @@ public class TacticalMapWebScreen extends Screen implements CefMessageRouterHand
 
     @Override
     public boolean mouseReleased(double mx, double my, int button) {
+        if (button == 1) {
+            this.panning = false;
+            this.flushPan();
+        }
         if (this.browser != null) {
             this.browser.sendMouseRelease(localX(mx), localY(my), cefButton(button));
         }
@@ -262,7 +327,10 @@ public class TacticalMapWebScreen extends Screen implements CefMessageRouterHand
 
     @Override
     public void mouseMoved(double mx, double my) {
-        if (this.browser != null) {
+        // 节流：最多每 16ms 转发一次，避免高频事件压垮 CEF
+        long now = System.currentTimeMillis();
+        if (this.browser != null && now - this.lastMouseMoveAt >= 16L) {
+            this.lastMouseMoveAt = now;
             this.browser.sendMouseMove(localX(mx), localY(my));
         }
         super.mouseMoved(mx, my);
@@ -270,7 +338,17 @@ public class TacticalMapWebScreen extends Screen implements CefMessageRouterHand
 
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
-        if (this.browser != null) {
+        if (this.panning) {
+            this.panAccumX += mx - this.panLastX;
+            this.panAccumY += my - this.panLastY;
+            this.panLastX = mx;
+            this.panLastY = my;
+            this.flushPan();
+            return true;
+        }
+        long now = System.currentTimeMillis();
+        if (this.browser != null && now - this.lastMouseMoveAt >= 16L) {
+            this.lastMouseMoveAt = now;
             this.browser.sendMouseMove(localX(mx), localY(my));
             return true;
         }
@@ -280,7 +358,15 @@ public class TacticalMapWebScreen extends Screen implements CefMessageRouterHand
     @Override
     public boolean mouseScrolled(double mx, double my, double delta) {
         if (this.browser != null && inBrowser(mx, my)) {
-            this.browser.sendMouseWheel(localX(mx), localY(my), delta, 0);
+            // 缩放也走 Java 直接调用，坐标用 GUI 像素（= 页面 CSS 像素）
+            double cssPerGui = this.guiScale() * this.renderFactor();
+            double px = mx * cssPerGui;
+            double py = my * cssPerGui;
+            try {
+                this.browser.executeJavaScript(
+                        "window.zoomAtScreen(" + px + "," + py + "," + delta + ");", "", 0);
+            } catch (Throwable ignored) {
+            }
             return true;
         }
         return super.mouseScrolled(mx, my, delta);
@@ -368,6 +454,37 @@ public class TacticalMapWebScreen extends Screen implements CefMessageRouterHand
             this.browser.executeJavaScript("window.receiveTerrain(" + root + ");", "", 0);
         } catch (Throwable t) {
             LOGGER.error("[MCEF] 下发地形失败", t);
+        }
+    }
+
+    /** 实时层：舰船位置/朝向/血量（只读）。 */
+    private void pushWorld() {
+        if (this.browser == null) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        JsonObject root = new JsonObject();
+        JsonArray ships = new JsonArray();
+        for (com.tacticalwargame.client.ClientShip ship : ClientBattleState.ships()) {
+            JsonObject item = new JsonObject();
+            item.addProperty("id", ship.getId());
+            item.addProperty("mine", ship.isMine());
+            item.addProperty("name", ship.getDisplayName());
+            item.addProperty("x", ship.renderX(now));
+            item.addProperty("y", ship.renderY(now));
+            item.addProperty("heading", ship.renderHeading(now));
+            item.addProperty("hp", ship.getHp());
+            item.addProperty("maxHp", ship.getMaxHp());
+            item.addProperty("hull", ship.getHullLength());
+            item.addProperty("wreck", ship.isWreck());
+            item.addProperty("grounded", ship.isGrounded());
+            ships.add(item);
+        }
+        root.add("ships", ships);
+        try {
+            this.browser.executeJavaScript("window.receiveWorld(" + root + ");", "", 0);
+        } catch (Throwable t) {
+            LOGGER.error("[MCEF] 下发实时数据失败", t);
         }
     }
 
