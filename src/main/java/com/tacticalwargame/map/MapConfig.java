@@ -37,6 +37,10 @@ public class MapConfig {
     private boolean nightBattle;
 
     private List<IslandData> islands = new ArrayList<>();
+    /** 允许出击的舰种 classId；空表示不限制。 */
+    private java.util.List<String> allowedClasses = new java.util.ArrayList<>();
+    /** 是否允许空母支援（预留）。 */
+    private boolean carrierSupport = false;
 
     /**
      * 标记这份配置是否已经平移到“战场坐标系”（以地图中心为原点，范围 ±worldSize/2）。
@@ -69,6 +73,14 @@ public class MapConfig {
 
     public void setWorldSize(int worldSize) {
         this.worldSize = worldSize;
+    }
+
+    public java.util.List<String> getAllowedClasses() {
+        return this.allowedClasses == null ? new java.util.ArrayList<>() : this.allowedClasses;
+    }
+
+    public boolean isCarrierSupport() {
+        return this.carrierSupport;
     }
 
     public int getMaxCapacity() {

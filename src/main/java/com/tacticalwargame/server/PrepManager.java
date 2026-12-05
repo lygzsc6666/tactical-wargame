@@ -385,8 +385,17 @@ public final class PrepManager {
             }
         }
 
+        MapConfig battleMap = session == null ? null : session.getMap();
+        java.util.Set<String> allowed = new java.util.HashSet<>();
+        if (battleMap != null) {
+            allowed.addAll(battleMap.getAllowedClasses());
+        }
+
         List<S2C_SyncShipCatalogPacket.Entry> entries = new ArrayList<>();
         for (ShipModelDef model : nation.getModels()) {
+            if (!allowed.isEmpty() && !allowed.contains(model.getClassId())) {
+                continue;
+            }
             ShipClassDef def = nation.findClass(model.getClassId());
             String classDisplayName = def == null ? model.getClassId() : def.getDisplayName();
 

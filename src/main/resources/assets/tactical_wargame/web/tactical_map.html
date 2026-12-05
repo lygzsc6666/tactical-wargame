@@ -421,17 +421,27 @@
       ctx.save();
       ctx.translate(sx, sy);
       ctx.rotate(heading * Math.PI / 180);
-      if (ship.wreck) ctx.fillStyle = '#4a4a4a';
-      else if (ship.mine) ctx.fillStyle = '#4fc3ff';
-      else ctx.fillStyle = '#ff5252';
 
-      ctx.beginPath();
-      ctx.moveTo(0, -len / 2);
-      ctx.lineTo(wid / 2, len / 4);
-      ctx.lineTo(0, len / 6);
-      ctx.lineTo(-wid / 2, len / 4);
-      ctx.closePath();
-      ctx.fill();
+      var key = (ship.classId || 'destroyer') + '_' + (ship.mine ? 'blue' : 'red');
+      var spr = sprites[key];
+      if (spr) {
+        var sh = Math.max(12, ship.hull * zoom * 1.1);
+        var sw = sh * spr.width / spr.height;
+        if (ship.wreck) ctx.globalAlpha = 0.45;
+        ctx.drawImage(spr, -sw / 2, -sh / 2, sw, sh);
+        ctx.globalAlpha = 1;
+      } else {
+        if (ship.wreck) ctx.fillStyle = '#4a4a4a';
+        else if (ship.mine) ctx.fillStyle = '#4fc3ff';
+        else ctx.fillStyle = '#ff5252';
+        ctx.beginPath();
+        ctx.moveTo(0, -len / 2);
+        ctx.lineTo(wid / 2, len / 4);
+        ctx.lineTo(0, len / 6);
+        ctx.lineTo(-wid / 2, len / 4);
+        ctx.closePath();
+        ctx.fill();
+      }
       ctx.restore();
 
       // 选中 / 目标环
@@ -534,6 +544,19 @@
     pendingFit = false;
     needsRedraw = true;
   }
+
+  var sprites = {};
+  (function loadSprites() {
+    var classes = ['destroyer', 'light_cruiser', 'heavy_cruiser', 'fast_battleship',
+      'battleship', 'light_carrier', 'carrier'];
+    ['blue', 'red'].forEach(function (side) {
+      classes.forEach(function (cls) {
+        var img = new Image();
+        img.onload = function () { sprites[cls + '_' + side] = img; needsRedraw = true; };
+        img.src = 'ships/ship_' + cls + '_' + side + '.png';
+      });
+    });
+  })();
 
   function draw() {
     var now = performance.now();
