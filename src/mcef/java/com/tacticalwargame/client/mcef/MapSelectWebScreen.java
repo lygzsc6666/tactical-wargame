@@ -149,7 +149,8 @@ public class MapSelectWebScreen extends Screen implements CefMessageRouterHandle
     }
 
     @Override
-    public void onClose() {
+    public void removed() {
+        // 切到配兵界面时必须注销路由，否则旧页面会抢走新页面的 cefQuery
         this.removeRouter();
         if (this.browser != null) {
             try {
@@ -158,7 +159,7 @@ public class MapSelectWebScreen extends Screen implements CefMessageRouterHandle
             }
             this.browser = null;
         }
-        super.onClose();
+        super.removed();
     }
 
     private void resizeBrowser() {

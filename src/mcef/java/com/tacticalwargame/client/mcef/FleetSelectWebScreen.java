@@ -110,7 +110,9 @@ public class FleetSelectWebScreen extends Screen
     }
 
     @Override
-    public void onClose() {
+    public void removed() {
+        // 界面被替换（例如进入配兵）或关闭时都会走这里。必须注销消息路由，
+        // 否则旧页面的路由会继续接管新页面的 cefQuery，导致 "unknown action"。
         this.removeRouter();
         if (this.browser != null) {
             try {
@@ -119,8 +121,7 @@ public class FleetSelectWebScreen extends Screen
             }
             this.browser = null;
         }
-        // ESC 只退出当前界面，不改全局 MCEF 开关（与旧 FleetSelectScreen 行为一致）
-        super.onClose();
+        super.removed();
     }
 
     private void ensureBrowser() {
@@ -226,7 +227,6 @@ public class FleetSelectWebScreen extends Screen
         } else {
             guiGraphics.drawString(this.font, this.status, MARGIN, MARGIN, 0xFFFFC24B, false);
         }
-        guiGraphics.drawString(this.font, this.status, MARGIN, this.height - 12, 0xFF7FA37F, false);
         super.render(guiGraphics, mouseX, mouseY, partialTick);
     }
 

@@ -75,7 +75,7 @@ public class McefTestScreen extends Screen implements CefMessageRouterHandler {
     }
 
     @Override
-    public void onClose() {
+    public void removed() {
         if (this.router != null) {
             try {
                 if (MCEF.isInitialized()) {
@@ -95,7 +95,7 @@ public class McefTestScreen extends Screen implements CefMessageRouterHandler {
             }
             this.browser = null;
         }
-        super.onClose();
+        super.removed();
     }
 
     private void ensureBrowser() {
