@@ -524,6 +524,14 @@ public class BattleInstance {
      */
     public String applyFormation(UUID owner, List<Integer> shipIds, FormationType type,
                                  int flagshipId, double spacing) {
+        return applyFormation(owner, shipIds, type, flagshipId, spacing, -1.0D);
+    }
+
+    /**
+     * @param speedOverride 大于等于 0 时强制使用该舰队速度（0 = 原地列阵）
+     */
+    public String applyFormation(UUID owner, List<Integer> shipIds, FormationType type,
+                                 int flagshipId, double spacing, double speedOverride) {
         if (type == null) {
             return "未知阵型";
         }
@@ -556,6 +564,9 @@ public class BattleInstance {
             fleetSpeed = 0.0D;
         }
         fleetSpeed = Math.max(fleetSpeed, 20.0D);
+        if (speedOverride >= 0.0D) {
+            fleetSpeed = speedOverride;
+        }
 
         double heading = flagship.getHeading();
         SimplePose flagshipPose = new SimplePose(flagship.getPosX(), flagship.getPosY(),
@@ -1088,7 +1099,8 @@ public class BattleInstance {
                     ship.isGrounded(this.ticks), ship.getHullLength(),
                     showTarget, showTarget ? ship.getFormationTargetX() : 0.0D,
                     showTarget ? ship.getFormationTargetY() : 0.0D,
-                    ship.getHp(), ship.getMaxHp()));
+                    ship.getHp(), ship.getMaxHp(),
+                    ship.getMainGunCooldown(), ship.getMainGunAmmo(), ship.getTorpedoAmmo()));
         }
         return out;
     }

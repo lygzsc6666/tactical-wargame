@@ -70,13 +70,21 @@ public final class ShipPhysics {
             double dist = Math.hypot(dx, dy);
 
             double fleetHeading = ship.getFormationHeading();
-            double fleetSpeed = ship.getFormationFleetSpeed() > 0.0D
-                    ? ship.getFormationFleetSpeed()
-                    : ship.getStats().getMaxSpeed();
+            double fleetSpeed = ship.getFormationFleetSpeed();
+            boolean stationary = fleetSpeed <= 0.0D;
+            // 原地列阵：允许用 35% 最高速就位，到位后停下
+            double baseSpeed = stationary ? ship.getStats().getMaxSpeed() * 0.35D : fleetSpeed;
 
+            if (stationary && dist <= 40.0D) {
+                ship.setPosition(ship.getFormationTargetX(), ship.getFormationTargetY());
+                ship.setSpeed(0.0D);
+                ship.setHeading(fleetHeading);
+                return;
+            }
             if (dist <= 2.0D) {
                 ship.setPosition(ship.getFormationTargetX(), ship.getFormationTargetY());
-                ship.setSpeed(Math.min(fleetSpeed,
+                ship.setSpeed(stationary ? 0.0D
+                        : Math.min(fleetSpeed,
                         ship.getSpeed() + ship.getStats().getAcceleration() * dt));
                 ship.setHeading(fleetHeading);
                 return;
@@ -89,16 +97,16 @@ public final class ShipPhysics {
 
             if (dist > REPOSITION_RANGE) {
                 desiredHeading = slotHeading;
-                desiredSpeed = Math.min(maxSpeed, fleetSpeed + 40.0D);
+                desiredSpeed = Math.min(maxSpeed, baseSpeed + 40.0D);
             } else if (absDeviation > MAX_FORMATION_DEVIATION) {
                 desiredHeading = slotHeading;
-                desiredSpeed = Math.min(fleetSpeed, 25.0D);
+                desiredSpeed = Math.min(baseSpeed, stationary ? 12.0D : 25.0D);
             } else if (dist > APPROACH_DISTANCE) {
                 desiredHeading = fleetHeading + deviation;
-                desiredSpeed = Math.min(maxSpeed, fleetSpeed + Math.min(50.0D, dist * 0.3D));
+                desiredSpeed = Math.min(maxSpeed, baseSpeed + Math.min(50.0D, dist * 0.3D));
             } else {
                 desiredHeading = slotHeading;
-                desiredSpeed = Math.min(fleetSpeed, Math.max(8.0D, dist * 0.5D));
+                desiredSpeed = Math.min(baseSpeed, Math.max(stationary ? 4.0D : 8.0D, dist * 0.5D));
             }
 
             if (dist <= APPROACH_DISTANCE) {

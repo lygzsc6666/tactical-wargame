@@ -221,6 +221,11 @@ public class TacticalMapScreen extends Screen implements com.tacticalwargame.cli
 
     // ---------------------------------------------------------------- 日志与提示
 
+    @Override
+    public void onBattleLog(String line) {
+        this.appendServerLog(line);
+    }
+
     public void appendServerLog(String line) {
         this.tacticalLog.add(line);
         while (this.tacticalLog.size() > 20) {

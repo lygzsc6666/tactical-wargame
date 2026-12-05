@@ -21,6 +21,8 @@ import com.tacticalwargame.combat.FireStrategy;
 import com.tacticalwargame.combat.FireWeaponMode;
 import com.tacticalwargame.combat.FireWeaponType;
 import com.tacticalwargame.network.packet.C2S_FireWeaponPacket;
+import com.tacticalwargame.network.packet.C2SSteerFleetPacket;
+import com.tacticalwargame.network.packet.C2S_FormationPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -380,6 +382,18 @@ public class TacticalMapWebScreen extends Screen implements CefMessageRouterHand
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == GLFW.GLFW_KEY_A) {
+            if (this.browser != null) {
+                this.browser.executeJavaScript("window.setAimMode(true);", "", 0);
+            }
+            return true;
+        }
+        if (keyCode == GLFW.GLFW_KEY_C) {
+            if (this.browser != null) {
+                this.browser.executeJavaScript("window.centerOnFleet();", "", 0);
+            }
+            return true;
+        }
         if (keyCode == GLFW.GLFW_KEY_F) {
             if (this.browser != null) {
                 this.browser.executeJavaScript("window.doFire();", "", 0);
@@ -488,6 +502,9 @@ public class TacticalMapWebScreen extends Screen implements CefMessageRouterHand
             item.addProperty("hp", ship.getHp());
             item.addProperty("maxHp", ship.getMaxHp());
             item.addProperty("hull", ship.getHullLength());
+            item.addProperty("gunCd", ship.getMainGunCooldown());
+            item.addProperty("gunAmmo", ship.getMainGunAmmo());
+            item.addProperty("torpAmmo", ship.getTorpedoAmmo());
             item.addProperty("wreck", ship.isWreck());
             item.addProperty("grounded", ship.isGrounded());
             ships.add(item);
@@ -497,6 +514,18 @@ public class TacticalMapWebScreen extends Screen implements CefMessageRouterHand
             this.browser.executeJavaScript("window.receiveWorld(" + root + ");", "", 0);
         } catch (Throwable t) {
             LOGGER.error("[MCEF] 下发实时数据失败", t);
+        }
+    }
+
+    @Override
+    public void onBattleLog(String line) {
+        if (this.browser == null || line == null) {
+            return;
+        }
+        String json = new com.google.gson.Gson().toJson(line);
+        try {
+            this.browser.executeJavaScript("window.pushLog(" + json + ");", "", 0);
+        } catch (Throwable ignored) {
         }
     }
 
@@ -546,7 +575,7 @@ public class TacticalMapWebScreen extends Screen implements CefMessageRouterHand
         try {
             JsonObject json = JsonParser.parseString(request).getAsJsonObject();
             String action = json.has("action") ? json.get("action").getAsString() : "";
-            LOGGER.info("[MCEF] 海图消息 action={}", action);
+            LOGGER.debug("[MCEF] 海图消息 action={}", action);
             switch (action) {
                 case "REQUEST_DATA" -> {
                     this.pushData();
@@ -573,6 +602,57 @@ public class TacticalMapWebScreen extends Screen implements CefMessageRouterHand
                         callback.success("OK");
                     } else {
                         callback.failure(400, "no selection");
+                    }
+                }
+                case "MANUAL_FIRE" -> {
+                    List<Integer> ids = new ArrayList<>();
+                    JsonArray arr = json.has("ships") ? json.getAsJsonArray("ships") : new JsonArray();
+                    for (com.google.gson.JsonElement el : arr) {
+                        ids.add(el.getAsInt());
+                    }
+                    double tx = json.has("targetX") ? json.get("targetX").getAsDouble() : 0.0D;
+                    double ty = json.has("targetY") ? json.get("targetY").getAsDouble() : 0.0D;
+                    if (!ids.isEmpty()) {
+                        NetworkHandler.sendToServer(new C2S_FireWeaponPacket(
+                                ids, new ArrayList<>(), FireWeaponMode.MANUAL,
+                                FireStrategy.NEAREST, FireWeaponType.MAIN_GUN, tx, ty));
+                        callback.success("OK");
+                    } else {
+                        callback.failure(400, "no ships");
+                    }
+                }
+                case "STEER" -> {
+                    List<Integer> ids = new ArrayList<>();
+                    JsonArray arr = json.has("ships") ? json.getAsJsonArray("ships") : new JsonArray();
+                    for (com.google.gson.JsonElement el : arr) {
+                        ids.add(el.getAsInt());
+                    }
+                    double heading = json.has("heading") ? json.get("heading").getAsDouble() : 0.0D;
+                    double pct = json.has("speedPct") ? json.get("speedPct").getAsDouble() : 1.0D;
+                    pct = Math.max(0.0D, Math.min(1.0D, pct));
+                    if (!ids.isEmpty()) {
+                        NetworkHandler.sendToServer(new C2SSteerFleetPacket(ids, heading, 180.0D * pct));
+                        callback.success("OK");
+                    } else {
+                        callback.failure(400, "no ships");
+                    }
+                }
+                case "FORMATION" -> {
+                    List<Integer> ids = new ArrayList<>();
+                    JsonArray arr = json.has("ships") ? json.getAsJsonArray("ships") : new JsonArray();
+                    for (com.google.gson.JsonElement el : arr) {
+                        ids.add(el.getAsInt());
+                    }
+                    String type = json.has("formation") ? json.get("formation").getAsString() : "LINE_AHEAD";
+                    double fx = json.has("x") ? json.get("x").getAsDouble() : 0.0D;
+                    double fy = json.has("y") ? json.get("y").getAsDouble() : 0.0D;
+                    double fh = json.has("heading") ? json.get("heading").getAsDouble() : 0.0D;
+                    if (!ids.isEmpty()) {
+                        NetworkHandler.sendToServer(new C2S_FormationPacket(
+                                ids, type, ids.get(0), fx, fy, fh));
+                        callback.success("OK");
+                    } else {
+                        callback.failure(400, "no ships");
                     }
                 }
                 case "CONFIRM_EXIT" -> {

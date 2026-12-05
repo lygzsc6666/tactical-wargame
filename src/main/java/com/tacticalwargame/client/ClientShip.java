@@ -30,6 +30,9 @@ public class ClientShip {
     private double formationTargetY;
     private double hp;
     private double maxHp;
+    private int mainGunCooldown;
+    private int mainGunAmmo;
+    private int torpedoAmmo;
 
     private long updatedAt;
     private boolean wreck;
@@ -53,6 +56,9 @@ public class ClientShip {
         this.formationTargetY = snapshot.getFormationTargetY();
         this.hp = snapshot.getHp();
         this.maxHp = snapshot.getMaxHp();
+        this.mainGunCooldown = snapshot.getMainGunCooldown();
+        this.mainGunAmmo = snapshot.getMainGunAmmo();
+        this.torpedoAmmo = snapshot.getTorpedoAmmo();
         this.updatedAt = now;
     }
 
@@ -70,6 +76,9 @@ public class ClientShip {
         this.formationTargetY = snapshot.getFormationTargetY();
         this.hp = snapshot.getHp();
         this.maxHp = snapshot.getMaxHp();
+        this.mainGunCooldown = snapshot.getMainGunCooldown();
+        this.mainGunAmmo = snapshot.getMainGunAmmo();
+        this.torpedoAmmo = snapshot.getTorpedoAmmo();
         this.updatedAt = now;
     }
 
@@ -168,6 +177,18 @@ public class ClientShip {
 
     public double getFormationTargetY() {
         return this.formationTargetY;
+    }
+
+    public int getMainGunCooldown() {
+        return this.mainGunCooldown;
+    }
+
+    public int getMainGunAmmo() {
+        return this.mainGunAmmo;
+    }
+
+    public int getTorpedoAmmo() {
+        return this.torpedoAmmo;
     }
 
     public double getHp() {

@@ -168,8 +168,8 @@ public final class ClientPacketHandlers {
     }
 
     public static void handleBattleLog(String line) {
-        if (Minecraft.getInstance().screen instanceof TacticalMapScreen screen) {
-            screen.appendServerLog(line);
+        if (Minecraft.getInstance().screen instanceof TacticalMapView view) {
+            view.onBattleLog(line);
         }
     }
 }

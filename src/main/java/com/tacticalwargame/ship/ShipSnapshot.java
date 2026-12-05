@@ -22,10 +22,22 @@ public class ShipSnapshot {
     private final double hp;
     private final double maxHp;
 
+    private final int mainGunCooldown;
+    private final int mainGunAmmo;
+    private final int torpedoAmmo;
+
     public ShipSnapshot(int id, String modelId, boolean mine, double x, double y,
                         double heading, double speed, boolean grounded, double hullLength,
                         boolean hasFormationTarget, double formationTargetX, double formationTargetY,
                         double hp, double maxHp) {
+        this(id, modelId, mine, x, y, heading, speed, grounded, hullLength,
+                hasFormationTarget, formationTargetX, formationTargetY, hp, maxHp, 0, 0, 0);
+    }
+
+    public ShipSnapshot(int id, String modelId, boolean mine, double x, double y,
+                        double heading, double speed, boolean grounded, double hullLength,
+                        boolean hasFormationTarget, double formationTargetX, double formationTargetY,
+                        double hp, double maxHp, int mainGunCooldown, int mainGunAmmo, int torpedoAmmo) {
         this.id = id;
         this.modelId = modelId == null ? "" : modelId;
         this.mine = mine;
@@ -40,6 +52,9 @@ public class ShipSnapshot {
         this.formationTargetY = formationTargetY;
         this.hp = hp;
         this.maxHp = maxHp;
+        this.mainGunCooldown = mainGunCooldown;
+        this.mainGunAmmo = mainGunAmmo;
+        this.torpedoAmmo = torpedoAmmo;
     }
 
     public int getId() {
@@ -96,5 +111,17 @@ public class ShipSnapshot {
 
     public double getMaxHp() {
         return this.maxHp;
+    }
+
+    public int getMainGunCooldown() {
+        return this.mainGunCooldown;
+    }
+
+    public int getMainGunAmmo() {
+        return this.mainGunAmmo;
+    }
+
+    public int getTorpedoAmmo() {
+        return this.torpedoAmmo;
     }
 }

@@ -331,8 +331,10 @@ public final class PrepManager {
             player.sendSystemMessage(Component.literal("§c[阵型] 未知阵型：" + msg.formationType()));
             return;
         }
+        // heading < 0：原地列阵（不跟着舰队速度跑，避免掉队船永远追不上）
+        double speedOverride = msg.heading() < 0.0D ? 0.0D : -1.0D;
         String error = instance.applyFormation(player.getUUID(), msg.shipIds(), type,
-                msg.flagshipId(), FormationUtil.DEFAULT_SPACING);
+                msg.flagshipId(), FormationUtil.DEFAULT_SPACING, speedOverride);
         if (error != null) {
             player.sendSystemMessage(Component.literal("§c[阵型] " + error));
         }

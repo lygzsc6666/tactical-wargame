@@ -14,6 +14,10 @@ public interface TacticalMapView {
 
     void onShellImpact(double x, double y, boolean hit, double damage);
 
+    /** 战斗日志文本。 */
+    default void onBattleLog(String line) {
+    }
+
     default void onShellFiredPacket(S2C_ShellFiredPacket msg) {
         onShellFired(msg.startX(), msg.startY(), msg.targetX(), msg.targetY(), msg.flightTicks());
     }

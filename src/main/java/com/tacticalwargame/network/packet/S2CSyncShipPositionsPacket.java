@@ -38,8 +38,12 @@ public class S2CSyncShipPositionsPacket {
             double targetY = buf.readDouble();
             double hp = buf.readDouble();
             double maxHp = buf.readDouble();
+            int mainGunCooldown = buf.readVarInt();
+            int mainGunAmmo = buf.readVarInt();
+            int torpedoAmmo = buf.readVarInt();
             list.add(new ShipSnapshot(id, modelId, mine, x, y, heading, speed, grounded, hullLength,
-                    hasTarget, targetX, targetY, hp, maxHp));
+                    hasTarget, targetX, targetY, hp, maxHp,
+                    mainGunCooldown, mainGunAmmo, torpedoAmmo));
         }
         this.ships = list;
     }
@@ -61,6 +65,9 @@ public class S2CSyncShipPositionsPacket {
             buf.writeDouble(ship.getFormationTargetY());
             buf.writeDouble(ship.getHp());
             buf.writeDouble(ship.getMaxHp());
+            buf.writeVarInt(ship.getMainGunCooldown());
+            buf.writeVarInt(ship.getMainGunAmmo());
+            buf.writeVarInt(ship.getTorpedoAmmo());
         }
     }
 
