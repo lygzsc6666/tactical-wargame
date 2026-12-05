@@ -144,6 +144,26 @@
       <button class="btn primary" id="exportJson">生成并导出 JSON</button>
       <textarea id="output" readonly placeholder="点击上方按钮生成 JSON …"></textarea>
       <div class="warn" id="warn"></div>
+
+    <fieldset style="margin-top:12px;border:1px solid #30363d;border-radius:6px;padding:8px">
+      <legend style="color:#8b949e;font-size:12px">底图与舰种限制</legend>
+      <label class="row"><span>底图</span><input type="file" id="bgFile" accept="image/*"></label>
+      <label class="row"><span>不透明度</span><input id="bgOpacity" type="range" min="0" max="1" step="0.05" value="0.6"></label>
+      <button class="btn" id="bgClear">清除底图</button>
+      <div style="margin-top:6px;color:#8b949e;font-size:12px">允许出击的舰种：</div>
+      <div id="allowBox" style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:#c9d1d9">
+        <label><input type="checkbox" class="allow" value="destroyer" checked> 驱逐舰</label>
+        <label><input type="checkbox" class="allow" value="light_cruiser" checked> 轻巡</label>
+        <label><input type="checkbox" class="allow" value="heavy_cruiser" checked> 重巡</label>
+        <label><input type="checkbox" class="allow" value="fast_battleship" checked> 高速战列</label>
+        <label><input type="checkbox" class="allow" value="battleship" checked> 战列舰</label>
+        <label><input type="checkbox" class="allow" value="light_carrier" checked> 轻母</label>
+        <label><input type="checkbox" class="allow" value="carrier" checked> 航母</label>
+      </div>
+      <label style="display:block;margin-top:6px;font-size:12px;color:#c9d1d9">
+        <input type="checkbox" id="carrierSupport"> 允许空母支援（预留）
+      </label>
+    </fieldset>
     </fieldset>
   </div>
 
@@ -195,10 +215,24 @@
   }
 
   // ------------------------------------------------------------ 绘制
+  let bgImage = null;
+
+  function drawBackground() {
+    if (!bgImage) return;
+    const scale = Math.max(W / bgImage.width, H / bgImage.height);
+    const dw = bgImage.width * scale;
+    const dh = bgImage.height * scale;
+    ctx.save();
+    ctx.globalAlpha = parseFloat(el('bgOpacity').value) || 0.6;
+    ctx.drawImage(bgImage, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    ctx.restore();
+  }
+
   function draw() {
     ctx.fillStyle = '#0a2233';
     ctx.fillRect(0, 0, W, H);
 
+    drawBackground();
     drawGrid();
 
     islands.forEach((island) => {
@@ -619,6 +653,25 @@
     img.src = url;
   });
 
+  // ------------------------------------------------------------ 底图
+  el('bgFile').addEventListener('change', () => {
+    const file = el('bgFile').files && el('bgFile').files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => { bgImage = img; draw(); };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+  el('bgOpacity').addEventListener('input', draw);
+  el('bgClear').addEventListener('click', () => {
+    bgImage = null;
+    el('bgFile').value = '';
+    draw();
+  });
+
   // ------------------------------------------------------------ 导出 JSON
   el('exportJson').addEventListener('click', () => {
     const warn = el('warn');
@@ -646,6 +699,9 @@
       spawnBY: b.y,
       spawnARadius: spawnRadius(),
       spawnBRadius: spawnRadius(),
+      allowedClasses: Array.prototype.filter.call(
+        document.querySelectorAll('.allow'), (c) => c.checked).map((c) => c.value),
+      carrierSupport: el('carrierSupport').checked,
       islands: islands.map((island) => ({
         id: island.id,
         points: island.points.map((p) => ({ x: pxToWorld(p.x), y: pxToWorld(p.y) }))
