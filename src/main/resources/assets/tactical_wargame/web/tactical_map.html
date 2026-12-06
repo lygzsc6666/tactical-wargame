@@ -214,6 +214,8 @@
   var fireErrorUntil = 0;
   var autoFireTimer = null;
   var planes = [];
+  var ghosts = [];
+  var flashes = [];
   var planeAim = 0;
   var pName = document.getElementById('pName');
   var pHp = document.getElementById('pHp');
@@ -628,6 +630,8 @@
     drawBorder();
     drawShips(now);
     drawPlanes();
+    drawGhosts();
+    drawFlashes();
     drawSteer();
     drawAim();
     try { updatePanel(); } catch (e2) { }
@@ -939,6 +943,7 @@
   // ---------------------------------------------------------------- Java 桥
 
   window.resetBattle = function () {
+    ghosts = [];
     world.ships = [];
     planes = [];
     shells = [];
@@ -1038,6 +1043,13 @@
         merged.push(oldShip);
       }
     }
+    // 残影：上一帧有、这一帧消失的可见目标保留 8 秒
+    for (var gi = 0; gi < world.ships.length; gi++) {
+      var gs = world.ships[gi];
+      if (present[gs.id] || gs.wreck || !gs.vis || gs.vis < 2) continue;
+      ghosts.push({ x: gs.x, y: gs.y, vis: gs.vis, start: nowMs, until: nowMs + 8000 });
+    }
+    if (ghosts.length > 40) ghosts.splice(0, ghosts.length - 40);
     world.ships = merged;
     animUntil = performance.now() + INTERP_MS;
     needsRedraw = true;
@@ -1047,6 +1059,26 @@
     planes = list || [];
     needsRedraw = true;
   };
+
+  function drawGhosts() {
+    var nowG = performance.now();
+    for (var i = ghosts.length - 1; i >= 0; i--) {
+      var g = ghosts[i];
+      if (nowG >= g.until) { ghosts.splice(i, 1); continue; }
+      var sx = worldToScreenX(g.x);
+      var sy = worldToScreenY(g.y);
+      var alpha = Math.max(0.15, 1 - (nowG - g.start) / 8000);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = '#ff5252';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 9, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
 
   function drawPlanes() {
     for (var i = 0; i < planes.length; i++) {
@@ -1079,8 +1111,42 @@
     }
   }
 
+  function drawFlashes() {
+    var nowF = performance.now();
+    for (var i = flashes.length - 1; i >= 0; i--) {
+      var f = flashes[i];
+      if (nowF >= f.until) { flashes.splice(i, 1); continue; }
+      var alpha = Math.max(0.12, 1 - (nowF - f.start) / 8000);
+      var sx = worldToScreenX(f.x);
+      var sy = worldToScreenY(f.y);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = '#ff4d4d';
+      ctx.setLineDash([10, 8]);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(sx, sy, Math.max(18, 1800 * zoom), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#ff8a80';
+      ctx.font = '12px "Microsoft YaHei"';
+      ctx.fillText('敌方开火区域', sx + 10, sy - 10);
+      ctx.restore();
+    }
+  }
+
   window.spawnShell = function (json) {
     if (!json) return;
+    if (json.attackerId > 0) {
+      var known = false;
+      for (var si = 0; si < world.ships.length; si++) {
+        if (world.ships[si].id === json.attackerId) { known = true; break; }
+      }
+      if (!known) {
+        flashes.push({ x: json.startX, y: json.startY,
+          start: performance.now(), until: performance.now() + 8000 });
+      }
+    }
     shells.push({
       sx: json.startX, sy: json.startY,
       tx: json.targetX, ty: json.targetY,

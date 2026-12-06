@@ -150,7 +150,8 @@ public final class ClientPacketHandlers {
                 msg.startX(), msg.startY(), msg.targetX(), msg.targetY(),
                 msg.flightTicks(), gameTime, msg.torpedo()));
         if (Minecraft.getInstance().screen instanceof TacticalMapView view) {
-            view.onShellFiredPacket(msg);
+            view.onShellFiredFrom(msg.attackerId(), msg.startX(), msg.startY()
+                    , msg.targetX(), msg.targetY(), msg.flightTicks(), msg.torpedo());
         }
     }
 

@@ -1252,13 +1252,19 @@ public class BattleInstance {
             sent.put(ship.getId(), this.ticks);
             // 敌方阵位属于战术情报，只同步给本方
             boolean showTarget = mine && ship.hasFormationTarget();
-            out.add(new ShipSnapshot(ship.getId(), ship.getModelId(), mine,
+            String snapModel = vis >= 4 ? ship.getModelId() : "";
+            double snapHp = vis >= 4 ? ship.getHp() : 0.0D;
+            double snapMaxHp = vis >= 4 ? ship.getMaxHp() : 0.0D;
+            out.add(new ShipSnapshot(ship.getId(), snapModel, mine,
                     ship.getPosX(), ship.getPosY(), ship.getHeading(), ship.getSpeed(),
                     ship.isGrounded(this.ticks), ship.getHullLength(),
                     showTarget, showTarget ? ship.getFormationTargetX() : 0.0D,
                     showTarget ? ship.getFormationTargetY() : 0.0D,
-                    ship.getHp(), ship.getMaxHp(),
-                    ship.getMainGunCooldown(), ship.getMainGunAmmo(), ship.getTorpedoAmmo(), ship.isAi(), vis));
+                    snapHp, snapMaxHp,
+                    vis >= 4 ? ship.getMainGunCooldown() : 0,
+                    vis >= 4 ? ship.getMainGunAmmo() : 0,
+                    vis >= 4 ? ship.getTorpedoAmmo() : 0,
+                    ship.isAi(), vis));
         }
         return out;
     }

@@ -12,6 +12,12 @@ public interface TacticalMapView {
 
     void onShellFired(double startX, double startY, double targetX, double targetY, int flightTicks);
 
+    default void onShellFiredFrom(int attackerId, double startX, double startY,
+                                  double targetX, double targetY, int flightTicks,
+                                  boolean torpedo) {
+        onShellFired(startX, startY, targetX, targetY, flightTicks);
+    }
+
     void onShellImpact(double x, double y, boolean hit, double damage);
 
     /** 战斗日志文本。 */
