@@ -105,6 +105,16 @@ public final class BattleManager {
                 report.killsA(), report.killsB(), report.damageA(), report.damageB());
         sendTo(server, instance.getPlayerA(), packet);
         sendTo(server, instance.getPlayerB(), packet);
+
+        // WarTech 联动：按胜负发放研发点与银狮
+        ServerPlayer a = server.getPlayerList().getPlayer(instance.getPlayerA());
+        ServerPlayer b = server.getPlayerList().getPlayer(instance.getPlayerB());
+        if (a != null) {
+            com.tacticalwargame.compat.WarTechBridge.reward(a, report.winnerSide() == 0);
+        }
+        if (b != null) {
+            com.tacticalwargame.compat.WarTechBridge.reward(b, report.winnerSide() == 1);
+        }
     }
 
     /** 立刻给双方各发一次快照（开局时用）。 */
