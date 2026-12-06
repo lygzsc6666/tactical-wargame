@@ -100,7 +100,7 @@ public class Ship {
                     continue;
                 }
                 this.weapons.add(weapon);
-                this.ammoMap.put(weapon.id(), weapon.ammo());
+                this.ammoMap.merge(weapon.id(), weapon.ammo(), Integer::sum);
                 this.cooldownMap.put(weapon.id(), 0);
             }
         }
@@ -265,11 +265,16 @@ public class Ship {
     }
 
     public void consumeWeapon(String weaponId) {
+        consumeWeapon(weaponId, 1);
+    }
+
+    /** 每次齐射扣除实际发射数（按单门备弹计算总量）。 */
+    public void consumeWeapon(String weaponId, int rounds) {
         WeaponProfile weapon = findWeapon(weaponId);
         if (weapon == null) {
             return;
         }
-        this.ammoMap.put(weaponId, Math.max(0, ammoOf(weaponId) - 1));
+        this.ammoMap.put(weaponId, Math.max(0, ammoOf(weaponId) - Math.max(1, rounds)));
         this.cooldownMap.put(weaponId, Math.max(1, weapon.reloadTicks()));
     }
 

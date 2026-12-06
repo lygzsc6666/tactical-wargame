@@ -228,6 +228,7 @@
     if (!data) return;
     state.capacity = data.maxCapacity || state.capacity;
     state.nation = data.nation || '';
+  refreshNationTabs();
     state.ships = data.ships || [];
     state.submitting = !!data.submitting;
     state.selfReady = !!data.selfReady;
@@ -256,4 +257,36 @@
   setTimeout(function () {
     send({ action: 'REQUEST_DATA' });
   }, 150);
+  // 国家切换
+  var natBtns = document.querySelectorAll('.nat');
+  Array.prototype.forEach.call(natBtns, function (btn) {
+    btn.addEventListener('click', function () {
+      if (state.nationLocked) return;
+      var id = btn.getAttribute('data-nation');
+      state.selected = {};
+      send({ action: 'REQUEST_DATA', nation: id });
+      setStatus('正在切换国家: ' + id.toUpperCase());
+    });
+  });
+  function refreshNationTabs() {
+    Array.prototype.forEach.call(natBtns, function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-nation') === state.nation);
+    });
+  }
+  // 强制先选国家
+  var gateEl = document.getElementById('nationGate');
+  Array.prototype.forEach.call(document.querySelectorAll('.ng-btn'), function (btn) {
+    btn.addEventListener('click', function () {
+      var id = btn.getAttribute('data-nation');
+      state.nation = id;
+      state.selected = {};
+      gateEl.classList.add('hidden');
+      state.nationLocked = true;
+      var nav = document.getElementById('nations');
+      if (nav) nav.classList.add('locked');
+      send({ action: 'REQUEST_DATA', nation: id });
+      setStatus('已选择 ' + id.toUpperCase() + '，正在加载舰船…');
+      refreshNationTabs();
+    });
+  });
 })();

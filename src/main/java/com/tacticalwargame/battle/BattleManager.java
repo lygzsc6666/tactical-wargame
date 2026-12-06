@@ -49,6 +49,12 @@ public final class BattleManager {
             return;
         }
         double dt = 1.0D / 20.0D;
+        // 战斗期间持续压住天气：雨天粒子会严重拖慢 MCEF 海图
+        if (server.getTickCount() % 20 == 0) {
+            for (net.minecraft.server.level.ServerLevel level : server.getAllLevels()) {
+                level.setWeatherParameters(6000, 0, false, false);
+            }
+        }
         Set<BattleInstance> instances = new LinkedHashSet<>(BY_PLAYER.values());
         for (BattleInstance instance : instances) {
             instance.tick(dt);
@@ -109,6 +115,29 @@ public final class BattleManager {
     private static void broadcast(MinecraftServer server, BattleInstance instance) {
         sendSnapshot(server, instance, instance.getPlayerA());
         sendSnapshot(server, instance, instance.getPlayerB());
+        sendPlanes(server, instance);
+    }
+
+    private static void sendPlanes(MinecraftServer server, BattleInstance instance) {
+        if (instance.getPlanes().isEmpty()) {
+            return;
+        }
+        for (java.util.UUID id : new java.util.UUID[]{instance.getPlayerA(), instance.getPlayerB()}) {
+            ServerPlayer player = server.getPlayerList().getPlayer(id);
+            if (player == null) {
+                continue;
+            }
+            java.util.List<com.tacticalwargame.network.packet.S2C_SyncPlanesPacket.Entry> list =
+                    new java.util.ArrayList<>();
+            for (com.tacticalwargame.battle.ReconPlane plane : instance.getPlanes()) {
+                list.add(new com.tacticalwargame.network.packet.S2C_SyncPlanesPacket.Entry(
+                        plane.getId(), plane.getX(), plane.getY(), plane.isHighAltitude(),
+                        (int) plane.remainingTicks(instance.getTicks()),
+                        plane.getOwner().equals(id)));
+            }
+            NetworkHandler.sendToPlayer(player,
+                    new com.tacticalwargame.network.packet.S2C_SyncPlanesPacket(list));
+        }
     }
 
     private static void sendSnapshot(MinecraftServer server, BattleInstance instance, UUID playerId) {

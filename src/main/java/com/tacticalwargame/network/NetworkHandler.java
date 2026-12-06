@@ -57,6 +57,19 @@ public final class NetworkHandler {
     }
 
     public static void register() {
+        CHANNEL.messageBuilder(com.tacticalwargame.network.packet.C2S_LaunchPlanePacket.class,
+                        nextId++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(com.tacticalwargame.network.packet.C2S_LaunchPlanePacket::encode)
+                .decoder(com.tacticalwargame.network.packet.C2S_LaunchPlanePacket::new)
+                .consumerNetworkThread(com.tacticalwargame.network.packet.C2S_LaunchPlanePacket::handle)
+                .add();
+
+        CHANNEL.messageBuilder(com.tacticalwargame.network.packet.S2C_SyncPlanesPacket.class,
+                        nextId++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(com.tacticalwargame.network.packet.S2C_SyncPlanesPacket::encode)
+                .decoder(com.tacticalwargame.network.packet.S2C_SyncPlanesPacket::new)
+                .consumerNetworkThread(com.tacticalwargame.network.packet.S2C_SyncPlanesPacket::handle)
+                .add();
         CHANNEL.messageBuilder(C2SJoinLobbyPacket.class, nextId++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(C2SJoinLobbyPacket::encode)
                 .decoder(C2SJoinLobbyPacket::new)

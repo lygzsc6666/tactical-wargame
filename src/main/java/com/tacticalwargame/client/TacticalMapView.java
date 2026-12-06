@@ -15,6 +15,9 @@ public interface TacticalMapView {
     void onShellImpact(double x, double y, boolean hit, double damage);
 
     /** 战斗日志文本。 */
+    default void onPlanes(java.util.List<com.tacticalwargame.network.packet.S2C_SyncPlanesPacket.Entry> planes) {
+    }
+
     default void onFireResult(java.util.List<String> failures) {
     }
 

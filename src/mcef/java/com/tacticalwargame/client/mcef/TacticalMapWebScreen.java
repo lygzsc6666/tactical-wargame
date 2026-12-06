@@ -410,7 +410,7 @@ public class TacticalMapWebScreen extends Screen implements CefMessageRouterHand
         }
         if (keyCode == GLFW.GLFW_KEY_F) {
             if (this.browser != null) {
-                this.browser.executeJavaScript("window.doFire();", "", 0);
+                this.browser.executeJavaScript("window.toggleAutoFire();", "", 0);
             }
             return true;
         }
@@ -519,6 +519,7 @@ public class TacticalMapWebScreen extends Screen implements CefMessageRouterHand
             item.addProperty("speed", ship.getSpeed());
             item.addProperty("classId", ship.getClassId());
             item.addProperty("ai", ship.isAi());
+            item.addProperty("vis", ship.getVisibility());
             item.addProperty("gunCd", ship.getMainGunCooldown());
             item.addProperty("gunAmmo", ship.getMainGunAmmo());
             item.addProperty("torpAmmo", ship.getTorpedoAmmo());
@@ -550,6 +551,28 @@ public class TacticalMapWebScreen extends Screen implements CefMessageRouterHand
         }
         try {
             this.browser.executeJavaScript("window.onFireResult(" + arr + ");", "", 0);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    @Override
+    public void onPlanes(java.util.List<com.tacticalwargame.network.packet.S2C_SyncPlanesPacket.Entry> planes) {
+        if (this.browser == null || planes == null) {
+            return;
+        }
+        com.google.gson.JsonArray arr = new com.google.gson.JsonArray();
+        for (com.tacticalwargame.network.packet.S2C_SyncPlanesPacket.Entry e : planes) {
+            com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+            o.addProperty("id", e.id());
+            o.addProperty("x", e.x());
+            o.addProperty("y", e.y());
+            o.addProperty("high", e.high());
+            o.addProperty("remain", e.remainTicks());
+            o.addProperty("mine", e.mine());
+            arr.add(o);
+        }
+        try {
+            this.browser.executeJavaScript("window.receivePlanes(" + arr + ");", "", 0);
         } catch (Throwable ignored) {
         }
     }
@@ -656,6 +679,21 @@ public class TacticalMapWebScreen extends Screen implements CefMessageRouterHand
                         callback.success("OK");
                     } else {
                         callback.failure(400, "no ships");
+                    }
+                }
+                case "LAUNCH_PLANE" -> {
+                    JsonArray arr = json.has("ships") ? json.getAsJsonArray("ships") : new JsonArray();
+                    if (arr.size() == 0) {
+                        callback.failure(400, "no ships");
+                    } else {
+                        int shipId = arr.get(0).getAsInt();
+                        double px = json.has("x") ? json.get("x").getAsDouble() : 0.0D;
+                        double py = json.has("y") ? json.get("y").getAsDouble() : 0.0D;
+                        boolean high = json.has("high") && json.get("high").getAsBoolean();
+                        NetworkHandler.sendToServer(
+                                new com.tacticalwargame.network.packet.C2S_LaunchPlanePacket(
+                                        shipId, px, py, high));
+                        callback.success("OK");
                     }
                 }
                 case "STEER" -> {

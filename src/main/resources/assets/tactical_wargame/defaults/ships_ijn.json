@@ -1,0 +1,264 @@
+{
+    "nationId":  "ijn",
+    "nationName":  "大日本帝国海军",
+    "modifiers":  {
+                      "torpedoRangeMul":  1.1,
+                      "radarRangeMul":  0.7,
+                      "nightVisionMul":  1.2,
+                      "mainGunRangeMul":  1.05
+                  },
+    "classes":  [
+                    {
+                        "classId":  "destroyer",
+                        "displayName":  "驱逐舰",
+                        "pointCost":  2,
+                        "baseStats":  {
+                                          "firepower":  30,
+                                          "armor":  15,
+                                          "maxSpeed":  40,
+                                          "turnRate":  14,
+                                          "acceleration":  4,
+                                          "torpedoCount":  9,
+                                          "baseRadarRange":  5000,
+                                          "baseVisualRange":  20000,
+                                          "nightVisionRange":  10000
+                                      }
+                    },
+                    {
+                        "classId":  "light_cruiser",
+                        "displayName":  "轻巡洋舰",
+                        "pointCost":  4,
+                        "baseStats":  {
+                                          "firepower":  55,
+                                          "armor":  30,
+                                          "maxSpeed":  35,
+                                          "turnRate":  12,
+                                          "acceleration":  4.5,
+                                          "torpedoCount":  8,
+                                          "baseRadarRange":  6000,
+                                          "baseVisualRange":  25000,
+                                          "nightVisionRange":  12500
+                                      }
+                    },
+                    {
+                        "classId":  "heavy_cruiser",
+                        "displayName":  "重巡洋舰",
+                        "pointCost":  6,
+                        "baseStats":  {
+                                          "firepower":  85,
+                                          "armor":  55,
+                                          "maxSpeed":  35,
+                                          "turnRate":  10,
+                                          "acceleration":  5,
+                                          "torpedoCount":  8,
+                                          "baseRadarRange":  8000,
+                                          "baseVisualRange":  25000,
+                                          "nightVisionRange":  12500
+                                      }
+                    },
+                    {
+                        "classId":  "torpedo_cruiser",
+                        "displayName":  "重雷装巡洋舰",
+                        "pointCost":  6,
+                        "baseStats":  {
+                                          "firepower":  55,
+                                          "armor":  32,
+                                          "maxSpeed":  36,
+                                          "turnRate":  11,
+                                          "acceleration":  4.8,
+                                          "torpedoCount":  16,
+                                          "baseRadarRange":  6000,
+                                          "baseVisualRange":  25000,
+                                          "nightVisionRange":  12500
+                                      }
+                    },
+                    {
+                        "classId":  "fast_battleship",
+                        "displayName":  "高速战列舰",
+                        "pointCost":  8,
+                        "baseStats":  {
+                                          "firepower":  130,
+                                          "armor":  85,
+                                          "maxSpeed":  32,
+                                          "turnRate":  8,
+                                          "acceleration":  5.5,
+                                          "torpedoCount":  4,
+                                          "baseRadarRange":  10000,
+                                          "baseVisualRange":  35000,
+                                          "nightVisionRange":  17500
+                                      }
+                    },
+                    {
+                        "classId":  "battleship",
+                        "displayName":  "战列舰",
+                        "pointCost":  10,
+                        "baseStats":  {
+                                          "firepower":  170,
+                                          "armor":  120,
+                                          "maxSpeed":  30,
+                                          "turnRate":  7,
+                                          "acceleration":  6,
+                                          "torpedoCount":  3,
+                                          "baseRadarRange":  11000,
+                                          "baseVisualRange":  35000,
+                                          "nightVisionRange":  17500
+                                      }
+                    },
+                    {
+                        "classId":  "light_carrier",
+                        "displayName":  "轻型航母",
+                        "pointCost":  15,
+                        "baseStats":  {
+                                          "firepower":  60,
+                                          "armor":  70,
+                                          "maxSpeed":  30,
+                                          "turnRate":  8,
+                                          "acceleration":  5.5,
+                                          "torpedoCount":  0,
+                                          "baseRadarRange":  14000,
+                                          "baseVisualRange":  30000,
+                                          "nightVisionRange":  15000
+                                      }
+                    },
+                    {
+                        "classId":  "carrier",
+                        "displayName":  "航空母舰",
+                        "pointCost":  20,
+                        "baseStats":  {
+                                          "firepower":  45,
+                                          "armor":  90,
+                                          "maxSpeed":  28,
+                                          "turnRate":  7,
+                                          "acceleration":  6.5,
+                                          "torpedoCount":  0,
+                                          "baseRadarRange":  16000,
+                                          "baseVisualRange":  30000,
+                                          "nightVisionRange":  15000
+                                      }
+                    },
+                    {
+                        "classId":  "transport",
+                        "displayName":  "运输船",
+                        "pointCost":  1,
+                        "baseStats":  {
+                                          "firepower":  5,
+                                          "armor":  10,
+                                          "maxSpeed":  12,
+                                          "turnRate":  5,
+                                          "acceleration":  2,
+                                          "torpedoCount":  0,
+                                          "baseRadarRange":  3000,
+                                          "baseVisualRange":  20000,
+                                          "nightVisionRange":  10000
+                                      }
+                    }
+                ],
+    "models":  [
+                   {
+                       "modelId":  "fubiki",
+                       "displayName":  "吹雪",
+                       "classId":  "destroyer",
+                       "defaultWeapons":  [
+                                              "type3_127gun",
+                                              "type93_torpedo3"
+                                          ],
+                       "weapons":  [
+                                       {
+                                           "id":  "type3_127gun",
+                                           "mounts":  3,
+                                           "salvo":  0
+                                       },
+                                       {
+                                           "id":  "type93_torpedo3",
+                                           "mounts":  3,
+                                           "salvo":  0
+                                       }
+                                   ]
+                   },
+                   {
+                       "modelId":  "kitakami",
+                       "displayName":  "北上",
+                       "classId":  "torpedo_cruiser",
+                       "defaultWeapons":  [
+                                              "type93_torpedo",
+                                              "type3_gun"
+                                          ],
+                       "weapons":  [
+                                       {
+                                           "id":  "type93_torpedo",
+                                           "mounts":  10,
+                                           "salvo":  0
+                                       },
+                                       {
+                                           "id":  "type3_gun",
+                                           "mounts":  4,
+                                           "salvo":  0
+                                       }
+                                   ]
+                   },
+                   {
+                       "modelId":  "夕张",
+                       "displayName":  "夕张",
+                       "classId":  "light_cruiser",
+                       "defaultWeapons":  [
+                                              "type3_gun",
+                                              "type93_torpedo"
+                                          ],
+                       "weapons":  [
+                                       {
+                                           "id":  "type3_gun",
+                                           "mounts":  6,
+                                           "salvo":  0
+                                       },
+                                       {
+                                           "id":  "type93_torpedo",
+                                           "mounts":  1,
+                                           "salvo":  0
+                                       }
+                                   ]
+                   },
+                   {
+                       "modelId":  "takao",
+                       "displayName":  "高雄",
+                       "classId":  "heavy_cruiser",
+                       "defaultWeapons":  [
+                                              "type3_203gun",
+                                              "type3_127gun",
+                                              "type93_torpedo"
+                                          ],
+                       "weapons":  [
+                                       {
+                                           "id":  "type3_203gun",
+                                           "mounts":  5,
+                                           "salvo":  0
+                                       },
+                                       {
+                                           "id":  "type3_127gun",
+                                           "mounts":  4,
+                                           "salvo":  0
+                                       },
+                                       {
+                                           "id":  "type93_torpedo",
+                                           "mounts":  4,
+                                           "salvo":  0
+                                       }
+                                   ],
+                       "floatplanes":  1
+                   },
+                   {
+                       "modelId":  "kingo",
+                       "displayName":  "金刚",
+                       "classId":  "fast_battleship",
+                       "defaultWeapons":  [
+                                              "type41_356gun"
+                                          ],
+                       "weapons":  [
+                                       {
+                                           "id":  "type41_356gun",
+                                           "mounts":  4,
+                                           "salvo":  0
+                                       }
+                                   ]
+                   }
+               ]
+}

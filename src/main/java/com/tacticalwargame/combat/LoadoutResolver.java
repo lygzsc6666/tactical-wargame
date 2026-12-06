@@ -21,6 +21,12 @@ public final class LoadoutResolver {
 
     private static final Map<String, List<WeaponProfile>> CACHE = new LinkedHashMap<>();
 
+    private static WeaponProfile withSalvo(WeaponProfile p, int salvo) {
+        return new WeaponProfile(p.id(), p.name(), p.type(), p.damage(), p.range(),
+                p.dispersion(), p.reloadTicks(), p.projectileSpeed(), p.ammo(), salvo,
+                p.caliber(), p.ballisticK());
+    }
+
     private LoadoutResolver() {
     }
 
@@ -38,6 +44,26 @@ public final class LoadoutResolver {
         ShipModelDef model = ShipCatalog.getModel(modelId);
         NationDef nation = ShipCatalog.getNationOfModel(modelId);
         ShipClassDef classDef = ShipCatalog.getClassOf(modelId);
+
+        if (model != null && !model.getWeapons().isEmpty()) {
+            for (com.tacticalwargame.ship.WeaponMount mount : model.getWeapons()) {
+                WeaponProfile base = WeaponCatalog.get(mount.getId());
+                if (base == null) {
+                    continue;
+                }
+                WeaponProfile profile = mount.getSalvo() > 0
+                        ? withSalvo(base, mount.getSalvo())
+                        : base;
+                WeaponProfile tuned = applyModifiers(profile, nation);
+                for (int i = 0; i < mount.getMounts(); i++) {
+                    result.add(tuned);
+                }
+            }
+            if (!result.isEmpty()) {
+                CACHE.put(modelId, List.copyOf(result));
+                return CACHE.get(modelId);
+            }
+        }
 
         List<String> ids = model == null ? List.of() : model.getDefaultWeapons();
         if (ids == null || ids.isEmpty()) {

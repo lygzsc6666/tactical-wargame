@@ -13,8 +13,31 @@
         <div class="capacity">容量 <span id="used">0</span> / <span id="cap">50</span></div>
         <div class="capbar"><div id="capfill" class="capfill"></div></div>
       </div>
+            <div id="nations" class="nations">
+        <button class="nat" data-nation="ijn">IJN</button>
+        <button class="nat" data-nation="usn">USN</button>
+        <button class="nat" data-nation="kms">KMS</button>
+      </div>
       <button id="return" class="ghost">Return to Java UI</button>
     </header>
+
+    <div id="nationGate" class="nation-gate">
+      <div class="ng-box">
+        <div class="ng-title">选择国家</div>
+        <div class="ng-sub">不同国家的舰船与目视距离不同</div>
+        <div class="ng-list">
+          <button class="ng-btn" data-nation="ijn">
+            <b>大日本帝国海军</b><span>IJN · 夜战见长</span>
+          </button>
+          <button class="ng-btn" data-nation="usn">
+            <b>美国海军</b><span>USN · 雷达与防空</span>
+          </button>
+          <button class="ng-btn" data-nation="kms">
+            <b>德国海军</b><span>KMS · 火控精准</span>
+          </button>
+        </div>
+      </div>
+    </div>
 
     <main>
       <section class="panel">

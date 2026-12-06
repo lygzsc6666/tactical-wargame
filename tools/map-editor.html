@@ -241,6 +241,9 @@
   let islands = [];
   let aiShips = [];
   let selectedShip = -1;
+  let shipDrag = -1;
+  let viewScale = 1, viewOx = 0, viewOy = 0;
+  let rightPan = null, rightMoved = false;
   let pending = [];
   let hover = null;
 
@@ -275,8 +278,11 @@
   }
 
   function draw() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#0a2233';
     ctx.fillRect(0, 0, W, H);
+    ctx.save();
+    ctx.setTransform(viewScale, 0, 0, viewScale, viewOx, viewOy);
 
     drawBackground();
     drawGrid();
@@ -335,6 +341,12 @@
       if (i === selectedShip) {
         ctx.strokeStyle = '#ffd54f';
         ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, -22);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffd54f';
+        ctx.lineWidth = 2;
         ctx.stroke();
       }
       ctx.restore();
@@ -354,6 +366,7 @@
       ctx.restore();
     }
 
+    ctx.restore();
     updateStatus();
   }
 
@@ -425,18 +438,71 @@
   // ------------------------------------------------------------ 画布事件
   function localPos(evt) {
     const rect = canvas.getBoundingClientRect();
-    return {
-      x: (evt.clientX - rect.left) * (W / rect.width),
-      y: (evt.clientY - rect.top) * (H / rect.height)
-    };
+    const sx = (evt.clientX - rect.left) * (W / rect.width);
+    const sy = (evt.clientY - rect.top) * (H / rect.height);
+    return { x: (sx - viewOx) / viewScale, y: (sy - viewOy) / viewScale };
   }
 
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
-  canvas.addEventListener('mousemove', (e) => {
-    hover = localPos(e);
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (W / rect.width);
+    const my = (e.clientY - rect.top) * (H / rect.height);
+    const before = { x: (mx - viewOx) / viewScale, y: (my - viewOy) / viewScale };
+    viewScale = Math.max(0.5, Math.min(6, viewScale * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+    viewOx = mx - before.x * viewScale;
+    viewOy = my - before.y * viewScale;
+    draw();
+  }, { passive: false });
+
+  let panning = null;
+  canvas.addEventListener('mousedown', (e) => {
+    if (e.button === 1) { panning = { x: e.clientX, y: e.clientY }; e.preventDefault(); }
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (rightPan) {
+      const rect2 = canvas.getBoundingClientRect();
+      const dx = (e.clientX - rightPan.x) * (W / rect2.width);
+      const dy = (e.clientY - rightPan.y) * (H / rect2.height);
+      if (Math.abs(dx) + Math.abs(dy) > 2) rightMoved = true;
+      viewOx += dx;
+      viewOy += dy;
+      rightPan = { x: e.clientX, y: e.clientY };
+      draw();
+      return;
+    }
+    if (!panning) return;
+    viewOx += (e.clientX - panning.x) * (W / canvas.getBoundingClientRect().width);
+    viewOy += (e.clientY - panning.y) * (H / canvas.getBoundingClientRect().height);
+    panning = { x: e.clientX, y: e.clientY };
     draw();
   });
+  window.addEventListener('mouseup', (e) => {
+    panning = null;
+    if (rightPan) {
+      if (!rightMoved && e.button === 2 && mode === 'spawn') {
+        spawnB = localPos(e);
+      }
+      rightPan = null;
+      draw();
+    }
+  });
+
+  canvas.addEventListener('mousemove', (e) => {
+    hover = localPos(e);
+    if (shipDrag >= 0 && aiShips[shipDrag]) {
+      const s = aiShips[shipDrag];
+      let deg = Math.atan2(hover.x - s.px, -(hover.y - s.py)) * 180 / Math.PI;
+      deg = (deg + 360) % 360;
+      s.heading = Math.round(deg);
+      el('shipHeading').value = s.heading;
+    }
+    draw();
+  });
+
+  window.addEventListener('mouseup', () => { shipDrag = -1; });
 
   canvas.addEventListener('mouseleave', () => {
     hover = null;
@@ -451,13 +517,24 @@
       if (e.button === 0) {
         spawnA = p;
       } else if (e.button === 2) {
-        spawnB = p;
+        rightPan = { x: e.clientX, y: e.clientY };
+        rightMoved = false;
+        return;
       }
       draw();
       return;
     }
 
     if (mode === 'ship' && e.button === 0) {
+      for (let i = 0; i < aiShips.length; i++) {
+        if (Math.hypot(aiShips[i].px - p.x, aiShips[i].py - p.y) <= 14) {
+          selectedShip = i;
+          shipDrag = i;
+          renderShipList();
+          draw();
+          return;
+        }
+      }
       aiShips.push({
         id: 'ai_' + (aiShips.length + 1),
         classId: el('shipClass').value,

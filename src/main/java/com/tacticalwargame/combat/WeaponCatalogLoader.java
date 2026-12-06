@@ -43,8 +43,16 @@ public final class WeaponCatalogLoader {
         List<Path> files = listJson(dir);
         if (files.isEmpty()) {
             Path sample = dir.resolve("default_weapons.json");
+            String bundled = null;
+            try (java.io.InputStream in = WeaponCatalogLoader.class.getResourceAsStream(
+                    "/assets/tactical_wargame/defaults/weapons.json")) {
+                if (in != null) {
+                    bundled = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+                }
+            } catch (IOException ignored) {
+            }
             try (Writer writer = Files.newBufferedWriter(sample, StandardCharsets.UTF_8)) {
-                writer.write(WeaponConfig.sampleJson());
+                writer.write(bundled == null ? WeaponConfig.sampleJson() : bundled);
             } catch (IOException e) {
                 LOGGER.error("[战术兵棋] 无法写入默认武器库 {}", sample, e);
             }

@@ -34,6 +34,7 @@ public class ClientShip {
     private int mainGunAmmo;
     private int torpedoAmmo;
     private boolean ai;
+    private int visibility;
 
     private long updatedAt;
     private boolean wreck;
@@ -61,6 +62,7 @@ public class ClientShip {
         this.mainGunAmmo = snapshot.getMainGunAmmo();
         this.torpedoAmmo = snapshot.getTorpedoAmmo();
         this.ai = snapshot.isAi();
+        this.visibility = snapshot.getVisibility();
         this.updatedAt = now;
     }
 
@@ -82,6 +84,7 @@ public class ClientShip {
         this.mainGunAmmo = snapshot.getMainGunAmmo();
         this.torpedoAmmo = snapshot.getTorpedoAmmo();
         this.ai = snapshot.isAi();
+        this.visibility = snapshot.getVisibility();
         this.updatedAt = now;
     }
 
@@ -188,6 +191,10 @@ public class ClientShip {
 
     public int getMainGunAmmo() {
         return this.mainGunAmmo;
+    }
+
+    public int getVisibility() {
+        return this.visibility;
     }
 
     public boolean isAi() {

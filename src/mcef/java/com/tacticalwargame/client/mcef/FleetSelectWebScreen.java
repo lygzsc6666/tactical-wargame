@@ -453,7 +453,9 @@ public class FleetSelectWebScreen extends Screen
                     callback.success("OK");
                 }
                 case "REQUEST_DATA" -> {
-                    this.pushData();
+                    String nation = json.has("nation") ? json.get("nation").getAsString() : "";
+                    com.tacticalwargame.network.NetworkHandler.sendToServer(
+                            new com.tacticalwargame.network.packet.C2S_RequestShipCatalogPacket(nation));
                     callback.success("OK");
                 }
                 default -> callback.failure(400, "unknown action");

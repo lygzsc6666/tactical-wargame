@@ -167,6 +167,12 @@ public final class ClientPacketHandlers {
         Minecraft.getInstance().setScreen(screen);
     }
 
+    public static void handlePlanes(java.util.List<com.tacticalwargame.network.packet.S2C_SyncPlanesPacket.Entry> planes) {
+        if (Minecraft.getInstance().screen instanceof TacticalMapView view) {
+            view.onPlanes(planes);
+        }
+    }
+
     public static void handleBattleLog(String line) {
         if (Minecraft.getInstance().screen instanceof TacticalMapView view) {
             view.onBattleLog(line);

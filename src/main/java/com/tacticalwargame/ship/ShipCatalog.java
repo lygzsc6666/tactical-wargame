@@ -195,6 +195,9 @@ public final class ShipCatalog {
         }
         ShipClassDef def = nation.findClass(model.getClassId());
         ShipStats stats = def == null ? new ShipStats() : new ShipStats(def.getBaseStats());
+        if (stats.getMaxSpeed() <= 0.0D) {
+            stats.setMaxSpeed(120.0D);   // 舰级没写航速时的兜底
+        }
 
         List<ShipModelDef> chain = new ArrayList<>();
         ShipModelDef current = model;

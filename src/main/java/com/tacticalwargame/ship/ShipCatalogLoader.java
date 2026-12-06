@@ -41,21 +41,33 @@ public final class ShipCatalogLoader {
             throw new IllegalStateException("舰船配置错误：无法创建目录 " + dir, e);
         }
 
-        List<Path> files = listJson(dir);
-        if (files.isEmpty()) {
-            Path sample = dir.resolve(DEFAULT_FILE_NAME);
-            writeDefaultSample(sample);
-            LOGGER.info("[战术兵棋] 舰船目录为空，已生成默认示例 {}", sample);
-            files = listJson(dir);
-        }
-
-        List<NationDef> nations = new ArrayList<>();
-        for (Path file : files) {
-            nations.add(readNation(file));
+        java.util.Map<String, NationDef> defaults = NationDefaults.allById();
+        for (Path file : listJson(dir)) {
+            NationDef json = readNation(file);
+            NationDef base = defaults.get(json.getNationId());
+            if (base == null) {
+                LOGGER.warn("[战术兵棋] 忽略未知国家文件 {}", file.getFileName());
+                continue;
+            }
+            if (!json.getClasses().isEmpty()) {
+                base.setClasses(json.getClasses());   // JSON 可覆盖舰级（含武备数量）
+            }
+            if (!json.getModels().isEmpty()) {
+                base.setModels(json.getModels());
+            }
+            LOGGER.info("[战术兵棋] {} 覆盖 {} 个型号", json.getNationId(),
+                    json.getModels().size());
         }
 
         try {
-            ShipCatalog.loadDefinitions(nations);
+            java.util.List<NationDef> unique = new ArrayList<>();
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            for (NationDef nation : defaults.values()) {
+                if (seen.add(nation.getNationId())) {
+                    unique.add(nation);
+                }
+            }
+            ShipCatalog.loadDefinitions(unique);
         } catch (IllegalStateException e) {
             LOGGER.error("[战术兵棋] {}", e.getMessage());
             throw e;
@@ -99,11 +111,28 @@ public final class ShipCatalogLoader {
         }
     }
 
-    private static void writeDefaultSample(Path file) {
+    private static void writeNationSamples(Path dir) {
+        String base = ShipCatalog.defaultSampleJson();
+        writeSample(dir.resolve("ships_ijn.json"), base);
+
+        String usn = base
+                .replace("\"nationId\": \"ijn\"", "\"nationId\": \"usn\"")
+                .replace("大日本帝国海军", "美国海军")
+                .replace("\"baseVisualRange\": 35000", "\"baseVisualRange\": 32000")
+                .replace("\"nightVisionRange\": 17500", "\"nightVisionRange\": 16000");
+        writeSample(dir.resolve("ships_usn.json"), usn);
+
+        String kms = base
+                .replace("\"nationId\": \"ijn\"", "\"nationId\": \"kms\"")
+                .replace("大日本帝国海军", "德国海军");
+        writeSample(dir.resolve("ships_kms.json"), kms);
+    }
+
+    private static void writeSample(Path file, String json) {
         try (Writer writer = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
-            writer.write(ShipCatalog.defaultSampleJson());
+            writer.write(json);
         } catch (IOException e) {
-            throw new IllegalStateException("舰船配置错误：无法写入默认示例 " + file, e);
+            throw new IllegalStateException("舰船配置错误：无法写入 " + file, e);
         }
     }
 }

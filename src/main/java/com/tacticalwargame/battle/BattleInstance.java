@@ -81,6 +81,8 @@ public class BattleInstance {
     private final MapConfig map;
     private final List<Ship> ships = new ArrayList<>();
 
+    private static final java.util.concurrent.atomic.AtomicInteger GLOBAL_SHIP_ID =
+            new java.util.concurrent.atomic.AtomicInteger(1);
     private int nextShipId = 1;
     private long ticks;
     private final List<String> warnings = new ArrayList<>();
@@ -106,6 +108,14 @@ public class BattleInstance {
     private BattleReport report;
     private boolean reportSent;
     private int aiTransportTotal;
+    private final AiFormationController aiFormation = new AiFormationController();
+    private final java.util.List<ReconPlane> planes = new java.util.ArrayList<>();
+    private final java.util.Map<UUID, java.util.Map<Integer, Long>> lastSent = new java.util.HashMap<>();
+
+    /** AI 编队：跟随旗舰历史轨迹，列队航行。 */
+    private void updateAiFormation() {
+        this.aiFormation.update(this.ships, this.ticks);
+    }
     private int killsA;
     private int killsB;
     private double damageA;
@@ -193,6 +203,23 @@ public class BattleInstance {
             dummyShip.setDummy(true);
             battle.ships.add(dummyShip);
         }
+        // 远距离移动靶：8/10/12 km，横向巡航
+        double[] farDist = {8000.0D, 10000.0D, 12000.0D};
+        for (int i = 0; i < farDist.length && !pool.isEmpty(); i++) {
+            double ang = Math.PI * 0.5D + i * 0.6D;
+            double fx = anchor.x + Math.cos(ang) * farDist[i];
+            double fy = anchor.y + Math.sin(ang) * farDist[i];
+            double[] safe2 = battle.shrinkIntoWater(fx, fy, anchor.x, anchor.y);
+            if (safe2 == null) {
+                continue;
+            }
+            ShipModelDef farModel = pool.get(i % pool.size());
+            Ship mover = battle.createShip(farModel.getModelId(), dummyOwner,
+                    safe2[0], safe2[1], 90.0D);
+            mover.setDummy(false);
+            mover.order(90.0D, 40.0D);
+            battle.ships.add(mover);
+        }
         battle.spawnMapAiShips(rawMap);
         return battle;
     }
@@ -232,6 +259,68 @@ public class BattleInstance {
         return alive;
     }
 
+    /** 每艘搭载水上侦察机的舰船起飞一架，默认绕舰队中心盘旋。 */
+    private void spawnReconPlanes() {
+        for (UUID owner : new UUID[]{this.playerA, this.playerB}) {
+            double cx = 0.0D;
+            double cy = 0.0D;
+            int count = 0;
+            for (Ship ship : this.ships) {
+                if (ship.getOwnerId().equals(owner) && ship.isAlive() && !ship.isAi()) {
+                    cx += ship.getPosX();
+                    cy += ship.getPosY();
+                    count++;
+                }
+            }
+            if (count == 0) {
+                continue;
+            }
+            cx /= count;
+            cy /= count;
+            for (Ship ship : this.ships) {
+                if (!ship.getOwnerId().equals(owner) || !ship.isAlive()) {
+                    continue;
+                }
+                com.tacticalwargame.ship.ShipModelDef model =
+                        ShipCatalog.getModel(ship.getModelId());
+                if (model != null && model.getFloatplanes() > 0) {
+                    this.planes.add(new ReconPlane(owner, ship.getId(), ship.getPosX(), ship.getPosY(),
+                            cx, cy, this.ticks, false));
+                }
+            }
+        }
+    }
+
+    public String launchPlane(UUID owner, int shipId, double x, double y, boolean highAltitude) {
+        Ship ship = this.shipById(shipId);
+        if (ship == null || !ship.getOwnerId().equals(owner)) {
+            return "无效舰船";
+        }
+        if (!ship.isAlive()) {
+            return "该舰已被击沉";
+        }
+        ShipModelDef model = ShipCatalog.getModel(ship.getModelId());
+        if (model == null || model.getFloatplanes() <= 0) {
+            return "该舰未搭载水上侦察机";
+        }
+        int flying = 0;
+        for (ReconPlane plane : this.planes) {
+            if (plane.isAlive() && plane.getOriginShipId() == shipId) {
+                flying++;
+            }
+        }
+        if (flying >= model.getFloatplanes()) {
+            return "该舰水侦已全部起飞（" + model.getFloatplanes() + " 架）";
+        }
+        this.planes.add(new ReconPlane(owner, shipId, ship.getPosX(), ship.getPosY(),
+                x, y, this.ticks, highAltitude));
+        return null;
+    }
+
+    public java.util.List<ReconPlane> getPlanes() {
+        return this.planes;
+    }
+
     public Ship createShip(String modelId, UUID ownerId, double spawnX, double spawnY, double heading) {
         ShipModelDef model = ShipCatalog.getModel(modelId);
         if (model == null) {
@@ -241,7 +330,7 @@ public class BattleInstance {
         double hullLength = ShipCatalog.hullLengthOf(model);
         double hitRadius = ShipCatalog.hitRadiusOf(model);
         int salvo = ShipCatalog.salvoCountOf(model);
-        return new Ship(this.nextShipId++, ownerId, modelId, model.getClassId(),
+        return new Ship(GLOBAL_SHIP_ID.getAndIncrement(), ownerId, modelId, model.getClassId(),
                 model.getDisplayName(), stats, hullLength, hitRadius, salvo,
                 LoadoutResolver.resolve(modelId), spawnX, spawnY, heading);
     }
@@ -305,6 +394,11 @@ public class BattleInstance {
             ship.clearArrivedFlag();
             ship.tickCombatTimers();
         }
+        for (ReconPlane plane : this.planes) {
+            plane.tick(this.ticks, dt);
+        }
+        this.planes.removeIf(p -> !p.isAlive());
+        this.updateAiFormation();
         this.updateFormationTargets();
         for (Ship ship : this.ships) {
             ShipPhysics.step(ship, this.map, dt, this.ticks);
@@ -318,20 +412,11 @@ public class BattleInstance {
         if (this.ended || this.ticks % 20 != 0) {
             return;
         }
-        com.tacticalwargame.map.VictoryConfig victory = this.map.getVictory();
-        String vType = victory.getType();
-        boolean convoy = "CONVOY".equals(vType) || "ESCORT".equals(vType);
-        if (convoy && this.aiTransportTotal > 0) {
-            if (this.aiTransportsAlive() == 0) {
-                boolean defenderIsA = "A".equalsIgnoreCase(victory.getDefender());
-                this.finishBattle(defenderIsA ? 1 : 0, "运输船全部被击沉");
-                return;
-            }
-        }
-        if (this.ticks >= victory.getTimeLimitSec() * 20
-                && ("TIMED".equals(vType) || convoy)) {
-            boolean defenderIsA = "A".equalsIgnoreCase(victory.getDefender());
-            this.finishBattle(defenderIsA ? 0 : 1, "时间到");
+        int missionWinner = MissionRules.winner(this.map.getVictory(),
+                this.aiTransportTotal, this.aiTransportsAlive(), this.ticks);
+        if (missionWinner >= 0) {
+            this.finishBattle(missionWinner, MissionRules.reason(this.map.getVictory(),
+                    this.aiTransportTotal, this.aiTransportsAlive()));
             return;
         }
         int aliveA = 0;
@@ -762,11 +847,20 @@ public class BattleInstance {
                     failures.add(attacker.getDisplayName() + "：目标不可见");
                     continue;
                 }
-                double[] pred = CombatMath.predictImpact(attacker.getPosX(), attacker.getPosY(),
-                        target.getPosX(), target.getPosY(), target.getHeading(),
-                        target.getSpeed(), weaponSpeed);
-                centerX = pred[0];
-                centerY = pred[1];
+                // 提前量：用“实际飞行时间”迭代，而不是拿初速直接除距离
+                double rad = Math.toRadians(target.getHeading());
+                double vx = Math.sin(rad) * target.getSpeed();
+                double vy = -Math.cos(rad) * target.getSpeed();
+                double px = target.getPosX();
+                double py = target.getPosY();
+                for (int iter = 0; iter < 3; iter++) {
+                    double d = Math.hypot(px - attacker.getPosX(), py - attacker.getPosY());
+                    double seconds = CombatMath.flightTicks(profile, d) / 20.0D;
+                    px = target.getPosX() + vx * seconds;
+                    py = target.getPosY() + vy * seconds;
+                }
+                centerX = px;
+                centerY = py;
                 assignedTargetId = target.getId();
                 focusCount.merge(target.getId(), 1, Integer::sum);
                 focusName.put(target.getId(), target.getDisplayName());
@@ -785,10 +879,9 @@ public class BattleInstance {
             double radius = CombatMath.spreadRadius(profile, distanceToCenter,
                     mode == FireWeaponMode.MANUAL);
 
-            int salvo = profile.isTorpedo()
-                    ? Math.max(1, profile.salvoCount())
-                    : Math.max(1, attacker.getSalvoCount());
-            attacker.consumeWeapon(profile.id());
+            int salvo = Math.max(1, profile.salvoCount());
+            salvo = Math.min(salvo, Math.max(1, attacker.ammoOf(profile.id())));
+            attacker.consumeWeapon(profile.id(), salvo);
 
             int predictedTicks = CombatMath.flightTicks(profile, distanceToCenter);
 
@@ -829,16 +922,37 @@ public class BattleInstance {
     /** 解析该舰使用的武器：优先自身挂载，缺失时按型号出厂配置兜底。 */
     private WeaponProfile resolveWeapon(Ship ship, FireWeaponType type) {
         boolean torpedo = type == FireWeaponType.TORPEDO;
-        WeaponProfile profile = ship.findFirstWeapon(torpedo);
-        if (profile != null) {
-            return profile;
-        }
+        WeaponProfile first = null;
+        int totalSalvo = 0;
         for (WeaponProfile candidate : LoadoutResolver.resolve(ship.getModelId())) {
-            if (candidate.isTorpedo() == torpedo) {
-                return candidate;
+            if (candidate.isTorpedo() != torpedo) {
+                continue;
+            }
+            if (first == null) {
+                first = candidate;
+            }
+            totalSalvo += Math.max(1, candidate.salvoCount());
+        }
+        if (first == null) {
+            return null;
+        }
+        ShipModelDef model = ShipCatalog.getModel(ship.getModelId());
+        if (model == null || model.getWeapons().isEmpty()) {
+            com.tacticalwargame.ship.ShipClassDef classDef = ShipCatalog.getClassOf(ship.getModelId());
+            if (classDef != null) {
+                int legacy = torpedo
+                        ? (int) Math.max(0.0D, classDef.getBaseStats().getTorpedoCount())
+                        : classDef.getSalvoCount();
+                totalSalvo = Math.max(totalSalvo, Math.max(1, legacy));
             }
         }
-        return null;
+        return withSalvo(first, totalSalvo);
+    }
+
+    private static WeaponProfile withSalvo(WeaponProfile p, int salvo) {
+        return new WeaponProfile(p.id(), p.name(), p.type(), p.damage(), p.range(),
+                p.dispersion(), p.reloadTicks(), p.projectileSpeed(), p.ammo(), salvo,
+                p.caliber(), p.ballisticK());
     }
 
     private List<Ship> collectCandidates(UUID owner, List<Integer> targets) {
@@ -1108,32 +1222,13 @@ public class BattleInstance {
         return this.map != null && this.map.isNightBattle();
     }
 
+    /** 0 = 未发现，1 = 仅雷达，2 = 目视确认。 */
+    public int detectLevel(UUID viewer, Ship target) {
+        return DetectionService.level(viewer, target, this.ships, this.planes, this.map, isNight());
+    }
+
     public boolean isSpottedBy(UUID viewer, Ship target) {
-        // 靶场不做迷雾，直接全部可见
-        if (this.debugMode) {
-            return true;
-        }
-        boolean night = isNight();
-        for (Ship own : this.ships) {
-            if (!own.getOwnerId().equals(viewer) || !own.isAlive()) {
-                continue;
-            }
-            double range = detectionRange(own.getStats(), night);
-            if (range <= 0.0D) {
-                continue;
-            }
-            double dx = own.getPosX() - target.getPosX();
-            double dy = own.getPosY() - target.getPosY();
-            if (dx * dx + dy * dy > range * range) {
-                continue;
-            }
-            if (MapGeometry.doesLineHitAnyIsland(
-                    this.map, own.getPosX(), own.getPosY(), target.getPosX(), target.getPosY())) {
-                continue;
-            }
-            return true;
-        }
-        return false;
+        return DetectionService.spotted(viewer, target, this.ships, this.map, isNight());
     }
 
     public List<ShipSnapshot> snapshotsFor(UUID viewer) {
@@ -1143,9 +1238,18 @@ public class BattleInstance {
             if (!ship.isAlive()) {
                 continue;
             }
-            if (!mine && !isSpottedBy(viewer, ship)) {
+            int vis = mine ? 4 : detectLevel(viewer, ship);
+            if (!mine && vis == 0) {
                 continue;
             }
+            java.util.Map<Integer, Long> sent = this.lastSent.computeIfAbsent(viewer,
+                    k -> new java.util.HashMap<>());
+            long interval = vis >= 4 ? 2L : vis == 3 ? 40L : vis == 2 ? 100L : 1L;
+            long last = sent.getOrDefault(ship.getId(), -999L);
+            if (!mine && this.ticks - last < interval) {
+                continue;
+            }
+            sent.put(ship.getId(), this.ticks);
             // 敌方阵位属于战术情报，只同步给本方
             boolean showTarget = mine && ship.hasFormationTarget();
             out.add(new ShipSnapshot(ship.getId(), ship.getModelId(), mine,
@@ -1154,7 +1258,7 @@ public class BattleInstance {
                     showTarget, showTarget ? ship.getFormationTargetX() : 0.0D,
                     showTarget ? ship.getFormationTargetY() : 0.0D,
                     ship.getHp(), ship.getMaxHp(),
-                    ship.getMainGunCooldown(), ship.getMainGunAmmo(), ship.getTorpedoAmmo(), ship.isAi()));
+                    ship.getMainGunCooldown(), ship.getMainGunAmmo(), ship.getTorpedoAmmo(), ship.isAi(), vis));
         }
         return out;
     }

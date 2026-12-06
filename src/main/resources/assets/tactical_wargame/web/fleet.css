@@ -154,3 +154,29 @@ button.ghost:hover { color: var(--amber); border-color: var(--amber); }
 .overlay-box { text-align: center; border: 1px solid var(--green); padding: 1.2em 2em; background: #081008; }
 .overlay-title { color: var(--green); font-size: 1.4em; letter-spacing: 0.2em; }
 .overlay-sub { color: var(--dim); margin-top: 0.4em; }
+
+.nations { display: flex; gap: 4px; margin-right: 10px; }
+.nat {
+  font-size: 12px; padding: 3px 10px; background: #0d1117; color: #8b949e;
+  border: 1px solid #30363d; cursor: pointer;
+}
+.nat.active { color: #ffd770; border-color: #ffc24b; background: #1a1508; }
+.nation-gate {
+  position: fixed; inset: 0; z-index: 50; display: flex;
+  align-items: center; justify-content: center;
+  background: rgba(4, 8, 12, 0.94);
+}
+.nation-gate.hidden { display: none; }
+.ng-box { width: 620px; text-align: center; }
+.ng-title { font-size: 26px; color: #ffd770; letter-spacing: 4px; margin-bottom: 6px; }
+.ng-sub { font-size: 12px; color: #8b949e; margin-bottom: 26px; }
+.ng-list { display: flex; gap: 16px; }
+.ng-btn {
+  flex: 1; padding: 22px 12px; background: #0d1117; border: 1px solid #30363d;
+  color: #c9d1d9; cursor: pointer; display: flex; flex-direction: column; gap: 8px;
+}
+.ng-btn b { font-size: 16px; color: #e6edf3; }
+.ng-btn span { font-size: 11px; color: #8b949e; }
+.ng-btn:hover { border-color: #ffc24b; background: #171208; }
+.ng-btn:hover b { color: #ffd770; }
+.nations.locked { pointer-events: none; opacity: 0.45; }

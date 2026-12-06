@@ -26,6 +26,7 @@ public class ShipSnapshot {
     private final int mainGunAmmo;
     private final int torpedoAmmo;
     private final boolean ai;
+    private final int visibility;
 
     public ShipSnapshot(int id, String modelId, boolean mine, double x, double y,
                         double heading, double speed, boolean grounded, double hullLength,
@@ -41,14 +42,14 @@ public class ShipSnapshot {
                         double hp, double maxHp, int mainGunCooldown, int mainGunAmmo, int torpedoAmmo) {
         this(id, modelId, mine, x, y, heading, speed, grounded, hullLength,
                 hasFormationTarget, formationTargetX, formationTargetY, hp, maxHp,
-                mainGunCooldown, mainGunAmmo, torpedoAmmo, false);
+                mainGunCooldown, mainGunAmmo, torpedoAmmo, false, 2);
     }
 
     public ShipSnapshot(int id, String modelId, boolean mine, double x, double y,
                         double heading, double speed, boolean grounded, double hullLength,
                         boolean hasFormationTarget, double formationTargetX, double formationTargetY,
                         double hp, double maxHp, int mainGunCooldown, int mainGunAmmo, int torpedoAmmo,
-                        boolean ai) {
+                        boolean ai, int visibility) {
         this.id = id;
         this.modelId = modelId == null ? "" : modelId;
         this.mine = mine;
@@ -67,6 +68,7 @@ public class ShipSnapshot {
         this.mainGunAmmo = mainGunAmmo;
         this.torpedoAmmo = torpedoAmmo;
         this.ai = ai;
+        this.visibility = visibility;
     }
 
     public int getId() {
@@ -131,6 +133,10 @@ public class ShipSnapshot {
 
     public int getMainGunAmmo() {
         return this.mainGunAmmo;
+    }
+
+    public int getVisibility() {
+        return this.visibility;
     }
 
     public boolean isAi() {

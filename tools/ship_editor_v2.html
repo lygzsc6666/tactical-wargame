@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>舰船配置器 v2</title>
+<style>
+  :root { --bg:#0d1117; --panel:#161b22; --line:#30363d; --text:#c9d1d9; --dim:#8b949e; --accent:#1f6feb; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:13px "Microsoft YaHei", system-ui, sans-serif; }
+  #app { max-width:1220px; margin:0 auto; padding:14px; }
+  h1 { font-size:18px; margin:0 0 4px; }
+  .hint { color:var(--dim); font-size:12px; margin-bottom:12px; }
+  fieldset { border:1px solid var(--line); border-radius:6px; padding:10px 12px; margin:0 0 12px; }
+  legend { color:var(--dim); font-size:12px; padding:0 6px; }
+  label { display:flex; align-items:center; gap:8px; margin:5px 0; }
+  label span { width:120px; color:var(--dim); font-size:12px; }
+  input, select { flex:1; min-width:0; background:#0d1117; color:var(--text); border:1px solid var(--line); border-radius:4px; padding:5px 7px; font:inherit; }
+  button { background:#21262d; color:var(--text); border:1px solid var(--line); border-radius:4px; padding:6px 12px; cursor:pointer; font:inherit; }
+  button:hover { background:#2d333b; }
+  button.primary { background:var(--accent); border-color:#388bfd; color:#fff; }
+  button.small { padding:3px 8px; font-size:12px; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); font-size:12px; }
+  th { color:var(--dim); font-weight:normal; }
+  .row { display:flex; gap:10px; }
+  .row > * { flex:1; }
+  .muted { color:var(--dim); }
+  .actions { display:flex; gap:6px; }
+  #editor { display:none; border:1px solid var(--accent); border-radius:6px; padding:10px 12px; margin-top:10px; background:#11161d; }
+  #jsonBox { display:none; margin-top:10px; }
+  textarea { width:100%; height:240px; background:#0d1117; color:#7ee787; border:1px solid var(--line); border-radius:4px; padding:8px; font:12px Consolas, monospace; }
+  details summary { cursor:pointer; color:var(--dim); font-size:12px; }
+  .tree { font:12px Consolas, monospace; background:#0d1117; border:1px solid var(--line); border-radius:4px; padding:8px 10px; max-height:340px; overflow:auto; }
+  .tree details { margin-left:14px; }
+  .tree summary { color:#79c0ff; cursor:pointer; }
+  .tree .leaf { margin-left:28px; color:#c9d1d9; }
+  .tree .k { color:#ffd770; }
+  .tree .n { color:#8b949e; }
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>舰船配置器 <span class="muted">v2 · 填表模式</span></h1>
+  <div class="hint">选择国家 → 编辑舰级与型号 → 导出 JSON 放到 <code>config/tactical_wargame/ships/</code></div>
+
+  <fieldset>
+    <legend>国家</legend>
+    <div class="row">
+      <label><span>国家</span><select id="nationSelect">
+        <option value="ijn">日本 (IJN)</option>
+        <option value="usn">美国 (USN)</option>
+        <option value="kms">德国 (KMS)</option>
+      </select></label>
+      <label><span>显示名</span><input id="nationName" value="大日本帝国海军"></label>
+    </div>
+    <details>
+      <summary>国家修正（高级）</summary>
+      <div class="row">
+        <label><span>鱼雷射程</span><input id="modTorp" type="number" step="0.05" value="1.1"></label>
+        <label><span>雷达</span><input id="modRadar" type="number" step="0.05" value="0.7"></label>
+        <label><span>夜视</span><input id="modNight" type="number" step="0.05" value="1.2"></label>
+        <label><span>主炮射程</span><input id="modGun" type="number" step="0.05" value="1.05"></label>
+      </div>
+    </details>
+  </fieldset>
+
+  <fieldset>
+    <legend>舰级</legend>
+    <div class="actions" style="margin-bottom:8px">
+      <button id="addClass" class="primary">＋ 添加舰级</button>
+      <button id="loadDefaults">载入默认 9 舰种</button>
+    </div>
+    <table><thead><tr><th>舰种</th><th>classId</th><th>点数</th><th></th></tr></thead>
+    <tbody id="classRows"></tbody></table>
+
+    <div id="editor">
+      <div class="row">
+        <label><span>舰种</span><select id="fClass"></select></label>
+        <label><span>显示名</span><input id="fName"></label>
+      </div>
+      <div class="row">
+        <label><span>点数</span><input id="fPoint" type="number" step="1"></label>
+        <label><span>火力</span><input id="fFire" type="number" step="1"></label>
+      </div>
+      <details>
+        <summary>高级属性（装甲、转向、雷达、目视）</summary>
+        <div class="row">
+          <label><span>装甲</span><input id="fArmor" type="number" step="1"></label>
+          <label><span>转向</span><input id="fTurn" type="number" step="0.1"></label>
+          <label><span>加速度</span><input id="fAccel" type="number" step="0.1"></label>
+        </div>
+        <div class="row">
+          <label><span>雷达</span><input id="fRadar" type="number" step="100"></label>
+          <label><span>昼视距</span><input id="fVisual" type="number" step="100"></label>
+          <label><span>夜视距</span><input id="fNight" type="number" step="100"></label>
+        </div>
+      </details>
+      <div class="actions" style="margin-top:10px">
+        <button class="primary" id="saveClass">保存舰级</button>
+        <button id="cancelClass">取消</button>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>型号</legend>
+    <div class="actions" style="margin-bottom:8px">
+      <button id="addModel" class="primary">＋ 添加型号</button>
+    </div>
+    <table><thead><tr><th>型号</th><th>舰级</th><th>武器</th><th></th></tr></thead>
+    <tbody id="modelRows"></tbody></table>
+
+    <div id="meditor" style="display:none;border:1px solid var(--accent);border-radius:6px;padding:10px;margin-top:10px;background:#11161d">
+      <div class="row">
+        <label><span>型号 id</span><input id="mId" placeholder="fubuki"></label>
+        <label><span>显示名</span><input id="mName" placeholder="吹雪型"></label>
+      </div>
+      <div class="row">
+        <label><span>舰级</span><select id="mClass"></select></label>
+        <label><span>航速（留空=舰级默认）</span><input id="mSpeed" type="number" step="1"></label>
+        <label style="display:flex;align-items:center;gap:6px">
+          <input type="checkbox" id="mFloatplane" style="flex:0">
+          <span>搭载水上侦察机</span>
+        </label>
+        <div style="flex:2">
+          <div class="muted" style="margin-bottom:4px">武器</div>
+          <div style="display:flex;gap:6px;margin-bottom:6px;align-items:center">
+            <select id="mWeaponPick" style="flex:2"></select>
+            <label style="display:flex;align-items:center;gap:3px;font-size:11px;color:#8b949e">
+              座数<input id="mMounts" type="number" value="1" min="1" style="width:52px">
+            </label>
+            <label style="display:flex;align-items:center;gap:3px;font-size:11px;color:#8b949e">
+              齐射<input id="mSalvo" type="number" value="0" min="0" style="width:52px">
+            </label>
+            <button class="small" id="addMount">加入</button>
+            <label class="small" style="cursor:pointer;border:1px solid #30363d;padding:3px 8px;border-radius:4px">
+              导入武器库
+              <input type="file" id="weaponsFile" accept=".json" style="display:none">
+            </label>
+          </div>
+          <textarea id="mWeapons" style="height:70px" placeholder="type93_torpedo x4 s4&#10;type94_gun x2"></textarea>
+          <div class="hint" style="margin-top:4px">
+            座数 = 几座/几管；齐射 = 每座一次打几发（0 = 用武器默认）。
+            点「加入」追加一行，也可直接编辑上面的文本。
+          </div>
+        </div>
+      </div>
+      <div class="actions" style="margin-top:10px">
+        <button class="primary" id="saveModel">保存型号</button>
+        <button id="cancelModel">取消</button>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>导出 / 导入</legend>
+    <div class="actions">
+      <button class="primary" id="exportJson">生成 JSON</button>
+      <button id="downloadJson">下载 JSON</button>
+      <button id="toggleJson">查看 JSON</button>
+      <input type="file" id="importFile" accept=".json" style="flex:1">
+    </div>
+    <div id="jsonBox">
+      <div id="tree" class="tree"></div>
+      <textarea id="jsonOut" readonly style="display:none"></textarea>
+    </div>
+  </fieldset>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var el = function (id) { return document.getElementById(id); };
+  var CLASSES = [
+    ['destroyer', '驱逐舰', 2, 30, 10, 40, 14, 4, 5000, 20000, 10000, 9],
+    ['light_cruiser', '轻巡洋舰', 4, 55, 25, 35, 12, 4.5, 6000, 25000, 12500, 8],
+    ['heavy_cruiser', '重巡洋舰', 6, 85, 40, 35, 10, 5, 8000, 25000, 12500, 8],
+    ['torpedo_cruiser', '重雷装巡洋舰', 6, 55, 35, 36, 11, 4.8, 6000, 25000, 12500, 16],
+    ['fast_battleship', '高速战列舰', 8, 130, 140, 32, 8, 5.5, 10000, 35000, 17500, 4],
+    ['battleship', '战列舰', 10, 170, 160, 30, 7, 6, 11000, 35000, 17500, 3],
+    ['light_carrier', '轻型航母', 15, 60, 45, 30, 8, 5.5, 14000, 30000, 15000, 0],
+    ['carrier', '航空母舰', 20, 45, 45, 28, 7, 6.5, 16000, 30000, 15000, 0],
+    ['transport', '运输船', 1, 5, 8, 12, 5, 2, 3000, 20000, 10000, 0]
+  ];
+
+  var state = { classes: [], models: [], editingClass: -1, editingModel: -1 };
+  var WEAPONS = ['type94_gun', 'type93_torpedo'];
+
+  function refreshWeaponPick() {
+    var sel = el('mWeaponPick');
+    if (!sel) return;
+    sel.innerHTML = WEAPONS.map(function (w) {
+      return '<option value="' + w + '">' + w + '</option>';
+    }).join('');
+  }
+
+  function classDef(id) {
+    for (var i = 0; i < CLASSES.length; i++) if (CLASSES[i][0] === id) return CLASSES[i];
+    return null;
+  }
+
+  function fillClassSelect(sel, value) {
+    sel.innerHTML = CLASSES.map(function (c) {
+      return '<option value="' + c[0] + '">' + c[1] + '</option>';
+    }).join('');
+    if (value) sel.value = value;
+  }
+
+  function defaults() {
+    state.classes = CLASSES.map(function (c) {
+      return {
+        classId: c[0], displayName: c[1], pointCost: c[2],
+        baseStats: { firepower: c[3], armor: c[4], maxSpeed: c[5], turnRate: c[6],
+          acceleration: c[7], torpedoCount: c[11], baseRadarRange: c[8],
+          baseVisualRange: c[9], nightVisionRange: c[10] }
+      };
+    });
+    state.models = [];
+    renderAll();
+  }
+
+  function renderAll() { renderClasses(); renderModels(); }
+
+  function renderClasses() {
+    el('classRows').innerHTML = state.classes.map(function (c, i) {
+      return '<tr><td>' + esc(c.displayName) + '</td><td class="muted">' + esc(c.classId) + '</td>'
+        + '<td>' + c.pointCost + '</td>'
+        + '<td><button class="small" data-ec="' + i + '">编辑</button> '
+        + '<button class="small" data-dc="' + i + '">删除</button></td></tr>';
+    }).join('');
+    bind(classRows, 'data-ec', function (i) { openClass(i); });
+    bind(classRows, 'data-dc', function (i) { state.classes.splice(i, 1); renderAll(); });
+  }
+
+  function renderModels() {
+    el('modelRows').innerHTML = state.models.map(function (m, i) {
+      return '<tr><td>' + esc(m.displayName) + '</td><td class="muted">' + esc(m.classId) + '</td>'
+        + '<td class="muted">' + esc((m.defaultWeapons || []).join(', ')) + '</td>'
+        + '<td><button class="small" data-em="' + i + '">编辑</button> '
+        + '<button class="small" data-dm="' + i + '">删除</button></td></tr>';
+    }).join('');
+    bind(modelRows, 'data-em', function (i) { openModel(i); });
+    bind(modelRows, 'data-dm', function (i) { state.models.splice(i, 1); renderAll(); });
+  }
+
+  function bind(tbody, attr, fn) {
+    Array.prototype.forEach.call(tbody.querySelectorAll('[' + attr + ']'), function (b) {
+      b.addEventListener('click', function () { fn(parseInt(b.getAttribute(attr), 10)); });
+    });
+  }
+
+  function openClass(i) {
+    state.editingClass = i;
+    var c = state.classes[i];
+    fillClassSelect(el('fClass'), c.classId);
+    el('fName').value = c.displayName;
+    el('fPoint').value = c.pointCost;
+    var s = c.baseStats;
+    el('fFire').value = s.firepower;
+    el('fArmor').value = s.armor; el('fTurn').value = s.turnRate; el('fAccel').value = s.acceleration;
+    el('fRadar').value = s.baseRadarRange; el('fVisual').value = s.baseVisualRange; el('fNight').value = s.nightVisionRange;
+    el('editor').style.display = 'block';
+  }
+
+  function saveClass() {
+    var c = state.classes[state.editingClass];
+    if (!c) return;
+    c.classId = el('fClass').value;
+    c.displayName = el('fName').value.trim() || el('fClass').selectedOptions[0].text;
+    c.pointCost = num(el('fPoint').value, 1);
+    c.baseStats = {
+      firepower: num(el('fFire').value, 0), armor: num(el('fArmor').value, 0),
+      maxSpeed: 0, turnRate: num(el('fTurn').value, 5),
+      acceleration: num(el('fAccel').value, 3), torpedoCount: 0,
+      baseRadarRange: num(el('fRadar').value, 0), baseVisualRange: num(el('fVisual').value, 20000),
+      nightVisionRange: num(el('fNight').value, 10000)
+    };
+    el('editor').style.display = 'none';
+    renderAll();
+  }
+
+  function openModel(i) {
+    state.editingModel = i;
+    var m = state.models[i];
+    el('mId').value = m.modelId; el('mName').value = m.displayName;
+    fillClassSelect(el('mClass'), m.classId);
+    el('mFloatplane').checked = (m.floatplanes || 0) > 0;
+    el('mSpeed').value = (m.statsOverride && m.statsOverride.maxSpeed) || '';
+    el('mWeapons').value = (m.weapons && m.weapons.length
+      ? m.weapons.map(function (w) { return w.id + ' x' + w.mounts + (w.salvo ? ' s' + w.salvo : ''); })
+      : (m.defaultWeapons || [])).join('\n');
+    el('meditor').style.display = 'block';
+  }
+
+  function saveModel() {
+    var m = state.models[state.editingModel];
+    if (!m) return;
+    m.modelId = el('mId').value.trim();
+    m.displayName = el('mName').value.trim() || m.modelId;
+    m.classId = el('mClass').value;
+    m.floatplanes = el('mFloatplane').checked ? 1 : 0;
+    m.weapons = el('mWeapons').value.split('\n').map(function (line) {
+      var s = line.trim();
+      if (!s) return null;
+      var mm = s.match(/^(\S+)(?:\s+x(\d+))?(?:\s+s(\d+))?$/);
+      if (!mm) return null;
+      return { id: mm[1], mounts: parseInt(mm[2] || '1', 10), salvo: parseInt(mm[3] || '0', 10) };
+    }).filter(Boolean);
+    m.defaultWeapons = m.weapons.map(function (w) { return w.id; });
+    var spd = num(el('mSpeed').value, 0);
+    m.statsOverride = m.statsOverride || {};
+    if (spd > 0) {
+      m.statsOverride.maxSpeed = spd;
+    } else {
+      delete m.statsOverride.maxSpeed;
+    }
+    if (!m.modelId) { alert('型号 id 不能为空'); return; }
+    el('meditor').style.display = 'none';
+    renderAll();
+  }
+
+  function treeHtml(value, name) {
+    if (value === null || typeof value !== 'object') {
+      return '<div class="leaf"><span class="k">' + esc(name) + '</span>: '
+        + esc(value) + '</div>';
+    }
+    var isArr = Array.isArray(value);
+    var keys = isArr ? value.map(function (_, i) { return i; }) : Object.keys(value);
+    var label = isArr ? '[' + keys.length + ']' : '{' + keys.length + '}';
+    var inner = keys.map(function (k) {
+      return treeHtml(value[k], isArr ? '[' + k + ']' : k);
+    }).join('');
+    return '<details' + (isArr ? '' : ' open') + '><summary><span class="k">'
+      + esc(name) + '</span> <span class="n">' + label + '</span></summary>'
+      + inner + '</details>';
+  }
+
+  function showTree() {
+    el('tree').innerHTML = treeHtml(buildJson(), 'root');
+    el('jsonBox').style.display = 'block';
+  }
+
+  function buildJson() {
+    return {
+      nationId: el('nationSelect').value,
+      nationName: el('nationName').value.trim(),
+      modifiers: {
+        torpedoRangeMul: num(el('modTorp').value, 1), radarRangeMul: num(el('modRadar').value, 1),
+        nightVisionMul: num(el('modNight').value, 1), mainGunRangeMul: num(el('modGun').value, 1)
+      },
+      classes: state.classes,
+      models: state.models
+    };
+  }
+
+  function num(v, d) { var n = parseFloat(v); return isNaN(n) ? d : n; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+  }); }
+
+  // events
+  el('addClass').addEventListener('click', function () {
+    state.classes.push({ classId: 'destroyer', displayName: '', pointCost: 2, baseStats: {
+      firepower: 30, armor: 15, maxSpeed: 180, turnRate: 14, acceleration: 4,
+      torpedoCount: 9, baseRadarRange: 5000, baseVisualRange: 20000, nightVisionRange: 10000 } });
+    openClass(state.classes.length - 1);
+    renderClasses();
+  });
+  el('loadDefaults').addEventListener('click', function () { if (confirm('覆盖当前舰级？')) defaults(); });
+  el('addModel').addEventListener('click', function () {
+    state.models.push({ modelId: '', displayName: '', classId: 'destroyer', defaultWeapons: [] });
+    state.editingModel = state.models.length - 1;
+    openModel(state.editingModel);
+  });
+  el('saveClass').addEventListener('click', saveClass);
+  el('cancelClass').addEventListener('click', function () { el('editor').style.display = 'none'; });
+  el('addMount').addEventListener('click', function () {
+    var id = el('mWeaponPick').value;
+    var mounts = parseInt(el('mMounts').value, 10) || 1;
+    var salvo = parseInt(el('mSalvo').value, 10) || 0;
+    var line = id + ' x' + mounts + (salvo > 0 ? ' s' + salvo : '');
+    var box = el('mWeapons');
+    box.value = box.value.trim() ? box.value.trim() + '\n' + line : line;
+  });
+  el('saveModel').addEventListener('click', saveModel);
+  el('cancelModel').addEventListener('click', function () { el('meditor').style.display = 'none'; });
+
+  el('exportJson').addEventListener('click', function () {
+    el('jsonOut').value = JSON.stringify(buildJson(), null, 2);
+    showTree();
+  });
+  el('toggleJson').addEventListener('click', function () {
+    el('jsonOut').value = JSON.stringify(buildJson(), null, 2);
+    if (el('jsonBox').style.display === 'block') {
+      el('jsonBox').style.display = 'none';
+    } else {
+      showTree();
+    }
+  });
+  el('downloadJson').addEventListener('click', function () {
+    var blob = new Blob([JSON.stringify(buildJson(), null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = el('nationSelect').value + '_ships.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+  el('importFile').addEventListener('change', function () {
+    var f = el('importFile').files && el('importFile').files[0];
+    if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      try {
+        var j = JSON.parse(r.result);
+        if (j.nationId) el('nationSelect').value = j.nationId;
+        if (j.nationName) el('nationName').value = j.nationName;
+        state.classes = j.classes || [];
+        state.models = j.models || [];
+        renderAll();
+      } catch (e) { alert('JSON 解析失败：' + e.message); }
+    };
+    r.readAsText(f, 'utf-8');
+  });
+  el('nationSelect').addEventListener('change', function () {
+    var map = { ijn: ['大日本帝国海军', 1.1, 0.7, 1.2, 1.05],
+                usn: ['美国海军', 0.95, 1.2, 0.9, 1.0],
+                kms: ['德国海军', 1.0, 1.05, 0.95, 1.1] };
+    var v = map[el('nationSelect').value];
+    if (!v) return;
+    el('nationName').value = v[0];
+    el('modTorp').value = v[1]; el('modRadar').value = v[2];
+    el('modNight').value = v[3]; el('modGun').value = v[4];
+  });
+
+    el('weaponsFile').addEventListener('change', function () {
+    var f = el('weaponsFile').files && el('weaponsFile').files[0];
+    if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      try {
+        var data = JSON.parse(r.result);
+        if (!Array.isArray(data)) data = [data];
+        WEAPONS = data.map(function (w) { return w.id; }).filter(Boolean);
+        refreshWeaponPick();
+        alert('已载入 ' + WEAPONS.length + ' 件武器');
+      } catch (e) { alert('解析失败：' + e.message); }
+    };
+    r.readAsText(f, 'utf-8');
+  });
+refreshWeaponPick();
+  defaults();
+})();
+</script>
+</body>
+</html>

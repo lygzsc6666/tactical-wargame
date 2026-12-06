@@ -1,74 +1,89 @@
-{
-  "nationId": "ijn",
-  "nationName": "大日本帝国海军",
-  "modifiers": {
-    "torpedoRangeMul": 1.10,
-    "radarRangeMul": 0.70,
-    "nightVisionMul": 1.20,
-    "mainGunRangeMul": 1.05
-  },
-  "classes": [
-    {
-      "classId": "destroyer",
-      "displayName": "驱逐舰",
-      "pointCost": 2,
-      "salvoCount": 2,
-      "baseStats": {
-        "firepower": 30,
-        "armor": 15,
-        "maxSpeed": 180.0,
-        "turnRate": 14.0,
-        "acceleration": 4.0,
-        "torpedoCount": 9,
-        "baseRadarRange": 5000,
-        "baseVisualRange": 9000,
-        "nightVisionRange": 6000
-      }
-    },
-    {
-      "classId": "cruiser",
-      "displayName": "重巡洋舰",
-      "pointCost": 6,
-      "salvoCount": 3,
-      "baseStats": {
-        "firepower": 85,
-        "armor": 55,
-        "maxSpeed": 160.0,
-        "turnRate": 10.0,
-        "acceleration": 5.0,
-        "torpedoCount": 8,
-        "baseRadarRange": 8000,
-        "baseVisualRange": 11000,
-        "nightVisionRange": 7500
-      }
-    }
-  ],
-  "models": [
-    {
-      "modelId": "fubuki",
-      "displayName": "吹雪型",
-      "classId": "destroyer",
-      "defaultWeapons": ["type94_gun", "type93_torpedo"],
-      "statsOverride": {
-        "firepower": 32
-      },
-      "modules": ["engine", "boiler", "turret_1", "turret_2", "ammo"]
-    },
-    {
-      "modelId": "yukikaze",
-      "displayName": "雪风",
-      "classId": "destroyer",
-      "parentModelId": "fubuki",
-      "defaultWeapons": ["type94_gun", "type93_torpedo"],
-      "statsOverride": {
-        "luck": 2.0
-      }
-    },
-    {
-      "modelId": "takao",
-      "displayName": "高雄型",
-      "classId": "cruiser",
-      "defaultWeapons": ["type94_gun", "type93_torpedo"]
-    }
-  ]
+﻿{
+    "nationId":  "ijn",
+    "nationName":  "大日本帝国海军",
+    "modifiers":  {
+                      "torpedoRangeMul":  1.10,
+                      "radarRangeMul":  0.70,
+                      "nightVisionMul":  1.20,
+                      "mainGunRangeMul":  1.05
+                  },
+    "classes":  [
+                    {
+                        "classId":  "destroyer",
+                        "displayName":  "驱逐舰",
+                        "pointCost":  2,
+                        "salvoCount":  2,
+                        "baseStats":  {
+                                          "firepower":  30,
+                                          "armor":  15,
+                                          "maxSpeed":  180.0,
+                                          "turnRate":  14.0,
+                                          "acceleration":  4.0,
+                                          "torpedoCount":  9,
+                                          "baseRadarRange":  5000,
+                                          "baseVisualRange":  20000,
+                                          "nightVisionRange":  10000
+                                      }
+                    },
+                    {
+                        "classId":  "cruiser",
+                        "displayName":  "重巡洋舰",
+                        "pointCost":  6,
+                        "salvoCount":  3,
+                        "baseStats":  {
+                                          "firepower":  85,
+                                          "armor":  55,
+                                          "maxSpeed":  160.0,
+                                          "turnRate":  10.0,
+                                          "acceleration":  5.0,
+                                          "torpedoCount":  8,
+                                          "baseRadarRange":  8000,
+                                          "baseVisualRange":  25000,
+                                          "nightVisionRange":  12500
+                                      }
+                    }
+                ],
+    "models":  [
+                   {
+                       "modelId":  "fubuki",
+                       "displayName":  "吹雪型",
+                       "classId":  "destroyer",
+                       "defaultWeapons":  [
+                                              "type94_gun",
+                                              "type93_torpedo"
+                                          ],
+                       "statsOverride":  {
+                                             "firepower":  32
+                                         },
+                       "modules":  [
+                                       "engine",
+                                       "boiler",
+                                       "turret_1",
+                                       "turret_2",
+                                       "ammo"
+                                   ]
+                   },
+                   {
+                       "modelId":  "yukikaze",
+                       "displayName":  "雪风",
+                       "classId":  "destroyer",
+                       "parentModelId":  "fubuki",
+                       "defaultWeapons":  [
+                                              "type94_gun",
+                                              "type93_torpedo"
+                                          ],
+                       "statsOverride":  {
+                                             "luck":  2.0
+                                         }
+                   },
+                   {
+                       "modelId":  "takao",
+                       "displayName":  "高雄型",
+                       "classId":  "cruiser",
+                       "defaultWeapons":  [
+                                              "type94_gun",
+                                              "type93_torpedo"
+                                          ]
+                   }
+               ]
 }

@@ -237,6 +237,10 @@ public final class PrepManager {
         UUID a = session.getPlayerA();
         UUID b = session.getPlayerB();
 
+        // 清掉上一局残留的实例，避免旧实例继续广播同 id 的船
+        BattleManager.remove(a);
+        BattleManager.remove(b);
+
         BattleInstance instance;
         try {
             if (session.isDebug()) {
@@ -261,7 +265,14 @@ public final class PrepManager {
             LOGGER.warn("[战术兵棋] {}", warning);
         }
 
-        BattleManager.start(session, instance);
+        // 战斗开始清天气：雨天粒子会严重拖慢 MCEF 海图渲染
+        net.minecraft.server.MinecraftServer ms =
+                net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (ms != null) {
+            for (net.minecraft.server.level.ServerLevel level : ms.getAllLevels()) {
+                level.setWeatherParameters(6000, 0, false, false);
+            }
+        }        BattleManager.start(session, instance);
 
         send(a, new S2CStartBattlePacket(map, 0));
         send(b, new S2CStartBattlePacket(map, 1));
@@ -368,10 +379,19 @@ public final class PrepManager {
 
     /** 下发当前玩家可选的国家与型号（只含 UI 需要的四个字段）。 */
     public static void sendCatalog(ServerPlayer player) {
+        sendCatalog(player, "");
+    }
+
+    public static void sendCatalog(ServerPlayer player, String requestedNation) {
         BattleSession session = SessionManager.get(player.getUUID());
         // 没有对局会话（比如单人直接打开配兵预览）时也下发默认国家的目录，
         // 否则界面永远是空的；真正提交配兵仍会因为没有会话而被拒绝。
-        String nationId = session == null ? null : session.getNationOf(player.getUUID());
+        if (session != null && requestedNation != null && !requestedNation.isEmpty()) {
+            session.setNation(player.getUUID(), requestedNation);
+        }
+        String nationId = requestedNation == null || requestedNation.isEmpty()
+                ? (session == null ? null : session.getNationOf(player.getUUID()))
+                : requestedNation;
         NationDef nation = ShipCatalog.getNation(nationId);
         if (nation == null) {
             List<NationDef> all = new ArrayList<>(ShipCatalog.getNations());
@@ -438,6 +458,19 @@ public final class PrepManager {
         sendCatalog(player);
     }
     // ---------------------------------------------------------------- 操舵
+
+    public static void launchPlane(ServerPlayer player, int shipId, double x, double y, boolean high) {
+        com.tacticalwargame.battle.BattleInstance instance =
+                com.tacticalwargame.battle.BattleManager.get(player.getUUID());
+        if (instance == null) {
+            return;
+        }
+        System.out.println("[战术兵棋] launchPlane ship=" + shipId + " x=" + x + " y=" + y + " high=" + high);
+        String error = instance.launchPlane(player.getUUID(), shipId, x, y, high);
+        if (error != null) {
+            player.sendSystemMessage(Component.literal("§c[水侦] " + error));
+        }
+    }
 
     public static void steerFleet(ServerPlayer player, List<Integer> shipIds, double heading, double speed) {
         BattleInstance instance = BattleManager.get(player.getUUID());

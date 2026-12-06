@@ -48,9 +48,17 @@
     </label>
     <label class="r"><span>伤害</span><input id="wDamage" type="number" step="10" value="1200"></label>
     <label class="r"><span>射程（米）</span><input id="wRange" type="number" step="500" value="12000"></label>
-    <label class="r"><span>散布</span><input id="wDisp" type="number" step="5" value="80"></label>
+    <label class="r"><span>散布（基础）</span><input id="wDisp" type="number" step="5" value="80"></label>
+    <label class="r"><span>散布换算</span>
+      <input id="calcDist" type="number" step="500" placeholder="距离 m">
+      <input id="calcWant" type="number" step="10" placeholder="期望半径 m">
+      <button id="calcApply" type="button">算出基础值</button>
+    </label>
+    <div class="hint" id="calcOut" style="font-size:11px;color:#8b949e"></div>
     <label class="r"><span>装填（秒）</span><input id="wReload" type="number" step="0.5" value="6"></label>
     <label class="r"><span>弹速（m/s）</span><input id="wSpeed" type="number" step="10" value="800"></label>
+    <label class="r"><span>口径（mm）</span><input id="wCaliber" type="number" step="1" value="127"></label>
+    <label class="r"><span>阻力系数 k</span><input id="wK" type="number" step="0.000001" placeholder="留空=按口径自动"></label>
     <label class="r"><span>弹药</span><input id="wAmmo" type="number" step="1" value="240"></label>
     <label class="r"><span>齐射数</span><input id="wSalvo" type="number" step="1" value="1"></label>
     <div class="row2" style="margin-top:10px">
@@ -106,6 +114,7 @@
       el('wId').value = w.id; el('wName').value = w.name; el('wType').value = w.type;
       el('wDamage').value = w.damage; el('wRange').value = w.range; el('wDisp').value = w.dispersion;
       el('wReload').value = w.reloadTime; el('wSpeed').value = w.projectileSpeed;
+      el('wCaliber').value = w.caliber || ''; el('wK').value = w.ballisticK || '';
       el('wAmmo').value = w.ammo; el('wSalvo').value = w.salvoCount;
     }
     renderList();
@@ -121,6 +130,8 @@
       dispersion: num(el('wDisp').value, 80),
       reloadTime: num(el('wReload').value, 6),
       projectileSpeed: num(el('wSpeed').value, 800),
+      caliber: num(el('wCaliber').value, 0),
+      ballisticK: num(el('wK').value, 0),
       ammo: int(el('wAmmo').value, 240),
       salvoCount: int(el('wSalvo').value, 1)
     };
@@ -159,6 +170,39 @@
     renderList();
   });
 
+  function autoK(mm) {
+    var c = [100, 120, 127, 130, 152, 155, 203, 280, 356, 406, 460];
+    var k = [9.6e-5, 9.9e-5, 1.01e-4, 7.4e-5, 7.4e-5, 8.0e-5, 5.0e-5, 3.8e-5, 2.7e-5, 2.3e-5, 2.1e-5];
+    if (!mm || mm <= 0) return 1.0e-4;
+    if (mm <= c[0]) return k[0];
+    if (mm >= c[c.length - 1]) return k[k.length - 1];
+    for (var i = 1; i < c.length; i++) {
+      if (mm <= c[i]) {
+        var t2 = (mm - c[i - 1]) / (c[i] - c[i - 1]);
+        return Math.exp(Math.log(k[i - 1]) + t2 * (Math.log(k[i]) - Math.log(k[i - 1])));
+      }
+    }
+    return 1.0e-4;
+  }
+  el('wCaliber').addEventListener('input', function () {
+    el('wK').placeholder = '自动: ' + autoK(num(el('wCaliber').value, 0)).toExponential(2);
+  });
+
+  el('calcApply').addEventListener('click', function () {
+    var range = num(el('wRange').value, 12000);
+    var dist = num(el('calcDist').value, 0);
+    var want = num(el('calcWant').value, 0);
+    if (dist <= 0 || want <= 0 || range <= 0) {
+      el('calcOut').textContent = '填写距离、期望半径和射程后再算';
+      return;
+    }
+    var factor = 1 + dist / range;
+    var base = want / factor;
+    el('wDisp').value = Math.round(base);
+    el('calcOut').textContent = '距离 ' + Math.round(dist) + ' m、射程 ' + Math.round(range)
+      + ' m → 系数 ' + factor.toFixed(2) + '，基础散布应为 ' + Math.round(base) + ' m';
+  });
+
   el('save').addEventListener('click', save);
   el('export').addEventListener('click', exportJson);
 
@@ -185,6 +229,7 @@
             id: w.id || '', name: w.name || '', type: w.type || 'MAIN_GUN',
             damage: num(w.damage, 0), range: num(w.range, 0), dispersion: num(w.dispersion, 0),
             reloadTime: num(w.reloadTime, 6), projectileSpeed: num(w.projectileSpeed, 800),
+            caliber: num(w.caliber, 0), ballisticK: num(w.ballisticK, 0),
             ammo: int(w.ammo, 100), salvoCount: int(w.salvoCount, 1)
           };
         });
@@ -199,9 +244,11 @@
   el('sample').addEventListener('click', function () {
     weapons = [
       { id: 'type94_gun', name: '九四式 127mm 炮', type: 'MAIN_GUN', damage: 1200, range: 12000,
-        dispersion: 80, reloadTime: 6, projectileSpeed: 800, ammo: 240, salvoCount: 1 },
+        dispersion: 80, reloadTime: 6, projectileSpeed: 800, ammo: 240, salvoCount: 1,
+        caliber: 127, ballisticK: 0 },
       { id: 'type93_torpedo', name: '九三式酸素鱼雷', type: 'TORPEDO', damage: 8000, range: 20000,
-        dispersion: 20, reloadTime: 30, projectileSpeed: 20, ammo: 9, salvoCount: 1 }
+        dispersion: 20, reloadTime: 30, projectileSpeed: 20, ammo: 9, salvoCount: 1,
+        caliber: 610, ballisticK: 0 }
     ];
     selected = -1;
     renderList();

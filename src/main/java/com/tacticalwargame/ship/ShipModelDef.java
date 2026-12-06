@@ -27,6 +27,12 @@ public class ShipModelDef {
     /** 出厂武器 id 列表（指向 WeaponCatalog）。旧配置缺省时由 LoadoutResolver 兜底。 */
     private List<String> defaultWeapons = new ArrayList<>();
 
+    /** 新的武备配置：武器 + 座数（优先于 defaultWeapons）。 */
+    private List<WeaponMount> weapons = new ArrayList<>();
+
+    /** 搭载的水上侦察机数量（0 = 没有）。 */
+    private int floatplanes = 0;
+
     public String getModelId() {
         return this.modelId == null ? "" : this.modelId;
     }
@@ -83,6 +89,25 @@ public class ShipModelDef {
 
     public void setDefaultWeapons(List<String> defaultWeapons) {
         this.defaultWeapons = defaultWeapons;
+    }
+
+    public int getFloatplanes() {
+        return Math.max(0, this.floatplanes);
+    }
+
+    public void setFloatplanes(int floatplanes) {
+        this.floatplanes = floatplanes;
+    }
+
+    public List<WeaponMount> getWeapons() {
+        if (this.weapons == null) {
+            this.weapons = new ArrayList<>();
+        }
+        return this.weapons;
+    }
+
+    public void setWeapons(List<WeaponMount> weapons) {
+        this.weapons = weapons;
     }
 
     public List<String> getModules() {

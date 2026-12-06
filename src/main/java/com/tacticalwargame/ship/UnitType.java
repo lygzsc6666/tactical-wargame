@@ -8,20 +8,24 @@ package com.tacticalwargame.ship;
  */
 public enum UnitType {
 
-    DESTROYER("destroyer", "驱逐舰", 2, 30, 15, 180.0D, 14.0D, 4.0D,
-            5000.0D, 9000.0D, 6000.0D, 2, 9),
-    LIGHT_CRUISER("light_cruiser", "轻巡洋舰", 4, 55, 30, 168.0D, 12.0D, 4.5D,
-            6000.0D, 10000.0D, 7000.0D, 3, 8),
-    HEAVY_CRUISER("heavy_cruiser", "重巡洋舰", 6, 85, 55, 160.0D, 10.0D, 5.0D,
-            8000.0D, 11000.0D, 7500.0D, 3, 8),
-    FAST_BATTLESHIP("fast_battleship", "高速战列舰", 8, 130, 85, 150.0D, 8.0D, 5.5D,
-            10000.0D, 12000.0D, 8000.0D, 4, 4),
-    BATTLESHIP("battleship", "战列舰", 10, 170, 120, 138.0D, 7.0D, 6.0D,
-            11000.0D, 13000.0D, 8500.0D, 4, 3),
-    LIGHT_CARRIER("light_carrier", "轻型航母", 15, 60, 70, 148.0D, 8.0D, 5.5D,
-            14000.0D, 16000.0D, 9000.0D, 1, 0),
-    CARRIER("carrier", "航空母舰", 20, 45, 90, 132.0D, 7.0D, 6.5D,
-            16000.0D, 18000.0D, 10000.0D, 1, 0);
+    DESTROYER("destroyer", "驱逐舰", 2, 30, 10, 40.0D, 14.0D, 4.0D,
+            5000.0D, 20000.0D, 10000.0D, 2, 9),
+    LIGHT_CRUISER("light_cruiser", "轻巡洋舰", 4, 55, 25, 35.0D, 12.0D, 4.5D,
+            6000.0D, 25000.0D, 12500.0D, 3, 8),
+    HEAVY_CRUISER("heavy_cruiser", "重巡洋舰", 6, 85, 40, 35.0D, 10.0D, 5.0D,
+            8000.0D, 25000.0D, 12500.0D, 3, 8),
+    TORPEDO_CRUISER("torpedo_cruiser", "重雷装巡洋舰", 6, 55, 35, 36.0D, 11.0D, 4.8D,
+            6000.0D, 25000.0D, 12500.0D, 2, 16),
+    FAST_BATTLESHIP("fast_battleship", "高速战列舰", 8, 130, 140, 32.0D, 8.0D, 5.5D,
+            10000.0D, 35000.0D, 17500.0D, 4, 4),
+    BATTLESHIP("battleship", "战列舰", 10, 170, 160, 30.0D, 7.0D, 6.0D,
+            11000.0D, 35000.0D, 17500.0D, 4, 3),
+    LIGHT_CARRIER("light_carrier", "轻型航母", 15, 60, 45, 30.0D, 8.0D, 5.5D,
+            14000.0D, 30000.0D, 15000.0D, 1, 0),
+    CARRIER("carrier", "航空母舰", 20, 45, 45, 28.0D, 7.0D, 6.5D,
+            16000.0D, 30000.0D, 15000.0D, 1, 0),
+    TRANSPORT("transport", "运输船", 1, 5, 8, 12.0D, 5.0D, 2.0D,
+            3000.0D, 20000.0D, 10000.0D, 1, 0);
 
     private final String id;
     private final String displayName;

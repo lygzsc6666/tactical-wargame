@@ -51,6 +51,10 @@
   <div id="left">
     <h1>舰船配置生成器</h1>
     <div class="hint">导出到 config/tactical_wargame/ships/&lt;nationId&gt;.json</div>
+    <div class="hint" style="color:#d29922">
+      高级模式：可自定义 classId / 继承 / 覆盖属性。只想改数值请用 ship_editor_v2.html。
+      自定义 classId 没有贴图时，海图会显示箭头。
+    </div>
 
     <fieldset>
       <legend>国家</legend>
@@ -305,7 +309,7 @@
     el('cId').value = c ? c.classId : '';
     el('cName').value = c ? c.displayName : '';
     el('cCost').value = c ? c.pointCost : 2;
-    const b = c ? c.baseStats : { firepower: 30, armor: 15, maxSpeed: 15, turnRate: 3, acceleration: 0.5, torpedoCount: 9, baseRadarRange: 5000, baseVisualRange: 9000, nightVisionRange: 6000 };
+    const b = c ? c.baseStats : { firepower: 30, armor: 15, maxSpeed: 15, turnRate: 3, acceleration: 0.5, torpedoCount: 0, baseRadarRange: 5000, baseVisualRange: 9000, nightVisionRange: 6000 };
     el('cFirepower').value = b.firepower; el('cArmor').value = b.armor; el('cMaxSpeed').value = b.maxSpeed;
     el('cTurnRate').value = b.turnRate; el('cAccel').value = b.acceleration;
     el('cTorp').value = b.torpedoCount; el('cRadar').value = b.baseRadarRange;
@@ -325,6 +329,11 @@
     if (!Number.isInteger(pointCost) || pointCost <= 0) { setError('pointCost 必须是正整数'); return; }
     const dup = state.classes.some((c, i) => c.classId === classId && i !== editingClass);
     if (dup) { setError('classId 重复：' + classId); return; }
+    const KNOWN = ['destroyer','light_cruiser','heavy_cruiser','torpedo_cruiser','fast_battleship','battleship','light_carrier','carrier','transport'];
+    if (KNOWN.indexOf(classId) < 0 &&
+        !confirm('classId「' + classId + '」不在已知舰种里：\n· 海图没有对应贴图，会显示箭头\n· 需要自己保证属性完整\n\n仍然保存？')) {
+      return;
+    }
 
     const def = {
       classId,
@@ -580,7 +589,7 @@
       classes: [
         { classId: 'destroyer', displayName: '驱逐舰', pointCost: 2,
           baseStats: { firepower: 30, armor: 15, maxSpeed: 15.0, turnRate: 3.0,
-                       acceleration: 0.5, torpedoCount: 9, baseRadarRange: 5000,
+                       acceleration: 0.5, torpedoCount: 0, baseRadarRange: 5000,
                        baseVisualRange: 9000, nightVisionRange: 6000 } },
         { classId: 'cruiser', displayName: '巡洋舰', pointCost: 6,
           baseStats: { firepower: 85, armor: 55, maxSpeed: 16.0, turnRate: 2.0,

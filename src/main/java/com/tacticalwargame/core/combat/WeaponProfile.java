@@ -13,7 +13,17 @@ public record WeaponProfile(String id,
                             int reloadTicks,
                             double projectileSpeed,
                             int ammo,
-                            int salvoCount) {
+                            int salvoCount,
+                            double caliber,
+                            double ballisticK) {
+
+    /** 兼容旧调用（无口径/阻力系数）。 */
+    public WeaponProfile(String id, String name, String type, double damage, double range,
+                         double dispersion, int reloadTicks, double projectileSpeed,
+                         int ammo, int salvoCount) {
+        this(id, name, type, damage, range, dispersion, reloadTicks, projectileSpeed,
+                ammo, salvoCount, 0.0D, 0.0D);
+    }
 
     public static final String TYPE_MAIN_GUN = "MAIN_GUN";
     public static final String TYPE_TORPEDO = "TORPEDO";
