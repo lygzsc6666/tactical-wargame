@@ -114,3 +114,29 @@
 ### 明确不做
 
 - [ ] 3D 舰船/海面/电影镜头（与 MC 宿主冲突，另立项目再做）
+## 参考项目
+
+- 仓库：https://github.com/yiyuezhuo/Naval-Combat-1894-1918
+- 试玩：https://yiyuezhuo.itch.io/naval-combat-1894-1918
+- 协议：MIT（可读、可学、可移植算法，保留版权声明）
+- 技术栈：Unity / C#
+- 本地只读副本：`_build/refs/naval-combat`
+- 前作：https://github.com/yiyuezhuo/Late-Qing-Naval-Combat-Demo
+
+### 值得移植到 Java 的模块（按性价比）
+
+- [ ] `WeaponTargetAssignmentSolver`：火力分配，纯算法，易移植
+- [ ] `TorpedoFireEvaluation` / `TorpedoFirePolicy`：鱼雷射界与发射决策
+- [ ] `AutoDeployment`：自动布阵
+- [ ] `LowLevelCoursePlanner` + `ObstacleAvoidChecker`：航路避障
+- [ ] `VisualContacts`：接触/情报模型，可对照我们的迷雾
+- [ ] `DamageEffects` / `UnitModule`：模块化损伤
+- [ ] `ExternalBallistics` / `TerminalBallistics`：弹道与穿深
+- [ ] `FacehardCalculator`：装甲穿透（计算量大，先做简化版）
+- [ ] `Doctrine`：条令系统
+
+### 移植注意
+
+- C# → Java 要重写，不能直接复用代码
+- Unity 的 Vector2/时间步要换成我们的 2D 坐标与 20Hz tick
+- MIT 只要求保留版权声明；算法思想不受限
