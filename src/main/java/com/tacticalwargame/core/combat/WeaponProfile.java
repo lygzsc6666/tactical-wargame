@@ -25,6 +25,20 @@ public record WeaponProfile(String id,
                 ammo, salvoCount, 0.0D, 0.0D);
     }
 
+    /** 弹重（kg）：未配置时按口径估算。 */
+    public double shellMass() {
+        double estimate = this.caliber <= 0.0D ? 20.0D
+                : Math.max(2.0D, 1.3E-5D * this.caliber * this.caliber * this.caliber);
+        return ShellSpecs.mass(this.id, estimate);
+    }
+
+    /** 炮口初速（m/s）：未配置时按口径估算。 */
+    public double muzzleVelocity() {
+        double estimate = this.caliber <= 0.0D ? 700.0D
+                : Math.max(450.0D, 900.0D - this.caliber * 0.8D);
+        return ShellSpecs.muzzle(this.id, estimate);
+    }
+
     public static final String TYPE_MAIN_GUN = "MAIN_GUN";
     public static final String TYPE_TORPEDO = "TORPEDO";
 
