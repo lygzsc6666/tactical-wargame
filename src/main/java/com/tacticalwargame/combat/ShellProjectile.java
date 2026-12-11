@@ -26,6 +26,7 @@ public class ShellProjectile {
     private final double impactY;
     private final int flightTicks;
 
+    private long salvoId;
     private double impactAngleDeg;
     private double impactSpeed;
 
@@ -72,6 +73,14 @@ public class ShellProjectile {
 
     public double getImpactSpeed() {
         return this.impactSpeed;
+    }
+
+    public long getSalvoId() {
+        return this.salvoId;
+    }
+
+    public void setSalvoId(long salvoId) {
+        this.salvoId = salvoId;
     }
 
     public long getId() {

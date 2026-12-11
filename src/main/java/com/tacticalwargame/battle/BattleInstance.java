@@ -95,6 +95,45 @@ public class BattleInstance {
     private final List<BattleLog> pendingLogs = new ArrayList<>();
     private final Map<Long, FormationOrder> formationOrders = new LinkedHashMap<>();
     private long nextFormationOrderId = 1L;
+    private long nextSalvoId = 1L;
+    private final java.util.Map<Long, SalvoTracker> salvos = new java.util.HashMap<>();
+
+    private static final class SalvoTracker {
+        private int total;
+        private int resolved;
+        private int hits;
+        private int shorts;
+        private int overs;
+    }
+
+    private void recordSalvo(ShellProjectile shell, boolean hit, Boolean farSide) {
+        SalvoTracker tracker = this.salvos.get(shell.getSalvoId());
+        if (tracker == null) {
+            return;
+        }
+        tracker.resolved++;
+        if (hit) {
+            tracker.hits++;
+        } else if (farSide != null) {
+            if (farSide) {
+                tracker.overs++;
+            } else {
+                tracker.shorts++;
+            }
+        }
+        if (tracker.resolved < tracker.total) {
+            return;
+        }
+        this.salvos.remove(shell.getSalvoId());
+        if (tracker.hits == 0 && tracker.shorts > 0 && tracker.overs > 0) {
+            this.logTo(shell.getOwnerId(), "[炮击] 跨射！近弹与远弹夹叉，修正后应能命中。");
+        } else if (tracker.hits == 0 && tracker.overs > 0 && tracker.shorts == 0) {
+            this.logTo(shell.getOwnerId(), "[炮击] 全远弹，需缩短射程。");
+        } else if (tracker.hits == 0 && tracker.shorts > 0 && tracker.overs == 0) {
+            this.logTo(shell.getOwnerId(), "[炮击] 全近弹，需增加射程。");
+        }
+    }
+
     private long nextShellId = 1L;
     /** 阵型整齐判定：所有船距阵位 50 米以内。 */
     private static final double FORMATION_TIGHT = 50.0D;
@@ -627,6 +666,7 @@ public class BattleInstance {
     private void resolveImpact(ShellProjectile shell) {
         if (MapGeometry.isPointInAnyIsland(this.map, shell.getImpactX(), shell.getImpactY())) {
             shell.resolve(false, 0.0D);
+            this.recordSalvo(shell, false, null);
             this.impacts.add(new Impact(shell.getId(), -1, shell.getImpactX(), shell.getImpactY(), false, 0.0D, false));
             return;
         }
@@ -650,18 +690,20 @@ public class BattleInstance {
 
         if (target == null) {
             shell.resolve(false, 0.0D);
+            this.recordSalvo(shell, false, null);
             this.impacts.add(new Impact(shell.getId(), -1, shell.getImpactX(), shell.getImpactY(), false, 0.0D, false));
             Ship shooter = this.shipById(shell.getAttackerId());
 double missDx = shell.getImpactX() - target.getPosX();
 double missDy = shell.getImpactY() - target.getPosY();
 double missDist = Math.hypot(missDx, missDy);
 String missKind = "未命中";
+boolean farSide = false;
 if (shooter != null) {
     double shotDist = Math.hypot(shell.getImpactX() - shooter.getPosX(),
             shell.getImpactY() - shooter.getPosY());
     double targetDist = Math.hypot(target.getPosX() - shooter.getPosX(),
             target.getPosY() - shooter.getPosY());
-    boolean farSide = shotDist > targetDist;
+    farSide = shotDist > targetDist;
     if (missDist < 80.0D) {
         missKind = "近失弹";
     } else if (missDist > 1000.0D) {
@@ -672,7 +714,8 @@ if (shooter != null) {
         missKind = farSide ? "远弹" : "近弹";
     }
 }
-this.logTo(shell.getOwnerId(), "[炮击] " + missKind + "，未命中（偏离 " + Math.round(missDist) + " 米，落角 " + Math.round(shell.getImpactAngleDeg()) + "°）。");
+this.recordSalvo(shell, false, farSide);
+                this.logTo(shell.getOwnerId(), "[炮击] " + missKind + "，未命中（偏离 " + Math.round(missDist) + " 米，落角 " + Math.round(shell.getImpactAngleDeg()) + "°）。");
             this.notifyNearMiss(shell);
             return;
         }
@@ -703,7 +746,8 @@ this.logTo(shell.getOwnerId(), "[炮击] " + missKind + "，未命中（偏离 "
             this.logTo(target.getOwnerId(), "[战损] 我方 " + targetName + " 被击沉。");
             this.log("[战况] 一艘战舰沉没。");
         } else if (damage > 0.0D) {
-            this.logTo(shell.getOwnerId(), "[炮击] 命中敌舰 " + targetName + "，伤害 " + Math.round(damage) + "，落角 " + Math.round(shell.getImpactAngleDeg()) + "°。");
+            this.recordSalvo(shell, true, null);
+                this.logTo(shell.getOwnerId(), "[炮击] 命中敌舰 " + targetName + "，伤害 " + Math.round(damage) + "，落角 " + Math.round(shell.getImpactAngleDeg()) + "°。");
             this.logTo(target.getOwnerId(), "[战损] 我方 " + targetName + " 被击中，损失 " + Math.round(damage) + "。");
         } else {
             this.logTo(shell.getOwnerId(), "[炮击] 命中敌舰 " + targetName + "，但未能击穿装甲。");
@@ -1028,6 +1072,11 @@ this.logTo(shell.getOwnerId(), "[炮击] " + missKind + "，未命中（偏离 "
             salvo = Math.min(salvo, Math.max(1, attacker.ammoOf(profile.id())));
             attacker.consumeWeapon(profile.id(), salvo);
 
+            long salvoId = this.nextSalvoId++;
+            SalvoTracker salvoTracker = new SalvoTracker();
+            salvoTracker.total = salvo;
+            this.salvos.put(salvoId, salvoTracker);
+
             int predictedTicks = CombatMath.ballisticFlightTicks(profile, distanceToCenter);
 
             for (int i = 0; i < salvo; i++) {
@@ -1046,6 +1095,7 @@ this.logTo(shell.getOwnerId(), "[炮击] " + missKind + "，未命中（偏离 "
                 double[] ballisticRow = com.tacticalwargame.core.math.BallisticsTable.of(profile)
                         .lookup(distanceToCenter);
                 shell.setBallistics(ballisticRow[1], ballisticRow[2]);
+                shell.setSalvoId(salvoId);
                 this.shells.add(shell);
                 spawned.add(shell);
             }
