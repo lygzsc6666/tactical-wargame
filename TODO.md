@@ -149,3 +149,28 @@
 - [ ] 数据来源标记：real / estimated / fictional
 - [ ] 校准满意后再决定是否接入 ShipStats（功率→最大速度）
 - [ ] 接入前保留街机模式开关
+## 穿甲与弹道深度（以后要做）
+
+- [ ] 简化 Facehard：舷侧/甲板双穿深
+      现状：`CombatMath.penetrationDamage` 只有四档阶梯，只看口径和目标装甲值
+      目标：区分垂直穿深与水平穿深；甲板穿深按落角余弦衰减；大角度命中判定跳弹
+      验收：同等口径下，远距离落角大时能打穿甲板、打不穿舷侧；跳弹有单独提示
+      涉及：CombatMath、BattleInstance.resolveImpact、weapons.json（弹重/初速）
+
+- [ ] 外弹道升级：落角与存速
+      现状：闭式阻力时间公式，只有飞行时间，没有落角/落速
+      目标：2D + 高度积分（RK4，dt≈0.02s），输出落角、落速、飞行时间
+      验收：同一门炮在不同距离的落角随距离增加，远距离能触发甲板穿透
+      涉及：新增 Ballistics 类、ShellProjectile、CombatMath
+
+- [ ] 内弹道：仰角解算
+      现状：无，直接按目标距离计算
+      目标：扫描+二分求仰角，区分平射/高抛
+      验收：不同距离下炮口仰角合理，最大射程有上限
+      涉及：Ballistics、WeaponProfile
+
+- [ ] 完整 Facehard（可选，最后）
+      现状：无
+      目标：按弹种/着角/装甲类型（表面硬化/均质）计算穿透
+      验收：同口径 AP 打硬化装甲与均质装甲结果不同
+      涉及：新增 FacehardCalculator、ShipClass 装甲分区数据
