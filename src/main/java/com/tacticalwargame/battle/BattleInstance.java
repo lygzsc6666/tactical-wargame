@@ -651,7 +651,25 @@ public class BattleInstance {
         if (target == null) {
             shell.resolve(false, 0.0D);
             this.impacts.add(new Impact(shell.getId(), -1, shell.getImpactX(), shell.getImpactY(), false, 0.0D, false));
-            this.logTo(shell.getOwnerId(), "[炮击] 跨射，未命中（落角 " + Math.round(shell.getImpactAngleDeg()) + "°）。");
+            Ship shooter = this.shipById(shell.getAttackerId());
+double missDx = shell.getImpactX() - target.getPosX();
+double missDy = shell.getImpactY() - target.getPosY();
+double missDist = Math.hypot(missDx, missDy);
+String missKind = "未命中";
+if (shooter != null) {
+    double fireDx = shooter.getPosX() - target.getPosX();
+    double fireDy = shooter.getPosY() - target.getPosY();
+    double fireLen = Math.max(1.0D, Math.hypot(fireDx, fireDy));
+    double along = (missDx * fireDx + missDy * fireDy) / fireLen;
+    if (missDist < 80.0D) {
+        missKind = "近失弹";
+    } else if (along > 0.0D) {
+        missKind = "远弹";
+    } else {
+        missKind = "近弹";
+    }
+}
+this.logTo(shell.getOwnerId(), "[炮击] " + missKind + "，未命中（偏离 " + Math.round(missDist) + " 米，落角 " + Math.round(shell.getImpactAngleDeg()) + "°）。");
             this.notifyNearMiss(shell);
             return;
         }

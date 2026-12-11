@@ -58,48 +58,6 @@ public final class CombatMath {
         return weapon.damage() * multiplier;
     }
 
-    /** 飞行 tick 数（20 tick/s）。 */
-    /**
-     * 飞行时间：主炮按“空气阻力二次减速”积分近似（与参考实现的 RK4 结果接近）：
-     *   k = ρ·Cd·A / (2m)，速度 v(x) = v0·e^(-k·x)
-     *   t = (e^(k·d) - 1) / (k·v0)
-     * 鱼雷（低速）仍按匀速直线。
-     */
-    public static int flightTicks(WeaponProfile weapon, double distance) {
-        if (weapon == null || weapon.projectileSpeed() <= 0.0D) {
-            return 1;
-        }
-        double d = Math.max(0.0D, distance);
-        double v0 = weapon.projectileSpeed();
-        double seconds;
-        if (v0 >= 100.0D) {
-            double k = resolveDragK(weapon);
-            double kd = k * d;
-            if (kd > 6.0D) {
-                seconds = d / (v0 * 0.05D);  // 极远距离兜底
-            } else {
-                seconds = (Math.exp(kd) - 1.0D) / (k * v0);
-            }
-        } else {
-            seconds = d / v0;
-        }
-        return Math.max(1, (int) Math.round(seconds * 20.0D));
-    }
-
-    /** 阻力系数：显式配置 > 口径插值 > 兜底 1.0e-4。 */
-    public static double resolveDragK(WeaponProfile weapon) {
-        if (weapon == null) {
-            return 1.0e-4D;
-        }
-        if (weapon.ballisticK() > 0.0D) {
-            return weapon.ballisticK();
-        }
-        if (weapon.caliber() > 0.0D) {
-            return interpolateDragK(weapon.caliber());
-        }
-        return 1.0e-4D;
-    }
-
     /** 用弹道表算飞行时间（秒 → tick），落角/落速暂未使用。 */
     public static int ballisticFlightTicks(WeaponProfile weapon, double distance) {
         if (weapon == null) {
@@ -109,26 +67,6 @@ public final class CombatMath {
         return Math.max(1, (int) Math.ceil(row[0] / 0.05D));
     }
 
-    /** 按口径插值（log(k) 线性）。 */
-    public static double interpolateDragK(double caliberMm) {
-        double[] c = {100, 120, 127, 130, 152, 155, 203, 280, 356, 406, 460};
-        double[] k = {9.6e-5, 9.9e-5, 1.01e-4, 7.4e-5, 7.4e-5, 8.0e-5,
-                5.0e-5, 3.8e-5, 2.7e-5, 2.3e-5, 2.1e-5};
-        if (caliberMm <= c[0]) {
-            return k[0];
-        }
-        if (caliberMm >= c[c.length - 1]) {
-            return k[k.length - 1];
-        }
-        for (int i = 1; i < c.length; i++) {
-            if (caliberMm <= c[i]) {
-                double t = (caliberMm - c[i - 1]) / (c[i] - c[i - 1]);
-                return Math.exp(Math.log(k[i - 1])
-                        + t * (Math.log(k[i]) - Math.log(k[i - 1])));
-            }
-        }
-        return 1.0e-4D;
-    }
 
     /** 提前量：目标匀速直线运动，迭代两次求交点。 */
     public static double[] predictImpact(double attackerX, double attackerY,
