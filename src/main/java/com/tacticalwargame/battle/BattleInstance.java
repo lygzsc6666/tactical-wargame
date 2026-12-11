@@ -657,13 +657,13 @@ double missDy = shell.getImpactY() - target.getPosY();
 double missDist = Math.hypot(missDx, missDy);
 String missKind = "未命中";
 if (shooter != null) {
-    double fireDx = shooter.getPosX() - target.getPosX();
-    double fireDy = shooter.getPosY() - target.getPosY();
-    double fireLen = Math.max(1.0D, Math.hypot(fireDx, fireDy));
-    double along = (missDx * fireDx + missDy * fireDy) / fireLen;
+    double shotDist = Math.hypot(shell.getImpactX() - shooter.getPosX(),
+            shell.getImpactY() - shooter.getPosY());
+    double targetDist = Math.hypot(target.getPosX() - shooter.getPosX(),
+            target.getPosY() - shooter.getPosY());
     if (missDist < 80.0D) {
         missKind = "近失弹";
-    } else if (along > 0.0D) {
+    } else if (shotDist > targetDist) {
         missKind = "远弹";
     } else {
         missKind = "近弹";
