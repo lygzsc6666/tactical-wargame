@@ -34,9 +34,11 @@ public record WeaponProfile(String id,
 
     /** 炮口初速（m/s）：未配置时按口径估算。 */
     public double muzzleVelocity() {
-        double estimate = this.caliber <= 0.0D ? 700.0D
+        if (this.projectileSpeed > 0.0D) {
+            return this.projectileSpeed;
+        }
+        return this.caliber <= 0.0D ? 700.0D
                 : Math.max(450.0D, 900.0D - this.caliber * 0.8D);
-        return ShellSpecs.muzzle(this.id, estimate);
     }
 
     public static final String TYPE_MAIN_GUN = "MAIN_GUN";

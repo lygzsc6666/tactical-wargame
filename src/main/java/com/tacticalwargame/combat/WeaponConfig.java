@@ -26,13 +26,12 @@ public class WeaponConfig {
     public int ammo = 120;
     public int salvoCount = 1;
     public double shellMass = 0.0D;
-    public double muzzleVelocity = 0.0D;
 
     public WeaponProfile toProfile() {
         int ticks = this.reloadTime > 1000.0D
                 ? (int) Math.round(this.reloadTime)
                 : (int) Math.round(this.reloadTime * 20.0D);
-        com.tacticalwargame.core.combat.ShellSpecs.put(this.id, this.shellMass, this.muzzleVelocity);
+        com.tacticalwargame.core.combat.ShellSpecs.put(this.id, this.shellMass, 0.0D);
         return new WeaponProfile(this.id, this.name, this.type, this.damage, this.range,
                 this.dispersion, Math.max(1, ticks), this.projectileSpeed,
                 Math.max(1, this.ammo), Math.max(1, this.salvoCount));
