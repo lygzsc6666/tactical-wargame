@@ -540,6 +540,7 @@ public class BattleInstance {
                     double tx = flagship.getPosX() - fx * spacing * k;
                     double ty = flagship.getPosY() - fy * spacing * k;
                     ship.updateFormationTarget(tx, ty, flagship.getHeading());
+                    ship.setFormationReady(false);
                     ship.setFormationFleetSpeed(order.fleetSpeed);
                     double gap = Math.hypot(tx - ship.getPosX(), ty - ship.getPosY());
                     maxGap = Math.max(maxGap, gap);
@@ -582,6 +583,7 @@ public class BattleInstance {
                     double bearingToLeader = Math.toDegrees(
                             Math.atan2(toLeaderX, -toLeaderY));
                     ship.setFormationFollowStation(true);
+                    ship.setFormationReady(order.completed);
                     ship.updateFormationTarget(leader.getPosX(), leader.getPosY(), bearingToLeader);
                     ship.setFormationFleetSpeed(order.fleetSpeed);
                     leader = ship;
@@ -1178,7 +1180,7 @@ public class BattleInstance {
         if (!attacker.isAlive()) {
             return "已被击沉";
         }
-        if (attacker.hasFormationTarget()) {
+        if (attacker.hasFormationTarget() && !attacker.isFormationReady()) {
             return "正在编队机动";
         }
         if (weapon == null || weapon.range() <= 0.0D) {

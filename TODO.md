@@ -75,7 +75,7 @@
 
 ## 发布
 
-- [ ] `0.64.x ~ 0.72.x` 尚未发 Release（当前 0.72.11）
+- [ ] `0.64.x ~ 0.72.x` 尚未发 Release（0.72.x 已封版：机动与列阵（一），当前开发 0.73.0）
 - [ ] D 盘备份：最新源码为 0.66.0，jar 已归档到 `D:\TacticalWargame_Backups\jar_archive`
 - [ ] GitHub Release 附件命名统一
 - [ ] README 补 0.64~0.72 的改动（WarTech 联动、残影、开火暴露、编队、水动力工具）

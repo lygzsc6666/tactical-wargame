@@ -380,6 +380,16 @@ public class Ship {
     }
 
     private boolean formationFollowStation;
+    private boolean formationReady;
+
+    /** 编队是否已排好（排好后允许开火）。 */
+    public boolean isFormationReady() {
+        return this.formationReady;
+    }
+
+    public void setFormationReady(boolean value) {
+        this.formationReady = value;
+    }
 
     /** 结阵后：目标点是“领导者本身”，按距离保持队形。 */
     public boolean isFormationFollowStation() {
@@ -456,6 +466,7 @@ public class Ship {
         this.formationType = null;
         this.inFormation = false;
         this.formationFollowStation = false;
+        this.formationReady = false;
         this.formationOffsetX = 0.0D;
         this.formationOffsetY = 0.0D;
     }
