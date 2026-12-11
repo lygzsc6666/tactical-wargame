@@ -55,7 +55,31 @@
 4. 转弯半径按 C_t = 质量/半径 反推，暂按“半径 = 5×舰长”初估。
 </p>
 
-<script>
+<h2 style="font-size:14px;color:#8fd6ff;font-weight:normal;margin-top:18px;">形状修正</h2>
+<p class="note">
+艏形 <select id="bow">
+  <option value="1.10">直首（早期驱逐舰）</option>
+  <option value="0.92" selected>飞剪艏（日驱/岛风）</option>
+  <option value="0.98">球鼻艏（战列/航母）</option>
+  <option value="1.03">大西洋艏（德驱）</option>
+</select>
+&nbsp;&nbsp;尾形 <select id="stern">
+  <option value="0.92">方尾（高速舰）</option>
+  <option value="1.00" selected>巡洋舰尾</option>
+  <option value="1.02">椭圆尾</option>
+</select>
+&nbsp;&nbsp;<span id="shapeMul" style="color:#7fe0a4;"></span>
+</p>
+
+<h2 style="font-size:14px;color:#8fd6ff;font-weight:normal;margin-top:18px;">按舰级估算</h2>
+<p class="note">
+排水量 <input id="estDisp" value="3048" style="width:80px"> t &nbsp;
+长宽比 <input id="estLb" value="11.56" style="width:70px"> &nbsp;
+方形系数 <input id="estCb" value="0.52" style="width:60px"> &nbsp;
+B/T <input id="estBt" value="3.5" style="width:50px"> &nbsp;
+<button id="estBtn" style="background:#16323a;color:#8fd6ff;border:1px solid #2c4a52;padding:2px 8px;cursor:pointer;">估算</button>
+</p>
+<p class="note" id="estOut">-</p><script>
 // 速度单位：节 kn；功率单位：马力 hp（1 hp = 745.7 W）
 var KN = 0.514444;   // 1 节 = 0.514444 m/s
 var SHIPS = [
@@ -77,7 +101,7 @@ function coeffs(powerHp, vTargetKn, lb) {
   var P = powerHp * 745.7;
   var v = vTargetKn * KN;
   var A = 0.02 * P / Math.pow(v, 3) * (10 / lb);
-  var B = 0.98 * P / Math.pow(v, 4);
+  var B = 0.98 * P / Math.pow(v, 4) * BOW_FACTOR * STERN_FACTOR;
   return { A: A, B: B };
 }
 
@@ -161,7 +185,36 @@ function recompute() {
   });
 }
 
-document.addEventListener('input', recompute);
+var BOW_FACTOR = 1.0;
+var STERN_FACTOR = 1.0;
+function shapeFactor() {
+  var b = parseFloat(document.getElementById('bow').value);
+  var s = parseFloat(document.getElementById('stern').value);
+  if (isNaN(b)) b = 1;
+  if (isNaN(s)) s = 1;
+  BOW_FACTOR = b;
+  STERN_FACTOR = s;
+  document.getElementById('shapeMul').textContent =
+    '兴波系数 × ' + (b * s).toFixed(2);
+  recompute();
+}
+document.getElementById('bow').addEventListener('change', shapeFactor);
+document.getElementById('stern').addEventListener('change', shapeFactor);
+
+document.getElementById('estBtn').addEventListener('click', function () {
+  var disp = parseFloat(document.getElementById('estDisp').value) || 3000;
+  var lb = parseFloat(document.getElementById('estLb').value) || 10;
+  var cb = parseFloat(document.getElementById('estCb').value) || 0.52;
+  var bt = parseFloat(document.getElementById('estBt').value) || 3.5;
+  var vol = disp / 1.025;
+  var L = Math.cbrt(vol * lb * lb * bt / cb);
+  var B = L / lb;
+  var T = B / bt;
+  var S = 4.5 * Math.pow(vol, 2 / 3);
+  document.getElementById('estOut').textContent =
+    'L = ' + L.toFixed(1) + ' m，B = ' + B.toFixed(2) + ' m，T = ' + T.toFixed(2) +
+    ' m，湿表面积 ≈ ' + S.toFixed(0) + ' m²（估算值）';
+});document.addEventListener('input', recompute);
 build();
 </script>
 </body>
