@@ -979,7 +979,7 @@ public class BattleInstance {
                 double py = target.getPosY();
                 for (int iter = 0; iter < 3; iter++) {
                     double d = Math.hypot(px - attacker.getPosX(), py - attacker.getPosY());
-                    double seconds = CombatMath.flightTicks(profile, d) / 20.0D;
+                    double seconds = CombatMath.ballisticFlightTicks(profile, d) / 20.0D;
                     px = target.getPosX() + vx * seconds;
                     py = target.getPosY() + vy * seconds;
                 }
@@ -1007,7 +1007,7 @@ public class BattleInstance {
             salvo = Math.min(salvo, Math.max(1, attacker.ammoOf(profile.id())));
             attacker.consumeWeapon(profile.id(), salvo);
 
-            int predictedTicks = CombatMath.flightTicks(profile, distanceToCenter);
+            int predictedTicks = CombatMath.ballisticFlightTicks(profile, distanceToCenter);
 
             for (int i = 0; i < salvo; i++) {
                 double u = this.random.nextDouble();
