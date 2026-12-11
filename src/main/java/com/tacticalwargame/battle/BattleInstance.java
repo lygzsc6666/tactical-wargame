@@ -651,7 +651,7 @@ public class BattleInstance {
         if (target == null) {
             shell.resolve(false, 0.0D);
             this.impacts.add(new Impact(shell.getId(), -1, shell.getImpactX(), shell.getImpactY(), false, 0.0D, false));
-            this.logTo(shell.getOwnerId(), "[炮击] 跨射，未命中。");
+            this.logTo(shell.getOwnerId(), "[炮击] 跨射，未命中（落角 " + Math.round(shell.getImpactAngleDeg()) + "°）。");
             this.notifyNearMiss(shell);
             return;
         }
@@ -682,7 +682,7 @@ public class BattleInstance {
             this.logTo(target.getOwnerId(), "[战损] 我方 " + targetName + " 被击沉。");
             this.log("[战况] 一艘战舰沉没。");
         } else if (damage > 0.0D) {
-            this.logTo(shell.getOwnerId(), "[炮击] 命中敌舰 " + targetName + "，伤害 " + Math.round(damage) + "。");
+            this.logTo(shell.getOwnerId(), "[炮击] 命中敌舰 " + targetName + "，伤害 " + Math.round(damage) + "，落角 " + Math.round(shell.getImpactAngleDeg()) + "°。");
             this.logTo(target.getOwnerId(), "[战损] 我方 " + targetName + " 被击中，损失 " + Math.round(damage) + "。");
         } else {
             this.logTo(shell.getOwnerId(), "[炮击] 命中敌舰 " + targetName + "，但未能击穿装甲。");
@@ -1022,6 +1022,9 @@ public class BattleInstance {
                         assignedTargetId, weapon, profile.id(),
                         attacker.getPosX(), attacker.getPosY(),
                         impactX, impactY, Math.max(flightTicks, predictedTicks));
+                double[] ballisticRow = com.tacticalwargame.core.math.BallisticsTable.of(profile)
+                        .lookup(distanceToCenter);
+                shell.setBallistics(ballisticRow[1], ballisticRow[2]);
                 this.shells.add(shell);
                 spawned.add(shell);
             }

@@ -26,6 +26,9 @@ public class ShellProjectile {
     private final double impactY;
     private final int flightTicks;
 
+    private double impactAngleDeg;
+    private double impactSpeed;
+
     private int remainingTicks;
     private boolean resolved;
     private boolean hit;
@@ -55,6 +58,20 @@ public class ShellProjectile {
         }
         this.remainingTicks--;
         return this.remainingTicks <= 0;
+    }
+
+    /** 记录弹道解算结果（落角、落速），供结算与战报使用。 */
+    public void setBallistics(double angleDeg, double speed) {
+        this.impactAngleDeg = angleDeg;
+        this.impactSpeed = speed;
+    }
+
+    public double getImpactAngleDeg() {
+        return this.impactAngleDeg;
+    }
+
+    public double getImpactSpeed() {
+        return this.impactSpeed;
     }
 
     public long getId() {
