@@ -738,12 +738,13 @@ public class TacticalMapWebScreen extends Screen implements CefMessageRouterHand
                         ids.add(el.getAsInt());
                     }
                     String type = json.has("formation") ? json.get("formation").getAsString() : "LINE_AHEAD";
+                    int flagship = json.has("flagship") ? json.get("flagship").getAsInt() : (ids.isEmpty() ? -1 : ids.get(0));
                     double fx = json.has("x") ? json.get("x").getAsDouble() : 0.0D;
                     double fy = json.has("y") ? json.get("y").getAsDouble() : 0.0D;
                     double fh = json.has("heading") ? json.get("heading").getAsDouble() : 0.0D;
                     if (!ids.isEmpty()) {
                         NetworkHandler.sendToServer(new C2S_FormationPacket(
-                                ids, type, ids.get(0), fx, fy, fh));
+                                ids, type, flagship, fx, fy, fh));
                         callback.success("OK");
                     } else {
                         callback.failure(400, "no ships");

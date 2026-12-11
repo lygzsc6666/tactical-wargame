@@ -10,7 +10,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #0b1b28;
+      background: #14343c;
       font-family: Consolas, "Courier New", "Microsoft YaHei", monospace;
       user-select: none;
     }
@@ -104,7 +104,23 @@
     }
     .dialog button:hover { background: #16241a; }
     .dialog button.danger { border-color: #ff6b5e; color: #ff8a80; }
-  </style>
+  
+    /* 小窗口紧凑模式 */
+    @media (max-width: 1100px) {
+      #controls { bottom: 6px !important; }
+      #controls button { font-size: 11px !important; padding: 3px 7px !important; }
+      #mini { width: 140px !important; height: 140px !important; right: 8px !important; bottom: 8px !important; }
+      #log { width: 140px !important; bottom: 158px !important; height: 90px !important; right: 8px !important; }
+      #mission { font-size: 11px !important; padding: 3px 10px !important; top: 4px !important; }
+      #hint { font-size: 9px !important; }
+      #fps { font-size: 10px !important; top: 20px !important; }
+      #panel { width: 170px !important; font-size: 11px !important; }
+      #panel .pn { font-size: 13px !important; }
+      .fcard { width: 76px !important; }
+      .fcard svg { width: 72px !important; height: 58px !important; }
+      .fcard span { font-size: 10px !important; }
+      #formation { width: 420px !important; bottom: 42px !important; }
+    }</style>
 </head>
 <body>
   <canvas id="map"></canvas>
@@ -114,6 +130,7 @@
 
   <div id="controls">
     <button id="steerBtn">机动</button>
+    <button id="flagshipBtn">旗舰</button>
     <button id="formBtn">阵列</button>
     <button id="plane">水侦</button>
     <button id="planeHigh">高空水侦</button>
@@ -216,7 +233,16 @@
   var planes = [];
   var ghosts = [];
   var flashes = [];
+  var trails = {};
+
+  var CLASS_LABEL = {
+    destroyer: "DD", light_cruiser: "CL", heavy_cruiser: "CA",
+    torpedo_cruiser: "CLT", fast_battleship: "BC", battleship: "BB",
+    light_carrier: "CVL", carrier: "CV", transport: "AK"
+  };
   var planeAim = 0;
+  var flagshipId = -1;
+  var flagshipPick = false;
   var pName = document.getElementById('pName');
   var pHp = document.getElementById('pHp');
   var pMove = document.getElementById('pMove');
@@ -291,7 +317,7 @@
     cv.width = TERRAIN_SIZE;
     cv.height = TERRAIN_SIZE;
     var c = cv.getContext('2d', { alpha: false });
-    c.fillStyle = 'rgba(0,0,0,0)';
+    c.fillStyle = '#16363f';
     c.fillRect(0, 0, TERRAIN_SIZE, TERRAIN_SIZE);
 
     var scale = TERRAIN_SIZE / span;
@@ -306,9 +332,9 @@
       c.moveTo(pts[0].x, pts[0].y);
       for (var k = 1; k < pts.length; k++) c.lineTo(pts[k].x, pts[k].y);
       c.closePath();
-      c.fillStyle = '#1e4a2e';
+      c.fillStyle = '#245c3e';
       c.fill();
-      c.strokeStyle = '#63e08f';
+      c.strokeStyle = '#7fe0a4';
       c.lineWidth = 2 / scale;
       c.stroke();
     }
@@ -340,7 +366,7 @@
   function drawTerrain() {
     var w = canvas.width, h = canvas.height;
     // 世界外：纯色
-    ctx.fillStyle = '#081420';
+    ctx.fillStyle = '#16363f';
     ctx.fillRect(0, 0, w, h);
 
     var left = screenToWorldX(0), right = screenToWorldX(w);
@@ -376,9 +402,9 @@
         ctx.lineTo(worldToScreenX(pts[k].x), worldToScreenY(pts[k].y));
       }
       ctx.closePath();
-      ctx.fillStyle = '#1e4a2e';
+      ctx.fillStyle = '#245c3e';
       ctx.fill();
-      ctx.strokeStyle = '#63e08f';
+      ctx.strokeStyle = '#7fe0a4';
       ctx.lineWidth = 1.5;
       ctx.stroke();
     }
@@ -389,8 +415,8 @@
     var left = screenToWorldX(0), right = screenToWorldX(w);
     var top = screenToWorldY(0), bottom = screenToWorldY(h);
     var step = gridStep();
-    var alpha = Math.min(0.30, Math.max(0.06, (step * zoom) / 400));
-    ctx.strokeStyle = 'rgba(120, 180, 220, ' + alpha.toFixed(3) + ')';
+    var alpha = Math.min(0.22, Math.max(0.08, (step * zoom) / 380));
+    ctx.strokeStyle = 'rgba(190, 225, 235, ' + alpha.toFixed(3) + ')';
     ctx.lineWidth = 1;
     ctx.beginPath();
     var startX = Math.floor(left / step) * step;
@@ -628,10 +654,13 @@
     drawTerrain();
     drawGrid();
     drawBorder();
+    drawTrails();
     drawShips(now);
     drawPlanes();
     drawGhosts();
     drawFlashes();
+    drawLabels();
+    drawFlagship();
     drawSteer();
     drawAim();
     try { updatePanel(); } catch (e2) { }
@@ -717,6 +746,24 @@
     }
     if (e.button !== 0) return;
     if (e.target !== canvas) return;
+    if (flagshipPick) {
+      for (var fi = 0; fi < world.ships.length; fi++) {
+        var fs = world.ships[fi];
+        if (!fs.mine) continue;
+        var fdx = worldToScreenX(fs.x) - e.clientX;
+        var fdy = worldToScreenY(fs.y) - e.clientY;
+        if (Math.hypot(fdx, fdy) <= 16) {
+          flagshipId = fs.id;
+          flagshipPick = false;
+          hudSel.textContent = '旗舰：' + (fs.name || fs.id);
+          needsRedraw = true;
+          return;
+        }
+      }
+      flagshipPick = false;
+      hudSel.textContent = '未选中舰船，旗舰未变';
+      return;
+    }
     if (planeAim) {
       if (selected.length === 0) {
         planeAim = 0;
@@ -951,6 +998,7 @@
     floats = [];
     selected = [];
     targetId = -1;
+    flagshipId = -1;
     if (autoFireTimer) {
       clearInterval(autoFireTimer);
       autoFireTimer = null;
@@ -1051,6 +1099,22 @@
     }
     if (ghosts.length > 40) ghosts.splice(0, ghosts.length - 40);
     world.ships = merged;
+
+    // 航迹：记录最近 15 秒的位置
+    var trailNow = nowMs;
+    for (var ti = 0; ti < merged.length; ti++) {
+      var ts = merged[ti];
+      if (ts.vis && ts.vis < 2) continue;
+      var arr = trails[ts.id] || (trails[ts.id] = []);
+      arr.push({ x: ts.x, y: ts.y, t: trailNow });
+      while (arr.length > 90) arr.shift();
+      while (arr.length && trailNow - arr[0].t > 15000) arr.shift();
+    }
+    for (var key in trails) {
+      if (!present[key] && trails[key].length && trailNow - trails[key][trails[key].length - 1].t > 15000) {
+        delete trails[key];
+      }
+    }
     animUntil = performance.now() + INTERP_MS;
     needsRedraw = true;
   };
@@ -1059,6 +1123,76 @@
     planes = list || [];
     needsRedraw = true;
   };
+
+  function drawTrails() {
+    for (var id in trails) {
+      var pts = trails[id];
+      if (!pts || pts.length < 2) continue;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(190, 220, 240, 0.22)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (var i = 0; i < pts.length; i++) {
+        var x = worldToScreenX(pts[i].x);
+        var y = worldToScreenY(pts[i].y);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawFlagship() {
+    if (flagshipId < 0) return;
+    for (var i = 0; i < world.ships.length; i++) {
+      var s = world.ships[i];
+      if (s.id !== flagshipId) continue;
+      var sx = worldToScreenX(s.x);
+      var sy = worldToScreenY(s.y) - 24;
+      ctx.fillStyle = '#ffd54f';
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - 6);
+      ctx.lineTo(sx - 5, sy + 2);
+      ctx.lineTo(sx + 5, sy + 2);
+      ctx.closePath();
+      ctx.fill();
+      return;
+    }
+  }
+
+  function drawLabels() {
+    if (zoom < 0.03) return;
+    ctx.save();
+    ctx.font = '10px Consolas, "Microsoft YaHei", monospace';
+    ctx.textBaseline = 'middle';
+    var placed = [];
+    for (var i = 0; i < world.ships.length; i++) {
+      var s = world.ships[i];
+      if (!s.vis || s.vis < 4) continue;   // 未知目标由红叉分支自己画
+      var isSel = selected.indexOf(s.id) >= 0;
+      if (zoom < 0.06 && !isSel) continue; // 小视角只显示选中船
+      var text = (CLASS_LABEL[s.classId] || '?') + ' ' + (s.name || '');
+      var sx = worldToScreenX(s.x);
+      var sy = worldToScreenY(s.y) - 16;
+      var w = ctx.measureText(text).width;
+      var box = { x: sx - w / 2 - 3, y: sy - 7, w: w + 6, h: 13 };
+      var clash = false;
+      for (var p = 0; p < placed.length; p++) {
+        var q = placed[p];
+        if (box.x < q.x + q.w && box.x + box.w > q.x
+            && box.y < q.y + q.h && box.y + box.h > q.y) { clash = true; break; }
+      }
+      if (clash) continue;
+      placed.push(box);
+      ctx.fillStyle = 'rgba(6, 16, 20, 0.6)';
+      ctx.fillRect(box.x, box.y, box.w, box.h);
+      ctx.fillStyle = s.mine ? '#bfe6ff' : '#ffb3a7';
+      ctx.textAlign = 'center';
+      ctx.fillText(text, sx, sy);
+      ctx.textAlign = 'left';
+    }
+    ctx.restore();
+  }
 
   function drawGhosts() {
     var nowG = performance.now();
@@ -1224,7 +1358,7 @@
     if (nowMini - lastMiniAt < 100) return;
     lastMiniAt = nowMini;
     var size = 200;
-    miniCtx.fillStyle = '#081420';
+    miniCtx.fillStyle = '#16363f';
     miniCtx.fillRect(0, 0, size, size);
     if (terrain) {
       if (!miniBase) {
@@ -1287,6 +1421,12 @@
     hudSel.textContent = '操舵模式：左键拖拽画航向';
   });
 
+  document.getElementById('flagshipBtn').addEventListener('click', function () {
+    if (selected.length === 0) { hudSel.textContent = '先框选舰船再指定旗舰'; return; }
+    flagshipPick = true;
+    hudSel.textContent = '点击一艘己方舰船设为旗舰';
+  });
+
   formBtn.addEventListener('click', function () {
     formationEl.classList.toggle('show');
   });
@@ -1302,6 +1442,7 @@
         action: 'FORMATION',
         ships: selected.slice(),
         formation: btn.getAttribute('data-f'),
+        flagship: (selected.indexOf(flagshipId) >= 0 ? flagshipId : selected[0]),
         x: c ? screenToWorldX(c.x) : camX,
         y: c ? screenToWorldY(c.y) : camY,
         heading: -1

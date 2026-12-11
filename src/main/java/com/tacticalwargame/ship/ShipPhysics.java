@@ -75,10 +75,11 @@ public final class ShipPhysics {
             // 原地列阵：允许用 35% 最高速就位，到位后停下
             double baseSpeed = stationary ? ship.getStats().getMaxSpeed() * 0.35D : fleetSpeed;
 
-            if (stationary && dist <= 40.0D) {
+            // 到达阵位：朝向对齐编队航向，速度跟随编队（静止编队则停下）
+            if (dist <= (stationary ? 60.0D : 40.0D)) {
                 ship.setPosition(ship.getFormationTargetX(), ship.getFormationTargetY());
-                ship.setSpeed(0.0D);
                 ship.setHeading(fleetHeading);
+                ship.setSpeed(stationary ? 0.0D : fleetSpeed);
                 return;
             }
             if (dist <= 2.0D) {
@@ -95,18 +96,40 @@ public final class ShipPhysics {
             double absDeviation = Math.abs(deviation);
             double maxSpeed = ship.getStats().getMaxSpeed();
 
-            if (dist > REPOSITION_RANGE) {
+            if (ship.isFormationFollowStation()) {
+                // 跟舰：位置式比例控制，避免走走停停
                 desiredHeading = slotHeading;
-                desiredSpeed = Math.min(maxSpeed, baseSpeed + 40.0D);
+                double error = dist - 300.0D;
+                if (Math.abs(error) < 15.0D) {
+                    desiredSpeed = fleetSpeed;
+                } else {
+                    desiredSpeed = Math.max(0.0D,
+                            Math.min(maxSpeed, fleetSpeed + error * 0.3D));
+                }
+            } else if (absDeviation > 90.0D) {
+                // 目标点在船后方：不要掉头，朝编队方向停船等距离拉开
+                desiredHeading = fleetHeading;
+                desiredSpeed = 0.0D;
+            } else if (dist <= 120.0D && absDeviation > 45.0D) {
+                // 近距离但朝向差太多：先低速原地转，避免绕圈
+                desiredHeading = slotHeading;
+                desiredSpeed = 2.0D;
+            } else if (dist > REPOSITION_RANGE) {
+                desiredHeading = slotHeading;
+                desiredSpeed = Math.min(maxSpeed, baseSpeed + Math.max(4.0D, dist * 0.25D));
             } else if (absDeviation > MAX_FORMATION_DEVIATION) {
                 desiredHeading = slotHeading;
                 desiredSpeed = Math.min(baseSpeed, stationary ? 12.0D : 25.0D);
-            } else if (dist > APPROACH_DISTANCE) {
-                desiredHeading = fleetHeading + deviation;
-                desiredSpeed = Math.min(maxSpeed, baseSpeed + Math.min(50.0D, dist * 0.3D));
             } else {
-                desiredHeading = slotHeading;
-                desiredSpeed = Math.min(baseSpeed, Math.max(stationary ? 4.0D : 8.0D, dist * 0.5D));
+                // 自适应：离阵位越远越快，太近则略减速，避免过冲
+                desiredHeading = fleetHeading + deviation;
+                if (dist > 60.0D) {
+                    desiredSpeed = Math.min(maxSpeed, fleetSpeed + Math.max(2.0D, dist * 0.25D));
+                } else if (dist < 30.0D) {
+                    desiredSpeed = fleetSpeed * 0.85D;
+                } else {
+                    desiredSpeed = fleetSpeed;
+                }
             }
 
             if (dist <= APPROACH_DISTANCE) {

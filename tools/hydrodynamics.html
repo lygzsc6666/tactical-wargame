@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>舰船水动力离线估算（不接入游戏）</title>
+<style>
+  body { background:#101a20; color:#d5e6ea; font-family:Consolas,"Microsoft YaHei",monospace; margin:20px; }
+  h1 { font-size:18px; font-weight:normal; color:#8fd6ff; }
+  table { border-collapse:collapse; width:100%; font-size:12px; }
+  th, td { border:1px solid #2c4a52; padding:4px 6px; text-align:right; }
+  th { background:#16323a; color:#8fd6ff; font-weight:normal; }
+  td.name, th.name { text-align:left; }
+  input { width:72px; background:#0b1b22; color:#d5e6ea; border:1px solid #2c4a52; padding:2px 4px; text-align:right; font-family:inherit; }
+  .note { color:#7f9ba3; font-size:12px; line-height:1.7; margin-top:14px; }
+  .ok { color:#7fe0a4; }
+  .warn { color:#ffb3a7; }
+</style>
+</head>
+<body>
+<h1>舰船水动力离线估算（纯浏览器，不接入游戏）</h1>
+
+<p class="note">
+模型：<br>
+阻力 R(v) = A·v² + B·v³（N，v 为 m/s；输入输出用节）<br>
+功率 P = R(v)·v（W）<br>
+最大速度：二分求解 P_max = A·v³ + B·v⁴<br>
+加速度：a(v) = (P_max/v − R(v)) / 质量<br>
+转弯半径：r = v² / a_lat，a_lat = C_t·v² / 质量 → r = 质量 / C_t（简化）
+</p>
+
+<table id="tbl">
+  <thead>
+    <tr>
+      <th class="name">舰级</th>
+      <th>目标速度<br>节 kn</th>
+      <th>功率<br>马力 hp</th>
+      <th>排水量<br>t</th>
+      <th>长宽比<br>L/B</th>
+      <th>A<br>(摩擦)</th>
+      <th>B<br>(兴波)</th>
+      <th>最大速度<br>节 kn</th>
+      <th>达成率</th>
+      <th>0→50%<br>秒</th>
+      <th>转弯半径<br>m</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<p class="note">
+说明：<br>
+1. 这只是拟合工具，不参与游戏，不写进 jar。<br>
+2. 速度单位：节（kn）；功率单位：马力（hp，1 hp = 745.7 W）。改目标速度后系数会自动重新拟合。<br>
+3. A 越大低速阻力越大；B 越大高速阻力增长越快。<br>
+4. 转弯半径按 C_t = 质量/半径 反推，暂按“半径 = 5×舰长”初估。
+</p>
+
+<script>
+// 速度单位：节 kn；功率单位：马力 hp（1 hp = 745.7 W）
+var KN = 0.514444;   // 1 节 = 0.514444 m/s
+var SHIPS = [
+  { name: "驱逐舰 DD",  v: 35, disp: 2000,  lb: 9.5,  len: 110, hp: 50000 },
+  { name: "轻巡 CL",    v: 32, disp: 7000,  lb: 10.0, len: 170, hp: 100000 },
+  { name: "重巡 CA",    v: 32, disp: 12000, lb: 9.8,  len: 200, hp: 130000 },
+  { name: "雷巡 CLT",   v: 33, disp: 8000,  lb: 9.9,  len: 180, hp: 90000 },
+  { name: "战巡 BC",    v: 30, disp: 32000, lb: 8.2,  len: 250, hp: 150000 },
+  { name: "战列 BB",    v: 27, disp: 45000, lb: 7.2,  len: 260, hp: 150000 },
+  { name: "轻母 CVL",   v: 30, disp: 15000, lb: 9.0,  len: 200, hp: 60000 },
+  { name: "航母 CV",    v: 28, disp: 30000, lb: 8.5,  len: 250, hp: 150000 },
+  { name: "运输 AK",    v: 12, disp: 10000, lb: 6.5,  len: 140, hp: 6000 }
+];
+
+function fmt(x, d) { return Number(x).toFixed(d === undefined ? 1 : d); }
+
+// 简化估算：B 由功率和目标速度反推，A 按长宽比给一个低速项
+function coeffs(powerHp, vTargetKn, lb) {
+  var P = powerHp * 745.7;
+  var v = vTargetKn * KN;
+  var A = 0.02 * P / Math.pow(v, 3) * (10 / lb);
+  var B = 0.98 * P / Math.pow(v, 4);
+  return { A: A, B: B };
+}
+
+function resistance(A, B, v) { return A * v * v + B * v * v * v; }
+
+function solveVmax(A, B, P) {
+  var lo = 0.1, hi = 120;
+  for (var i = 0; i < 80; i++) {
+    var mid = (lo + hi) / 2;
+    if (resistance(A, B, mid) * mid < P) lo = mid; else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+function accelTime(A, B, P, massKg, vFrac, vMax) {
+  var vEnd = vMax * vFrac;
+  var dt = 0.05, t = 0;
+  for (var v = 0.2; v < vEnd; v += Math.max(0.2, v * 0.02)) {
+    var F = P / Math.max(0.5, v) - resistance(A, B, v);
+    var a = Math.max(0.01, F / massKg);
+    t += Math.max(0.2, v * 0.02) / a;
+  }
+  return t;
+}
+
+function radius(disp, len) {
+  return len * 5;   // 初估：5 倍舰长
+}
+
+function build() {
+  var tbody = document.querySelector('#tbl tbody');
+  tbody.innerHTML = '';
+  SHIPS.forEach(function (s, i) {
+    var power = s.hp;
+    var c = coeffs(power, s.v, s.lb);
+    var tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td class="name">' + s.name + '</td>' +
+      '<td><input data-i="' + i + '" data-k="v" value="' + s.v + '"></td>' +
+      '<td><input data-i="' + i + '" data-k="power" value="' + Math.round(power) + '"></td>' +
+      '<td><input data-i="' + i + '" data-k="disp" value="' + s.disp + '"></td>' +
+      '<td><input data-i="' + i + '" data-k="lb" value="' + s.lb + '"></td>' +
+      '<td><input data-i="' + i + '" data-k="A" value="' + c.A.toExponential(2) + '"></td>' +
+      '<td><input data-i="' + i + '" data-k="B" value="' + c.B.toExponential(2) + '"></td>' +
+      '<td class="vmax">-</td><td class="rate">-</td><td class="t50">-</td><td class="rad">-</td>';
+    tbody.appendChild(tr);
+    s.power = power;
+    s.A = c.A;
+    s.B = c.B;
+    s.row = tr;
+  });
+  recompute();
+}
+
+function readInputs() {
+  document.querySelectorAll('#tbl input').forEach(function (inp) {
+    var s = SHIPS[Number(inp.getAttribute('data-i'))];
+    var k = inp.getAttribute('data-k');
+    var v = parseFloat(inp.value);
+    if (!isNaN(v)) s[k] = v;
+  });
+}
+
+function recompute() {
+  readInputs();
+  SHIPS.forEach(function (s) {
+    // 若用户改过速度但没改系数，按目标速度重新拟合
+    var c = coeffs(s.power, s.v, s.lb);
+    if (!s.fitted) { s.A = c.A; s.B = c.B; }
+    var vmax = solveVmax(s.A, s.B, s.power * 745.7);
+    var mass = s.disp * 1000;
+    var t50 = accelTime(s.A, s.B, s.power * 745.7, mass, 0.5, vmax);
+    var r = radius(s.disp, s.len || 150);
+    s.row.querySelector('.vmax').textContent = fmt(vmax / KN, 1);
+    var rate = (vmax / (s.v * KN) * 100);
+    var rateEl = s.row.querySelector('.rate');
+    rateEl.textContent = fmt(rate, 0) + '%';
+    rateEl.className = 'rate ' + (Math.abs(rate - 100) < 5 ? 'ok' : 'warn');
+    s.row.querySelector('.t50').textContent = fmt(t50, 0);
+    s.row.querySelector('.rad').textContent = fmt(r, 0);
+  });
+}
+
+document.addEventListener('input', recompute);
+build();
+</script>
+</body>
+</html>

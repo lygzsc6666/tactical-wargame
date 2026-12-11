@@ -60,10 +60,13 @@ public class BattleInstance {
         private final UUID owner;
         private final FormationType type;
         private final int flagshipId;
-        private final double fleetSpeed;
+        private double fleetSpeed;
         private final Set<Integer> remaining = new LinkedHashSet<>();
         private final int total;
         private boolean completed;
+        private long startTick;
+        private final java.util.ArrayDeque<double[]> trail = new java.util.ArrayDeque<>();
+        private final java.util.List<Integer> chain = new java.util.ArrayList<>();
 
         private FormationOrder(UUID owner, FormationType type, int flagshipId,
                                List<Integer> shipIds, double fleetSpeed) {
@@ -476,6 +479,29 @@ public class BattleInstance {
     /**
      * 动态锚点：每 tick 用旗舰的最新位置/航向重算所有成员的阵位世界坐标。
      */
+    /** 在航迹上取“距排头 N 米”的点，返回 {x, y, heading}。 */
+    private static double[] trailPointAt(java.util.ArrayDeque<double[]> trail, double distance) {
+        double[] prev = null;
+        double remaining = distance;
+        for (double[] p : trail) {
+            if (prev == null) {
+                prev = p;
+                continue;
+            }
+            double seg = Math.hypot(prev[0] - p[0], prev[1] - p[1]);
+            if (seg > 1.0E-6D && seg >= remaining) {
+                double t = remaining / seg;
+                double x = prev[0] + (p[0] - prev[0]) * t;
+                double y = prev[1] + (p[1] - prev[1]) * t;
+                double heading = Math.toDegrees(Math.atan2(prev[0] - x, -(prev[1] - y)));
+                return new double[]{x, y, heading};
+            }
+            remaining -= seg;
+            prev = p;
+        }
+        return null;
+    }
+
     private void updateFormationTargets() {
         for (Iterator<FormationOrder> iterator = this.formationOrders.values().iterator(); iterator.hasNext(); ) {
             FormationOrder order = iterator.next();
@@ -492,20 +518,89 @@ public class BattleInstance {
                 continue;
             }
 
+            if (!order.completed && this.ticks - order.startTick > 400L) {
+                order.completed = true;
+                this.logTo(order.owner, "[阵型] 编队形成，转入保持队形。");
+            }
             boolean allClose = true;
-            for (Integer id : order.remaining) {
-                Ship ship = this.shipById(id);
-                if (ship == null || !ship.isAlive() || !ship.isInFormation()) {
-                    continue;
+            if (order.type == FormationType.LINE_AHEAD && !order.completed) {
+                // 阶段一：先按旗舰正后方排成等距纵队
+                double rad = Math.toRadians(flagship.getHeading());
+                double fx = Math.sin(rad);
+                double fy = -Math.cos(rad);
+                double spacing = 300.0D;
+                int k = 1;
+                double maxGap = 0.0D;
+                double slowestMax = order.fleetSpeed;
+                for (Integer id : order.chain) {
+                    Ship ship = this.shipById(id);
+                    if (ship == null || !ship.isAlive() || !ship.isInFormation() || ship == flagship) {
+                        continue;
+                    }
+                    double tx = flagship.getPosX() - fx * spacing * k;
+                    double ty = flagship.getPosY() - fy * spacing * k;
+                    ship.updateFormationTarget(tx, ty, flagship.getHeading());
+                    ship.setFormationFleetSpeed(order.fleetSpeed);
+                    double gap = Math.hypot(tx - ship.getPosX(), ty - ship.getPosY());
+                    maxGap = Math.max(maxGap, gap);
+                    slowestMax = Math.min(slowestMax, ship.getStats().getMaxSpeed());
+                    if (gap > FORMATION_TIGHT) {
+                        allClose = false;
+                    }
+                    k++;
                 }
-                SimplePose flagshipPose = new SimplePose(flagship.getPosX(), flagship.getPosY(),
-                        flagship.getHeading(), flagship.getSpeed());
-                SimplePoint world = FormationUtil.toWorld(flagshipPose,
-                        ship.getFormationOffsetX(), ship.getFormationOffsetY());
-                ship.updateFormationTarget(world.x(), world.y(), flagship.getHeading());
-                ship.setFormationFleetSpeed(order.fleetSpeed);
-                if (world.distanceTo(new SimplePoint(ship.getPosX(), ship.getPosY())) > FORMATION_TIGHT) {
-                    allClose = false;
+                if (maxGap > 120.0D && order.fleetSpeed > 1.0D) {
+                    // 队列没排好：旗舰降速等后面，避免慢船永远追不上
+                    double formSpeed = Math.max(6.0D, Math.min(order.fleetSpeed, slowestMax) * 0.6D);
+                    flagship.order(flagship.getTargetHeading(), formSpeed);
+                }
+            } else if (order.type == FormationType.LINE_AHEAD) {
+                // 阶段二：排好后，每艘保持与前一艘 300 米的距离
+                double spacing = 300.0D;
+                Ship leader = flagship;
+                for (Integer id : order.chain) {
+                    Ship ship = this.shipById(id);
+                    if (ship == null || !ship.isAlive() || !ship.isInFormation() || ship == flagship) {
+                        continue;
+                    }
+                    double dx = ship.getPosX() - leader.getPosX();
+                    double dy = ship.getPosY() - leader.getPosY();
+                    double d = Math.hypot(dx, dy);
+                    double ux;
+                    double uy;
+                    if (d < 1.0E-3D) {
+                        double rad = Math.toRadians(leader.getHeading());
+                        ux = Math.sin(rad);
+                        uy = -Math.cos(rad);
+                    } else {
+                        ux = dx / d;
+                        uy = dy / d;
+                    }
+                    // 跟舰模式：目标点就是领导者，按距离保持
+                    double toLeaderX = leader.getPosX() - ship.getPosX();
+                    double toLeaderY = leader.getPosY() - ship.getPosY();
+                    double bearingToLeader = Math.toDegrees(
+                            Math.atan2(toLeaderX, -toLeaderY));
+                    ship.setFormationFollowStation(true);
+                    ship.updateFormationTarget(leader.getPosX(), leader.getPosY(), bearingToLeader);
+                    ship.setFormationFleetSpeed(order.fleetSpeed);
+                    leader = ship;
+                }
+            } else {
+                for (Integer id : order.remaining) {
+                    Ship ship = this.shipById(id);
+                    if (ship == null || !ship.isAlive() || !ship.isInFormation()) {
+                        continue;
+                    }
+                    SimplePose flagshipPose = new SimplePose(flagship.getPosX(), flagship.getPosY(),
+                            flagship.getHeading(), flagship.getSpeed());
+                    SimplePoint world = FormationUtil.toWorld(flagshipPose,
+                            ship.getFormationOffsetX(), ship.getFormationOffsetY());
+                    ship.updateFormationTarget(world.x(), world.y(), flagship.getHeading());
+                    ship.setFormationFleetSpeed(order.fleetSpeed);
+                    if (world.distanceTo(new SimplePoint(ship.getPosX(), ship.getPosY())) > FORMATION_TIGHT) {
+                        allClose = false;
+                    }
                 }
             }
             if (allClose && !order.completed) {
@@ -694,17 +789,21 @@ public class BattleInstance {
             flagship = selected.get(0);
         }
 
-        // 速度木桶：全队按最慢的船推进
-        double fleetSpeed = Double.MAX_VALUE;
+        // 速度：行进中保持旗舰当前航速，静止时原地列阵
+        double slowest = Double.MAX_VALUE;
         for (Ship ship : selected) {
-            fleetSpeed = Math.min(fleetSpeed, ship.getStats().getMaxSpeed());
+            slowest = Math.min(slowest, ship.getStats().getMaxSpeed());
         }
-        if (fleetSpeed == Double.MAX_VALUE) {
-            fleetSpeed = 0.0D;
+        if (slowest == Double.MAX_VALUE) {
+            slowest = 0.0D;
         }
-        fleetSpeed = Math.max(fleetSpeed, 20.0D);
+        double fleetSpeed;
         if (speedOverride >= 0.0D) {
             fleetSpeed = speedOverride;
+        } else if (flagship.getSpeed() > 1.0D) {
+            fleetSpeed = Math.min(flagship.getSpeed(), slowest);
+        } else {
+            fleetSpeed = 0.0D;
         }
 
         double heading = flagship.getHeading();
@@ -734,8 +833,31 @@ public class BattleInstance {
         if (ids.isEmpty()) {
             return "阵位计算失败";
         }
-        this.formationOrders.put(orderId,
-                new FormationOrder(owner, type, flagship.getId(), ids, fleetSpeed));
+        // 同一玩家只保留一条编队，避免旧编队继续更新同一批船
+        this.formationOrders.entrySet().removeIf(entry -> entry.getValue().owner.equals(owner));
+        FormationOrder order = new FormationOrder(owner, type, flagship.getId(), ids, fleetSpeed);
+        order.startTick = this.ticks;
+        order.chain.add(flagship.getId());
+        java.util.List<Integer> followers = new java.util.ArrayList<>();
+        for (Integer id : ids) {
+            if (id != flagship.getId()) {
+                followers.add(id);
+            }
+        }
+        double frad = Math.toRadians(heading);
+        double ffx = Math.sin(frad);
+        double ffy = -Math.cos(frad);
+        double fbx = flagship.getPosX();
+        double fby = flagship.getPosY();
+        followers.sort((a, b) -> {
+            Ship sa = this.shipById(a);
+            Ship sb = this.shipById(b);
+            double pa = sa == null ? 0.0D : (sa.getPosX() - fbx) * ffx + (sa.getPosY() - fby) * ffy;
+            double pb = sb == null ? 0.0D : (sb.getPosX() - fbx) * ffx + (sb.getPosY() - fby) * ffy;
+            return Double.compare(pb, pa);
+        });
+        order.chain.addAll(followers);
+        this.formationOrders.put(orderId, order);
         this.logTo(owner, "[阵型] 我方 " + selected.size() + " 艘舰船开始编队："
                 + type.getDisplayName() + "（旗舰 " + flagship.getDisplayName() + "，航速上限 "
                 + Math.round(fleetSpeed) + "）。");
@@ -1175,7 +1297,38 @@ public class BattleInstance {
         if (this.ended) {
             return false;
         }
-        // 新航向优先级最高：先解散阵型
+        // 编队中转向：保留阵位，只改旗舰航向，阵位随旗舰旋转
+        FormationOrder formation = null;
+        for (FormationOrder candidate : this.formationOrders.values()) {
+            if (candidate.owner.equals(owner)) {
+                formation = candidate;
+                break;
+            }
+        }
+        boolean touchesFormation = false;
+        if (formation != null) {
+            touchesFormation = formation.flagshipId >= 0
+                    && (shipIds == null || shipIds.isEmpty() || shipIds.contains(formation.flagshipId)
+                    || formation.remaining.stream().anyMatch(shipIds::contains));
+        }
+
+        if (touchesFormation) {
+            formation.fleetSpeed = speed;
+            Ship flagship = this.shipById(formation.flagshipId);
+            if (flagship != null && flagship.isAlive() && !flagship.isGrounded(this.ticks)) {
+                flagship.order(heading, speed);
+            }
+            // 编队成员不直接下令，继续追击旋转后的阵位
+            boolean any = flagship != null;
+            for (Integer id : formation.remaining) {
+                Ship ship = this.shipById(id);
+                if (ship != null && ship.isAlive()) {
+                    any = true;
+                }
+            }
+            return any;
+        }
+
         this.clearFormationTargets(owner, shipIds);
         boolean any = false;
         for (Ship ship : this.ships) {

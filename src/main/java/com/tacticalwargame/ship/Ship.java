@@ -379,6 +379,17 @@ public class Ship {
         return this.formationOffsetY;
     }
 
+    private boolean formationFollowStation;
+
+    /** 结阵后：目标点是“领导者本身”，按距离保持队形。 */
+    public boolean isFormationFollowStation() {
+        return this.formationFollowStation;
+    }
+
+    public void setFormationFollowStation(boolean value) {
+        this.formationFollowStation = value;
+    }
+
     public boolean hasFormationTarget() {
         return this.formationTargetX != null && this.formationTargetY != null;
     }
@@ -444,6 +455,7 @@ public class Ship {
         this.formationTargetY = null;
         this.formationType = null;
         this.inFormation = false;
+        this.formationFollowStation = false;
         this.formationOffsetX = 0.0D;
         this.formationOffsetY = 0.0D;
     }

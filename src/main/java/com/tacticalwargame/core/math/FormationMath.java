@@ -11,7 +11,7 @@ import java.util.List;
  */
 public final class FormationMath {
 
-    public static final double DEFAULT_SPACING = 500.0D;
+    public static final double DEFAULT_SPACING = 300.0D;
 
     /** 阵型 id（与 FormationType 的 id 一致，core 层不反依赖 domain 枚举）。 */
     public static final String LINE_AHEAD = "line_ahead";
