@@ -58,6 +58,8 @@
     <label class="r"><span>装填（秒）</span><input id="wReload" type="number" step="0.5" value="6"></label>
     <label class="r"><span>弹速（m/s）</span><input id="wSpeed" type="number" step="10" value="800"></label>
     <label class="r"><span>口径（mm）</span><input id="wCaliber" type="number" step="1" value="127"></label>
+    <label class="r"><span>弹重（kg，可选）</span><input id="wMass" type="number" step="0.1" placeholder="留空=按口径估算"></label>
+    <div class="hint" id="ballisticOut" style="font-size:11px;color:#8b949e;white-space:pre-line"></div>
     <label class="r"><span>阻力系数 k</span><input id="wK" type="number" step="0.000001" placeholder="留空=按口径自动"></label>
     <label class="r"><span>弹药</span><input id="wAmmo" type="number" step="1" value="240"></label>
     <label class="r"><span>齐射数</span><input id="wSalvo" type="number" step="1" value="1"></label>
@@ -115,6 +117,7 @@
       el('wDamage').value = w.damage; el('wRange').value = w.range; el('wDisp').value = w.dispersion;
       el('wReload').value = w.reloadTime; el('wSpeed').value = w.projectileSpeed;
       el('wCaliber').value = w.caliber || ''; el('wK').value = w.ballisticK || '';
+    el('wMass').value = w.shellMass || '';
       el('wAmmo').value = w.ammo; el('wSalvo').value = w.salvoCount;
     }
     renderList();
@@ -131,6 +134,7 @@
       reloadTime: num(el('wReload').value, 6),
       projectileSpeed: num(el('wSpeed').value, 800),
       caliber: num(el('wCaliber').value, 0),
+      shellMass: num(el('wMass').value, 0),
       ballisticK: num(el('wK').value, 0),
       ammo: int(el('wAmmo').value, 240),
       salvoCount: int(el('wSalvo').value, 1)
@@ -184,7 +188,59 @@
     }
     return 1.0e-4;
   }
-  el('wCaliber').addEventListener('input', function () {
+  var BALL_KN = 0.514444;
+function estMass(cal) {
+  if (!cal || cal <= 0) return 20;
+  return Math.max(2, 1.3e-5 * cal * cal * cal);
+}
+function estK(mass, cal) {
+  if (!mass || !cal) return 2e-5;
+  var area = Math.PI * Math.pow(cal / 2000, 2);
+  return 0.5 * 1.225 * 0.3 * area / mass;
+}
+function flight(v0, angleDeg, k) {
+  var rad = angleDeg * Math.PI / 180, x = 0, y = 0;
+  var vx = v0 * Math.cos(rad), vy = v0 * Math.sin(rad), t = 0, dt = 0.02;
+  for (var i = 0; i < 60000; i++) {
+    var v = Math.hypot(vx, vy), drag = k * v;
+    var ax = -drag * vx, ay = -drag * vy - 9.80665;
+    x += vx * dt + ax * dt * dt / 2; y += vy * dt + ay * dt * dt / 2;
+    vx += ax * dt; vy += ay * dt; t += dt;
+    if (y <= 0 && t > 0.1) {
+      return { range: x, time: t, angle: Math.atan2(Math.max(0, -vy), Math.max(0.0001, vx)) * 180 / Math.PI };
+    }
+    if (x > 120000) break;
+  }
+  return null;
+}
+function solveElevation(v0, range, k) {
+  var lo = -5, hi = 45;
+  for (var i = 0; i < 40; i++) {
+    var mid = (lo + hi) / 2, r = flight(v0, mid, k);
+    if (!r || r.range < range) lo = mid; else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+function updateBallisticPreview() {
+  var cal = num(el('wCaliber').value, 127);
+  var v0 = num(el('wSpeed').value, 800);
+  var maxR = num(el('wRange').value, 12000);
+  var mass = num(el('wMass').value, 0) || estMass(cal);
+  var k = estK(mass, cal);
+  var out = [];
+  [0.25, 0.5, 0.75, 1.0].forEach(function (f) {
+    var d = maxR * f;
+    var ang = solveElevation(v0, d, k);
+    var r = flight(v0, ang, k);
+    out.push(Math.round(d) + ' m → 仰角 ' + ang.toFixed(1) + '°，飞行 ' + (r ? r.time.toFixed(1) : '?') + ' s，落角 ' + (r ? r.angle.toFixed(1) : '?') + '°');
+  });
+  out.push('弹重 ' + mass.toFixed(1) + ' kg，阻力 k=' + k.toExponential(2));
+  el('ballisticOut').textContent = out.join('\n');
+}
+['wCaliber', 'wSpeed', 'wRange', 'wMass'].forEach(function (id) {
+  el(id).addEventListener('input', updateBallisticPreview);
+});
+updateBallisticPreview();el('wCaliber').addEventListener('input', function () {
     el('wK').placeholder = '自动: ' + autoK(num(el('wCaliber').value, 0)).toExponential(2);
   });
 
