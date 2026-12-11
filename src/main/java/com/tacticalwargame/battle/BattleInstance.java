@@ -661,12 +661,15 @@ if (shooter != null) {
             shell.getImpactY() - shooter.getPosY());
     double targetDist = Math.hypot(target.getPosX() - shooter.getPosX(),
             target.getPosY() - shooter.getPosY());
+    boolean farSide = shotDist > targetDist;
     if (missDist < 80.0D) {
         missKind = "近失弹";
-    } else if (shotDist > targetDist) {
-        missKind = "远弹";
+    } else if (missDist > 1000.0D) {
+        missKind = farSide ? "严重脱靶（偏远）" : "严重脱靶（偏近）";
+    } else if (missDist > 300.0D) {
+        missKind = farSide ? "大偏远" : "大偏近";
     } else {
-        missKind = "近弹";
+        missKind = farSide ? "远弹" : "近弹";
     }
 }
 this.logTo(shell.getOwnerId(), "[炮击] " + missKind + "，未命中（偏离 " + Math.round(missDist) + " 米，落角 " + Math.round(shell.getImpactAngleDeg()) + "°）。");
