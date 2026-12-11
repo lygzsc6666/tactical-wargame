@@ -174,3 +174,45 @@
       目标：按弹种/着角/装甲类型（表面硬化/均质）计算穿透
       验收：同口径 AP 打硬化装甲与均质装甲结果不同
       涉及：新增 FacehardCalculator、ShipClass 装甲分区数据
+## 半简化穿甲模型（设计已定，待实现）
+
+- [ ] 装甲分区 + 落角/着速判定
+      现状：`CombatMath.penetrationDamage` 只有一个 armor 值，四档阶梯伤害，无部位/角度
+      目标：
+        1) `ShipStats.armor` 拆成 belt / deck / turret / ct 四项（mm）
+        2) `weapons.json` 每门炮加 shell: mass(kg)、muzzle(m/s)、type(AP/HE)
+        3) 命中按角度判定部位：舷侧 / 甲板 / 炮塔
+        4) 等效厚度：舷侧 belt/cos(横向角)，甲板 deck/cos(落角)
+        5) 穿透 `pen = k × sqrt(mass × v² / caliber^1.5)`
+           pen ≥ 等效厚度 → 穿透
+           pen ≥ 0.7×等效厚度 → 半穿透
+           否则 → 不穿
+        6) AP 入射角 > 60° → 概率跳弹
+      伤害：
+        穿透 → 模块伤害 + 起火/进水概率
+        半穿 → 50% 伤害，无附加
+        不穿 → 少量 HE 结构伤害
+        跳弹 → 无伤害，战报提示
+      验收：
+        - 同等口径下，远距离落角大时能穿甲板、穿不了舷侧
+        - 高雄舷侧被金刚击穿，大和舷侧不被击穿
+        - 战报出现「击穿 / 半穿 / 未穿 / 跳弹」
+      涉及：ShipStats、ShipClassDef、weapons.json、CombatMath、BattleInstance.resolveImpact、战报 UI
+
+- [ ] 穿甲参数校准
+      现状：无 shell 质量/初速数据
+      目标：先给现有 11 种武器填合理质量与初速；k 校准到上述验收
+      验收：三个代表组合（金刚→高雄、金刚→大和、驱逐炮→驱逐）结果符合预期
+      涉及：weapons.json、CombatMath
+
+- [ ] 命中部位与提示
+      现状：命中只有 hit/miss 与伤害数字
+      目标：战报/飘字显示「命中舷侧，击穿」「命中甲板，跳弹」
+      验收：不同角度命中时提示不同
+      涉及：S2C_ShellImpactPacket、ClientPacketHandlers、tactical_map.html
+
+### 明确不做（此阶段）
+
+- 完整 Facehard（表面硬化/均质区分、弹种细分）
+- 装甲盒倾斜角逐段计算
+- 每发弹的剩余动能后效
