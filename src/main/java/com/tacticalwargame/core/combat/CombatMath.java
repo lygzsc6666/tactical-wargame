@@ -100,6 +100,15 @@ public final class CombatMath {
         return 1.0e-4D;
     }
 
+    /** 用弹道表算飞行时间（秒 → tick），落角/落速暂未使用。 */
+    public static int ballisticFlightTicks(WeaponProfile weapon, double distance) {
+        if (weapon == null) {
+            return 1;
+        }
+        double[] row = com.tacticalwargame.core.math.BallisticsTable.of(weapon).lookup(distance);
+        return Math.max(1, (int) Math.ceil(row[0] / 0.05D));
+    }
+
     /** 按口径插值（log(k) 线性）。 */
     public static double interpolateDragK(double caliberMm) {
         double[] c = {100, 120, 127, 130, 152, 155, 203, 280, 356, 406, 460};

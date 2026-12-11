@@ -1016,7 +1016,7 @@ public class BattleInstance {
                 double impactX = centerX + Math.cos(theta) * r;
                 double impactY = centerY + Math.sin(theta) * r;
 
-                int flightTicks = CombatMath.flightTicks(profile,
+                int flightTicks = CombatMath.ballisticFlightTicks(profile,
                         Math.hypot(impactX - attacker.getPosX(), impactY - attacker.getPosY()));
                 ShellProjectile shell = new ShellProjectile(this.nextShellId++, attacker.getId(), owner,
                         assignedTargetId, weapon, profile.id(),
