@@ -22,6 +22,31 @@ public final class Ballistics {
                          double range, boolean reached) {
     }
 
+    /** 是否启用 G1/G7 马赫阻力表（默认关闭，保持旧手感）。 */
+    public static boolean useDragModel = false;
+    /** 当前使用的阻力模型：G1 平底弹 / G7 船尾弹。 */
+    public static String dragModel = "G7";
+
+    private static final double[] G1_MACH = {0, 0.5, 0.7, 0.85, 0.95, 1.05, 1.2, 1.5, 2, 2.5, 3, 4};
+    private static final double[] G1_CD = {0.262, 0.255, 0.269, 0.319, 0.480, 0.620, 0.590, 0.500, 0.410, 0.360, 0.330, 0.300};
+    private static final double[] G7_MACH = {0, 0.5, 0.7, 0.85, 0.95, 1.05, 1.2, 1.5, 2, 2.5, 3, 4};
+    private static final double[] G7_CD = {0.120, 0.119, 0.125, 0.150, 0.290, 0.380, 0.360, 0.300, 0.245, 0.215, 0.195, 0.180};
+
+    private static double cdAt(double mach) {
+        double[] machTable = "G1".equals(dragModel) ? G1_MACH : G7_MACH;
+        double[] cdTable = "G1".equals(dragModel) ? G1_CD : G7_CD;
+        if (mach <= machTable[0]) {
+            return cdTable[0];
+        }
+        for (int i = 1; i < machTable.length; i++) {
+            if (mach <= machTable[i]) {
+                double t = (mach - machTable[i - 1]) / (machTable[i] - machTable[i - 1]);
+                return cdTable[i - 1] + (cdTable[i] - cdTable[i - 1]) * t;
+            }
+        }
+        return cdTable[cdTable.length - 1];
+    }
+
     /** 由弹重与口径估算二次阻力系数 k（1/m）。 */
     public static double estimateDragK(double massKg, double caliberMm) {
         if (massKg <= 0.0D || caliberMm <= 0.0D) {
@@ -112,6 +137,11 @@ public final class Ballistics {
     private static double[] accel(double vx, double vy, double k) {
         double v = Math.hypot(vx, vy);
         double drag = k * v;
+        if (useDragModel) {
+            double mach = v / 340.29D;
+            double ratio = cdAt(mach) / 0.3D;
+            drag *= ratio;
+        }
         return new double[]{-drag * vx, -drag * vy - G};
     }
 }

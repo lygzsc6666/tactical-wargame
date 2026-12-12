@@ -1113,6 +1113,15 @@ public class BattleInstance {
                         .lookup(distanceToCenter);
                 shell.setBallistics(ballisticRow[1], ballisticRow[2]);
                 shell.setSalvoId(salvoId);
+                if (i == 0) {
+                    double angle = com.tacticalwargame.core.math.Ballistics
+                            .solveElevation(profile.muzzleVelocity(), distanceToCenter,
+                                    com.tacticalwargame.core.math.Ballistics.estimateDragK(
+                                            profile.shellMass(), profile.caliber()));
+                    this.logTo(owner, "[炮击] " + profile.name() + " 仰角 "
+                            + String.format("%.1f", angle) + "°，落角 "
+                            + Math.round(ballisticRow[1]) + "°。");
+                }
                 this.shells.add(shell);
                 spawned.add(shell);
             }
