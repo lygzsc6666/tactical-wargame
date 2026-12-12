@@ -580,10 +580,13 @@
       ctx.beginPath();
       ctx.arc(sx, sy, Math.max(0.7, 1.5 * shellScale), 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = 'rgba(255, 230, 170, 0.35)';
-      ctx.beginPath();
-      ctx.arc(sx, sy, 4.5, 0, Math.PI * 2);
-      ctx.fill();
+      // 光晕只在大缩放（≥1.5）时显示
+      if (zoom >= 1.5) {
+        ctx.fillStyle = 'rgba(255, 230, 170, 0.22)';
+        ctx.beginPath();
+        ctx.arc(sx, sy, 4.0, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
   }
 
