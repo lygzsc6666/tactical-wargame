@@ -12,7 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class BallisticsTable {
 
-    private static final double STEP = 500.0D;
+    private static final double STEP = 1000.0D;
     private static final Map<String, BallisticsTable> CACHE = new ConcurrentHashMap<>();
 
     private final double[] ranges;
