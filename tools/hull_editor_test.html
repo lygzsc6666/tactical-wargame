@@ -126,6 +126,11 @@ function draw() {
       ctx.fillStyle = 'rgba(80,140,180,0.12)';
       ctx.fill();
     }
+    ctx.strokeStyle = '#7fd1a0';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // 闭合预览：单独路径，画在船壳之后，避免覆盖
     if (!hullClosed && hullPts.length >= 2) {
       var last = hullPts[hullPts.length - 1];
       ctx.setLineDash([5, 5]);
@@ -137,9 +142,6 @@ function draw() {
       ctx.stroke();
       ctx.setLineDash([]);
     }
-    ctx.strokeStyle = '#7fd1a0';
-    ctx.lineWidth = 2;
-    ctx.stroke();
     ctx.fillStyle = '#7fd1a0';
     for (var j = 0; j < hullPts.length; j++) {
       ctx.beginPath();
