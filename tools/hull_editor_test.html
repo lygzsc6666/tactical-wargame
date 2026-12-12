@@ -470,15 +470,22 @@ function applyImportedModel(index) {
     modules = [];
     nextModId = 1;
   }
-  if (m.length) document.getElementById('hLen').value = m.length;
-  if (m.beam) document.getElementById('hBeam').value = m.beam;
+  var len = m.length || (m.statsOverride && m.statsOverride.length) || 110;
+  var bm = m.beam || (m.statsOverride && m.statsOverride.beam) || (len / 8);
+  document.getElementById('hLen').value = len;
+  document.getElementById('hBeam').value = bm;
   genHull();
   draw();
   setStatus('已载入：' + (m.displayName || key) + (saved ? '（已恢复装甲/模块）' : '（空白）'));
 }
 document.getElementById('modelPick').addEventListener('change', function () {
   if (this.value === '') return;
-  applyImportedModel(Number(this.value));
+  var idx = Number(this.value);
+  applyImportedModel(idx);
+  var mm = importedModels[idx] || {};
+  setStatus('已切换：' + (mm.displayName || mm.modelId || ('#' + idx))
+    + '  L=' + document.getElementById('hLen').value
+    + '  B=' + document.getElementById('hBeam').value);
 });function setStatus(text, bad) {
   var el = document.getElementById('status');
   el.textContent = text;
