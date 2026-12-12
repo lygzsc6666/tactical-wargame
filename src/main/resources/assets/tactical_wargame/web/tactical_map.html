@@ -1338,7 +1338,7 @@
       start: performance.now(),
       duration: Math.max(50, json.flightTicks * 50)
     });
-    if (shells.length > 80) shells.shift();
+    if (shells.length > 400) shells.shift();
     needsRedraw = true;
   };
 
