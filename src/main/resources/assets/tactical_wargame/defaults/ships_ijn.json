@@ -176,7 +176,9 @@
                                    ],
                        "length":  118.4,
                        "beam":  10.4,
-                       "draft":  3.2
+                       "draft":  3.2,
+                       "bow":  "clipper",
+                       "stern":  "cruiser"
                    },
                    {
                        "modelId":  "kitakami",
@@ -200,7 +202,9 @@
                                    ],
                        "length":  162.2,
                        "beam":  14.2,
-                       "draft":  4.8
+                       "draft":  4.8,
+                       "bow":  "straight",
+                       "stern":  "cruiser"
                    },
                    {
                        "modelId":  "夕张",
@@ -224,7 +228,9 @@
                                    ],
                        "length":  139.5,
                        "beam":  12,
-                       "draft":  3.9
+                       "draft":  3.9,
+                       "bow":  "clipper",
+                       "stern":  "cruiser"
                    },
                    {
                        "modelId":  "takao",
@@ -255,7 +261,9 @@
                        "floatplanes":  1,
                        "length":  203.8,
                        "beam":  20.4,
-                       "draft":  6.3
+                       "draft":  6.3,
+                       "bow":  "clipper",
+                       "stern":  "cruiser"
                    },
                    {
                        "modelId":  "kingo",
@@ -273,7 +281,9 @@
                                    ],
                        "length":  222,
                        "beam":  31,
-                       "draft":  9.7
+                       "draft":  9.7,
+                       "bow":  "straight",
+                       "stern":  "cruiser"
                    }
                ]
 }

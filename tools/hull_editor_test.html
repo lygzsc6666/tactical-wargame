@@ -483,6 +483,13 @@ function applyImportedModel(index) {
   }
   document.getElementById('hLen').value = len;
   document.getElementById('hBeam').value = bm;
+  var CLASS_BOW = { destroyer:'clipper', light_cruiser:'straight', torpedo_cruiser:'straight',
+    heavy_cruiser:'clipper', fast_battleship:'straight', battleship:'straight',
+    carrier:'clipper', light_carrier:'clipper', transport:'straight' };
+  var bow = m.bow || CLASS_BOW[m.classId] || 'clipper';
+  var stern = m.stern || 'cruiser';
+  document.getElementById('hBow').value = bow;
+  document.getElementById('hStern').value = stern;
   genHull();
   draw();
   setStatus('已载入：' + (m.displayName || key) + (saved ? '（已恢复装甲/模块）' : '（空白）'));
