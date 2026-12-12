@@ -10,7 +10,7 @@
   #stage { flex:1; display:flex; flex-direction:column; padding:12px; gap:8px; }
   h1 { font-size:15px; margin:0 0 8px; }
   h2 { font-size:12px; color:#8b949e; margin:12px 0 6px; font-weight:normal; }
-  canvas { background:#0b1b22; border:1px solid #30363d; cursor:crosshair; }
+  canvas { background:#0b1b22; border:1px solid #30363d; cursor:crosshair; display:block; width:980px; height:460px; }
   label.r { display:flex; align-items:center; gap:6px; margin:4px 0; }
   label.r span { width:86px; color:#8b949e; font-size:12px; }
   input, select, button { background:#0d1117; color:#c9d1d9; border:1px solid #30363d; border-radius:4px; padding:4px 6px; font-size:12px; font-family:inherit; }
@@ -198,7 +198,7 @@ function isOnHandle(px, py, m) {
 
 cv.addEventListener('mousedown', function (e) {
   var r = cv.getBoundingClientRect();
-  var px = nx(e.clientX - r.left), py = ny(e.clientY - r.top);
+  var px = nx((e.clientX - r.left) * CW / r.width), py = ny((e.clientY - r.top) * CH / r.height);
 
   if (mode === 'hull') {
     hullPts.push([px, py]);
@@ -256,7 +256,7 @@ cv.addEventListener('mousedown', function (e) {
 cv.addEventListener('mousemove', function (e) {
   if (!drag) return;
   var r = cv.getBoundingClientRect();
-  var px = nx(e.clientX - r.left), py = ny(e.clientY - r.top);
+  var px = nx((e.clientX - r.left) * CW / r.width), py = ny((e.clientY - r.top) * CH / r.height);
   var m = modules[drag.idx];
   if (drag.type === 'move') {
     m.x = drag.mx + (px - drag.ox);
