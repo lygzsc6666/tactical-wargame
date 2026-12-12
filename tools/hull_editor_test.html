@@ -51,6 +51,9 @@
       <input type="file" id="importFile" accept=".json">
       <button id="importBtn">导入 JSON</button>
     </div>
+    <label class="r" style="margin-top:6px;"><span>选择舰船</span>
+      <select id="modelPick" style="flex:1;"><option value="">先导入含 models 的 JSON</option></select>
+    </label>
 
     <h2>工具</h2>
     <div class="row2">
@@ -370,11 +373,16 @@ document.getElementById('importBtn').addEventListener('click', function () {
         genHull();
         setStatus('已按舰船数据生成船壳');
       } else if (Array.isArray(obj.models)) {
-        var first = obj.models[0];
-        if (first.length) document.getElementById('hLen').value = first.length;
-        if (first.beam) document.getElementById('hBeam').value = first.beam;
-        genHull();
-        setStatus('已导入第一个型号，生成船壳');
+        importedModels = obj.models;
+        var pick = document.getElementById('modelPick');
+        pick.innerHTML = '';
+        for (var mi = 0; mi < importedModels.length; mi++) {
+          var opt = document.createElement('option');
+          opt.value = String(mi);
+          opt.textContent = importedModels[mi].displayName || importedModels[mi].modelId || ('#' + mi);
+          pick.appendChild(opt);
+        }
+        applyImportedModel(0);
       } else {
         setStatus('无法识别的 JSON 结构', true);
         return;
@@ -385,6 +393,19 @@ document.getElementById('importBtn').addEventListener('click', function () {
     }
   };
   reader.readAsText(file);
+});var importedModels = [];
+function applyImportedModel(index) {
+  var m = importedModels[index];
+  if (!m) return;
+  if (m.length) document.getElementById('hLen').value = m.length;
+  if (m.beam) document.getElementById('hBeam').value = m.beam;
+  genHull();
+  draw();
+  setStatus('已载入：' + (m.displayName || m.modelId || ('#' + index)));
+}
+document.getElementById('modelPick').addEventListener('change', function () {
+  if (this.value === '') return;
+  applyImportedModel(Number(this.value));
 });function setStatus(text, bad) {
   var el = document.getElementById('status');
   el.textContent = text;
