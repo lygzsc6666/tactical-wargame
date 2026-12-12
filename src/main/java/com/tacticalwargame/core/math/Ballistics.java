@@ -23,7 +23,7 @@ public final class Ballistics {
     }
 
     /** 是否启用 G1/G7 马赫阻力表（默认关闭，保持旧手感）。 */
-    public static boolean useDragModel = false;
+    public static boolean useDragModel = true;
     /** 当前使用的阻力模型：G1 平底弹 / G7 船尾弹。 */
     public static String dragModel = "G7";
 

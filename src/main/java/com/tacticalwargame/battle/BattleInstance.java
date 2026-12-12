@@ -1059,7 +1059,7 @@ public class BattleInstance {
                 double vy = -Math.cos(rad) * target.getSpeed();
                 double px = target.getPosX();
                 double py = target.getPosY();
-                for (int iter = 0; iter < 3; iter++) {
+                for (int iter = 0; iter < 4; iter++) {
                     double d = Math.hypot(px - attacker.getPosX(), py - attacker.getPosY());
                     double seconds = CombatMath.ballisticFlightTicks(profile, d) / 20.0D;
                     px = target.getPosX() + vx * seconds;
