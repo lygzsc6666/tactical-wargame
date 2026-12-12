@@ -559,14 +559,14 @@
       var sy = worldToScreenY(y);
 
       // 曳光：连续渐隐线段（尾 → 头）
-      var tail = Math.max(0, p - 0.03);
+      var tail = Math.max(0, p - 0.008);
       var tx2 = sh.sx + (sh.tx - sh.sx) * tail;
       var ty2 = sh.sy + (sh.ty - sh.sy) * tail;
       var grad = ctx.createLinearGradient(worldToScreenX(tx2), worldToScreenY(ty2), sx, sy);
       grad.addColorStop(0, 'rgba(255, 220, 150, 0)');
       grad.addColorStop(1, 'rgba(255, 245, 210, 0.9)');
       ctx.strokeStyle = grad;
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 1.2;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(worldToScreenX(tx2), worldToScreenY(ty2));
@@ -577,7 +577,7 @@
       // 弹头光点
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(sx, sy, 2.2, 0, Math.PI * 2);
+      ctx.arc(sx, sy, 1.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = 'rgba(255, 230, 170, 0.35)';
       ctx.beginPath();
