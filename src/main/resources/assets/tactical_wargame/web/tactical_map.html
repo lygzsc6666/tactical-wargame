@@ -79,11 +79,12 @@
 
   #roster {
     position: absolute; left: 8px; top: 64px; width: 182px; max-height: 70vh;
-    overflow-y: auto; display: none; z-index: 6;
+    overflow-y: auto; display: block; z-index: 6;
     background: rgba(0, 0, 0, 0.62); border: 1px solid #2c4230; padding: 6px 6px;
     font-size: 11px; color: #cfe3d4; pointer-events: auto;
   }
   #roster.show { display: block; }
+  #rosterBtn { display: none; }
   #roster .rt { color: #ffd770; font-size: 12px; margin-bottom: 4px; }
   #roster .rs { padding: 3px 4px; border-bottom: 1px solid #22352a; cursor: pointer; }
   #roster .rs:hover { background: rgba(255, 215, 112, 0.12); }
@@ -1623,7 +1624,7 @@
       + Math.round(screenToWorldY(mouseY)), mouseX + 14, mouseY + 6);
   }
 
-  var rosterVisible = false;
+  var rosterVisible = true;
   function updateRoster() {
     var list = document.getElementById('rosterList');
     if (!list) return;
