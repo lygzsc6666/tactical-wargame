@@ -550,7 +550,11 @@
       var sh = shells[i];
       var p = (now - sh.start) / sh.duration;
       if (p >= 1) {
+        var pending = sh.pendingImpact;
         shells.splice(i, 1);
+        if (pending) {
+          addImpactEffect(pending);
+        }
         continue;
       }
       var f = p;
@@ -1367,16 +1371,22 @@
     needsRedraw = true;
   };
 
+  function addImpactEffect(json) {
+    var nowI = performance.now();
+    if (impacts.length < MAX_EFFECTS) {
+      impacts.push({ x: json.x, y: json.y, hit: !!json.hit, start: nowI, life: 500 });
+    }
+    needsRedraw = true;
+  }
+
   window.spawnImpact = function (json) {
     if (!json) return;
-    // 落点到达：压缩剩余时间，让炮弹在 ~90ms 内冲到落点（避免瞬移/消失）
+    // 落点到达：若对应炮弹还在飞，把水花挂到炮弹上，等它落地再显示
     for (var si = 0; si < shells.length; si++) {
       var sh0 = shells[si];
       if (Math.abs(sh0.tx - json.x) < 2 && Math.abs(sh0.ty - json.y) < 2) {
-        var elapsed = performance.now() - sh0.start;
-        if (sh0.duration - elapsed > 90) {
-          sh0.duration = elapsed + 90;
-        }
+        sh0.pendingImpact = json;
+        return;
       }
     }
     var now = performance.now();
