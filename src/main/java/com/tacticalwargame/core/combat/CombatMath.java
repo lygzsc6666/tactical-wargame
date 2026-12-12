@@ -63,6 +63,10 @@ public final class CombatMath {
         if (weapon == null) {
             return 1;
         }
+        if (weapon.isTorpedo()) {
+            double speed = Math.max(1.0D, weapon.projectileSpeed());
+            return Math.max(1, (int) Math.round(distance / speed * 20.0D));
+        }
         double[] row = com.tacticalwargame.core.math.BallisticsTable.of(weapon).lookup(distance);
         return Math.max(1, (int) Math.ceil(row[0] / 0.05D));
     }

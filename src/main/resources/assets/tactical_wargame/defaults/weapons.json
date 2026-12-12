@@ -11,7 +11,9 @@
         "caliber":  127,
         "ballisticK":  0,
         "ammo":  240,
-        "salvoCount":  2
+        "salvoCount":  2,
+        "shellMass":  23,
+        "shellType":  "HE"
     },
     {
         "id":  "type93_torpedo",
@@ -39,7 +41,9 @@
         "caliber":  140,
         "ballisticK":  0,
         "ammo":  240,
-        "salvoCount":  1
+        "salvoCount":  1,
+        "shellMass":  38,
+        "shellType":  "HE"
     },
     {
         "id":  "type3_203gun",
@@ -53,7 +57,9 @@
         "caliber":  203,
         "ballisticK":  0,
         "ammo":  240,
-        "salvoCount":  2
+        "salvoCount":  2,
+        "shellMass":  125.9,
+        "shellType":  "AP"
     },
     {
         "id":  "type41_356gun",
@@ -67,7 +73,9 @@
         "caliber":  356,
         "ballisticK":  0,
         "ammo":  240,
-        "salvoCount":  2
+        "salvoCount":  2,
+        "shellMass":  1020,
+        "shellType":  "AP"
     },
     {
         "id":  "mk12_127gun",
@@ -81,7 +89,9 @@
         "caliber":  127,
         "ballisticK":  0,
         "ammo":  240,
-        "salvoCount":  2
+        "salvoCount":  2,
+        "shellMass":  25,
+        "shellType":  "HE"
     },
     {
         "id":  "mk16_152gun",
@@ -95,7 +105,9 @@
         "caliber":  152,
         "ballisticK":  0,
         "ammo":  240,
-        "salvoCount":  3
+        "salvoCount":  3,
+        "shellMass":  59,
+        "shellType":  "AP"
     },
     {
         "id":  "mk14_203gun",
@@ -109,7 +121,9 @@
         "caliber":  203,
         "ballisticK":  0,
         "ammo":  240,
-        "salvoCount":  3
+        "salvoCount":  3,
+        "shellMass":  152,
+        "shellType":  "AP"
     },
     {
         "id":  "mk7_406gun",
@@ -123,7 +137,9 @@
         "caliber":  406,
         "ballisticK":  0,
         "ammo":  240,
-        "salvoCount":  3
+        "salvoCount":  3,
+        "shellMass":  1225,
+        "shellType":  "AP"
     },
     {
         "id":  "mk15_torpedo",

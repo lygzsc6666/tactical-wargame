@@ -33,6 +33,11 @@ public record WeaponProfile(String id,
     }
 
     /** 炮口初速（m/s）：未配置时按口径估算。 */
+    /** 弹种：AP / HE；未配置时按 HE 处理。 */
+    public String shellType() {
+        return ShellSpecs.type(this.id, "HE");
+    }
+
     public double muzzleVelocity() {
         if (this.projectileSpeed > 0.0D) {
             return this.projectileSpeed;
