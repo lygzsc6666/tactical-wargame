@@ -1369,6 +1369,12 @@
 
   window.spawnImpact = function (json) {
     if (!json) return;
+    // 落点到达：移除同一位置的炮弹，避免“水花先到、炮弹后到”
+    for (var si = shells.length - 1; si >= 0; si--) {
+      if (Math.abs(shells[si].tx - json.x) < 2 && Math.abs(shells[si].ty - json.y) < 2) {
+        shells.splice(si, 1);
+      }
+    }
     var now = performance.now();
     if (impacts.length >= MAX_EFFECTS) {
       // 数量保护：直接丢弃
