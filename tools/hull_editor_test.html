@@ -113,6 +113,8 @@ var plateStart = null;
 var drag = null;
 var selectedMod = -1;
 var nextModId = 1;
+var perShip = {};
+var currentShipKey = '';
 
 function params() {
   return {
@@ -394,14 +396,36 @@ document.getElementById('importBtn').addEventListener('click', function () {
   };
   reader.readAsText(file);
 });var importedModels = [];
+function saveCurrentShip() {
+  if (!currentShipKey) return;
+  perShip[currentShipKey] = {
+    plates: plates.slice(),
+    modules: modules.slice(),
+    nextModId: nextModId
+  };
+}
+
 function applyImportedModel(index) {
   var m = importedModels[index];
   if (!m) return;
+  saveCurrentShip();
+  var key = m.modelId || m.displayName || ('#' + index);
+  currentShipKey = key;
+  var saved = perShip[key];
+  if (saved) {
+    plates = saved.plates.slice();
+    modules = saved.modules.slice();
+    nextModId = saved.nextModId || 1;
+  } else {
+    plates = [];
+    modules = [];
+    nextModId = 1;
+  }
   if (m.length) document.getElementById('hLen').value = m.length;
   if (m.beam) document.getElementById('hBeam').value = m.beam;
   genHull();
   draw();
-  setStatus('已载入：' + (m.displayName || m.modelId || ('#' + index)));
+  setStatus('已载入：' + (m.displayName || key) + (saved ? '（已恢复装甲/模块）' : '（空白）'));
 }
 document.getElementById('modelPick').addEventListener('change', function () {
   if (this.value === '') return;
