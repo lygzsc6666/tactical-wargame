@@ -317,7 +317,13 @@ cv.addEventListener('mousedown', function (e) {
   var hit = hitModule(px, py);
   if (hit >= 0) {
     selectedMod = hit;
-    drag = { idx: hit, ox: px, oy: py, mx: modules[hit].x, my: modules[hit].y };
+    var mh = modules[hit];
+    var handleX = mh.x + mh.w, handleY = mh.y + mh.h;
+    if (Math.abs(px - handleX) * SPAN < 10 && Math.abs(py - handleY) * SPAN < 10) {
+      drag = { type: 'resize', idx: hit, ox: px, oy: py, ow: mh.w, oh: mh.h };
+    } else {
+      drag = { type: 'move', idx: hit, ox: px, oy: py, mx: mh.x, my: mh.y };
+    }
     draw();
     return;
   }
@@ -337,8 +343,13 @@ cv.addEventListener('mousemove', function (e) {
   var px = nx((e.clientX - r.left) * CW / r.width);
   var py = ny((e.clientY - r.top) * CH / r.height);
   var m = modules[drag.idx];
-  m.x = drag.mx + (px - drag.ox);
-  m.y = drag.my + (py - drag.oy);
+  if (drag.type === 'resize') {
+    m.w = Math.max(0.008, drag.ow + (px - drag.ox));
+    m.h = Math.max(0.008, drag.oh + (py - drag.oy));
+  } else {
+    m.x = drag.mx + (px - drag.ox);
+    m.y = drag.my + (py - drag.oy);
+  }
   draw();
 });
 
