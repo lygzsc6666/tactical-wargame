@@ -47,6 +47,10 @@
     </label>
     <label class="r"><span>壳厚 mm</span><input id="hThk" type="number" value="25"></label>
     <button id="regen">重新生成船壳</button>
+    <div class="row2" style="margin-top:6px;">
+      <input type="file" id="importFile" accept=".json">
+      <button id="importBtn">导入 JSON</button>
+    </div>
 
     <h2>工具</h2>
     <div class="row2">
@@ -334,7 +338,54 @@ document.getElementById('download').addEventListener('click', function () {
   URL.revokeObjectURL(a.href);
 });
 
-function setStatus(text, bad) {
+document.getElementById('importBtn').addEventListener('click', function () {
+  var file = document.getElementById('importFile').files[0];
+  if (!file) { setStatus('先选择 JSON 文件', true); return; }
+  var reader = new FileReader();
+  reader.onload = function () {
+    try {
+      var obj = JSON.parse(reader.result);
+      if (obj.hull) {
+        var h = obj.hull;
+        if (h.length) document.getElementById('hLen').value = h.length;
+        if (h.beam) document.getElementById('hBeam').value = h.beam;
+        if (h.bow) document.getElementById('hBow').value = h.bow;
+        if (h.stern) document.getElementById('hStern').value = h.stern;
+        if (h.thickness) document.getElementById('hThk').value = h.thickness;
+        if (Array.isArray(h.points) && h.points.length > 2) hullPts = h.points;
+        else genHull();
+        plates = (obj.armor && obj.armor.plates) ? obj.armor.plates : [];
+        modules = obj.modules || [];
+        selectedMod = -1;
+        nextModId = 1;
+        for (var i = 0; i < modules.length; i++) {
+          if (!modules[i].id) modules[i].id = nextModId++;
+          nextModId = Math.max(nextModId, Number(modules[i].id) + 1);
+        }
+        setStatus('已导入受击模型 JSON');
+      } else if (obj.length || obj.beam) {
+        // 舰船目录里的 model 对象
+        if (obj.length) document.getElementById('hLen').value = obj.length;
+        if (obj.beam) document.getElementById('hBeam').value = obj.beam;
+        genHull();
+        setStatus('已按舰船数据生成船壳');
+      } else if (Array.isArray(obj.models)) {
+        var first = obj.models[0];
+        if (first.length) document.getElementById('hLen').value = first.length;
+        if (first.beam) document.getElementById('hBeam').value = first.beam;
+        genHull();
+        setStatus('已导入第一个型号，生成船壳');
+      } else {
+        setStatus('无法识别的 JSON 结构', true);
+        return;
+      }
+      draw();
+    } catch (e) {
+      setStatus('解析失败：' + e.message, true);
+    }
+  };
+  reader.readAsText(file);
+});function setStatus(text, bad) {
   var el = document.getElementById('status');
   el.textContent = text;
   el.className = bad ? 'hint bad' : 'hint';
