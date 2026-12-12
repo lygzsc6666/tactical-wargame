@@ -115,6 +115,42 @@ var selectedMod = -1;
 var nextModId = 1;
 var perShip = {};
 var currentShipKey = '';
+var STORE_KEY = 'tactical_hull_editor_v1';
+
+function saveStore() {
+  try {
+    saveCurrentShip();
+    localStorage.setItem(STORE_KEY, JSON.stringify({
+      perShip: perShip,
+      currentShipKey: currentShipKey,
+      params: {
+        length: Number(document.getElementById('hLen').value) || 110,
+        beam: Number(document.getElementById('hBeam').value) || 11,
+        bow: document.getElementById('hBow').value,
+        stern: document.getElementById('hStern').value,
+        thickness: Number(document.getElementById('hThk').value) || 25
+      }
+    }));
+  } catch (e) { }
+}
+
+function loadStore() {
+  try {
+    var raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return;
+    var data = JSON.parse(raw);
+    if (data.perShip) perShip = data.perShip;
+    if (data.params) {
+      document.getElementById('hLen').value = data.params.length;
+      document.getElementById('hBeam').value = data.params.beam;
+      document.getElementById('hBow').value = data.params.bow;
+      document.getElementById('hStern').value = data.params.stern;
+      document.getElementById('hThk').value = data.params.thickness;
+    }
+    genHull();
+    setStatus('已从本地恢复上次编辑');
+  } catch (e) { }
+}
 
 function params() {
   return {
@@ -272,6 +308,7 @@ cv.addEventListener('mousedown', function (e) {
         type: document.getElementById('plateType').value });
       plateStart = null;
       setStatus('装甲已添加');
+      saveStore();
       draw();
     }
     return;
@@ -290,6 +327,7 @@ cv.addEventListener('mousedown', function (e) {
     hp: Number(document.getElementById('modHp').value) || 100 });
   selectedMod = modules.length - 1;
   setStatus('模块已添加');
+  saveStore();
   draw();
 });
 
@@ -304,13 +342,13 @@ cv.addEventListener('mousemove', function (e) {
   draw();
 });
 
-window.addEventListener('mouseup', function () { drag = null; });
+window.addEventListener('mouseup', function () { if (drag) saveStore(); drag = null; });
 
-document.getElementById('regen').addEventListener('click', function () { genHull(); draw(); });
+document.getElementById('regen').addEventListener('click', function () { genHull(); saveStore(); draw(); });
 document.getElementById('modePlate').addEventListener('click', function () { setMode('plate'); });
 document.getElementById('modeModule').addEventListener('click', function () { setMode('module'); });
 document.getElementById('clearMods').addEventListener('click', function () {
-  modules = []; plates = []; plateStart = null; selectedMod = -1; draw();
+  modules = []; plates = []; plateStart = null; selectedMod = -1; saveStore(); draw();
 });
 
 function setMode(m) {
@@ -436,7 +474,8 @@ document.getElementById('modelPick').addEventListener('change', function () {
   el.className = bad ? 'hint bad' : 'hint';
 }
 
-genHull();
+loadStore();
+if (hullPts.length === 0) genHull();
 draw();
 </script>
 </body>
