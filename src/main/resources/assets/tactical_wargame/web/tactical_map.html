@@ -566,7 +566,8 @@
       grad.addColorStop(0, 'rgba(255, 220, 150, 0)');
       grad.addColorStop(1, 'rgba(255, 245, 210, 0.9)');
       ctx.strokeStyle = grad;
-      ctx.lineWidth = 1.2;
+      var shellScale = Math.max(0.35, Math.min(2.0, zoom / 0.2));
+      ctx.lineWidth = Math.max(0.6, 1.2 * shellScale);
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(worldToScreenX(tx2), worldToScreenY(ty2));
@@ -577,7 +578,7 @@
       // 弹头光点
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(sx, sy, 1.5, 0, Math.PI * 2);
+      ctx.arc(sx, sy, Math.max(0.7, 1.5 * shellScale), 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = 'rgba(255, 230, 170, 0.35)';
       ctx.beginPath();
@@ -1252,7 +1253,8 @@
       ctx.globalAlpha = alpha;
       ctx.strokeStyle = '#ff5252';
       ctx.setLineDash([4, 4]);
-      ctx.lineWidth = 1.2;
+      var shellScale = Math.max(0.35, Math.min(2.0, zoom / 0.2));
+      ctx.lineWidth = Math.max(0.6, 1.2 * shellScale);
       ctx.beginPath();
       ctx.arc(sx, sy, 9, 0, Math.PI * 2);
       ctx.stroke();
