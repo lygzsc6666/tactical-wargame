@@ -2,22 +2,21 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<title>舰船受击模型编辑器（测试版）</title>
+<title>舰船受击模型编辑器 · 自动船壳</title>
 <style>
   body { margin:0; background:#0d1117; color:#c9d1d9; font-family:"Microsoft YaHei",system-ui,sans-serif; font-size:13px; }
   #app { display:flex; height:100vh; }
-  #side { width:280px; padding:12px; background:#161b22; border-right:1px solid #30363d; overflow:auto; }
-  #stage { flex:1; display:flex; flex-direction:column; padding:12px; gap:8px; }
+  #side { width:300px; padding:12px; background:#161b22; border-right:1px solid #30363d; overflow:auto; }
+  #stage { flex:1; padding:12px; }
   h1 { font-size:15px; margin:0 0 8px; }
-  h2 { font-size:12px; color:#8b949e; margin:12px 0 6px; font-weight:normal; }
-  canvas { background:#0b1b22; border:1px solid #30363d; cursor:crosshair; display:block; width:980px; height:460px; }
+  h2 { font-size:12px; color:#8b949e; margin:14px 0 6px; font-weight:normal; }
+  canvas { background:#0b1b22; border:1px solid #30363d; cursor:crosshair; display:block; }
   label.r { display:flex; align-items:center; gap:6px; margin:4px 0; }
-  label.r span { width:86px; color:#8b949e; font-size:12px; }
+  label.r span { width:92px; color:#8b949e; font-size:12px; }
   input, select, button { background:#0d1117; color:#c9d1d9; border:1px solid #30363d; border-radius:4px; padding:4px 6px; font-size:12px; font-family:inherit; }
   button { cursor:pointer; }
   button.on { background:#1f6feb; border-color:#388bfd; color:#fff; }
-  button:hover { background:#21262d; }
-  textarea { width:100%; height:38vh; background:#0d1117; color:#7ee787; font-family:Consolas,monospace; font-size:12px; border:1px solid #30363d; }
+  textarea { width:100%; height:32vh; background:#0d1117; color:#7ee787; font-family:Consolas,monospace; font-size:12px; border:1px solid #30363d; }
   .hint { color:#8b949e; font-size:11px; line-height:1.6; }
   .bad { color:#ff7b72; }
   .row2 { display:flex; gap:6px; flex-wrap:wrap; }
@@ -26,19 +25,34 @@
 <body>
 <div id="app">
   <div id="side">
-    <h1>受击模型编辑器 · 测试版</h1>
-    <p class="hint">只导出 JSON，不接入游戏。<br>坐标：x 0=艏 → 1=艉，y 0=上 → 1=下。</p>
+    <h1>受击模型编辑器 · 自动船壳</h1>
+    <p class="hint">船壳由 舰长/舰宽/艏艉形状 自动生成，只导出 JSON。</p>
+
+    <h2>船壳参数</h2>
+    <label class="r"><span>舰长 m</span><input id="hLen" type="number" value="110"></label>
+    <label class="r"><span>舰宽 m</span><input id="hBeam" type="number" value="11"></label>
+    <label class="r"><span>艏形</span>
+      <select id="hBow">
+        <option value="straight">直首</option>
+        <option value="clipper" selected>飞剪艏</option>
+        <option value="bulbous">球鼻艏</option>
+      </select>
+    </label>
+    <label class="r"><span>艉形</span>
+      <select id="hStern">
+        <option value="transom">方尾</option>
+        <option value="cruiser" selected>巡洋舰尾</option>
+        <option value="elliptical">椭圆尾</option>
+      </select>
+    </label>
+    <label class="r"><span>壳厚 mm</span><input id="hThk" type="number" value="25"></label>
+    <button id="regen">重新生成船壳</button>
 
     <h2>工具</h2>
     <div class="row2">
-      <button id="modeHull" class="on">船壳</button>
-      <button id="modePlate">装甲</button>
-      <button id="modeModule">模块</button>
-    </div>
-    <div class="row2" style="margin-top:6px;">
-      <button id="closeHull">闭合船壳</button>
-      <button id="undo">撤销</button>
-      <button id="clearAll">清空</button>
+      <button id="modePlate">装甲线</button>
+      <button id="modeModule" class="on">模块</button>
+      <button id="clearMods">清空模块</button>
     </div>
 
     <h2>装甲参数</h2>
@@ -64,7 +78,7 @@
       </select>
     </label>
     <label class="r"><span>HP</span><input id="modHp" type="number" value="150"></label>
-    <p class="hint">点画布放置；拖动模块移动；拖右下角缩放。</p>
+    <p class="hint">点击船壳内放置；拖动移动；拖右下角缩放。</p>
 
     <h2>输出</h2>
     <div class="row2">
@@ -77,18 +91,15 @@
 
   <div id="stage">
     <canvas id="cv" width="980" height="460"></canvas>
-    <p class="hint">船壳：依次点顶点，点「闭合船壳」。装甲：点起点、再点终点。模块：点选类型后点击放置。</p>
   </div>
 </div>
 
 <script>
-var CW = 980, CH = 460;
-var PAD = 20;
+var CW = 980, CH = 460, PAD = 24, SPAN = CW - PAD * 2;
 var cv = document.getElementById('cv');
 var ctx = cv.getContext('2d');
-var mode = 'hull';
+var mode = 'module';
 var hullPts = [];
-var hullClosed = false;
 var plates = [];
 var modules = [];
 var plateStart = null;
@@ -96,85 +107,121 @@ var drag = null;
 var selectedMod = -1;
 var nextModId = 1;
 
-function sx(nx) { return PAD + nx * (CW - PAD * 2); }
-function sy(ny) { return PAD + ny * (CH - PAD * 2); }
-function nx(px) { return (px - PAD) / (CW - PAD * 2); }
-function ny(py) { return (py - PAD) / (CH - PAD * 2); }
+function params() {
+  return {
+    length: Number(document.getElementById('hLen').value) || 100,
+    beam: Number(document.getElementById('hBeam').value) || 10,
+    bow: document.getElementById('hBow').value,
+    stern: document.getElementById('hStern').value,
+    thickness: Number(document.getElementById('hThk').value) || 25
+  };
+}
+
+function genHull() {
+  var p = params();
+  var half = (p.beam / 2) / p.length;   // 归一化半宽（以舰长为 1）
+  var pts = [];
+  var bowLen = p.bow === 'straight' ? 0.16 : (p.bow === 'bulbous' ? 0.22 : 0.28);
+  var sternLen = p.stern === 'transom' ? 0.10 : (p.stern === 'elliptical' ? 0.16 : 0.20);
+
+  // 艏：从尖端到舯体
+  pts.push([0, 0]);
+  if (p.bow === 'bulbous') {
+    pts.push([bowLen * 0.45, -half * 0.55]);
+    pts.push([bowLen * 0.75, -half * 0.95]);
+  } else if (p.bow === 'clipper') {
+    pts.push([bowLen * 0.35, -half * 0.45]);
+    pts.push([bowLen * 0.7, -half * 0.9]);
+  } else {
+    pts.push([bowLen * 0.5, -half * 0.8]);
+  }
+  pts.push([bowLen, -half]);
+  // 舯体
+  pts.push([1 - sternLen, -half]);
+  // 艉
+  if (p.stern === 'transom') {
+    pts.push([1 - sternLen * 0.5, -half * 0.9]);
+    pts.push([1, -half * 0.7]);
+    pts.push([1, half * 0.7]);
+    pts.push([1 - sternLen * 0.5, half * 0.9]);
+  } else if (p.stern === 'elliptical') {
+    pts.push([1 - sternLen * 0.4, -half * 0.85]);
+    pts.push([1 - sternLen * 0.1, -half * 0.5]);
+    pts.push([1, -half * 0.1]);
+    pts.push([1, half * 0.1]);
+    pts.push([1 - sternLen * 0.1, half * 0.5]);
+    pts.push([1 - sternLen * 0.4, half * 0.85]);
+  } else {
+    pts.push([1 - sternLen * 0.4, -half * 0.9]);
+    pts.push([1 - sternLen * 0.1, -half * 0.6]);
+    pts.push([1, -half * 0.2]);
+    pts.push([1, half * 0.2]);
+    pts.push([1 - sternLen * 0.1, half * 0.6]);
+    pts.push([1 - sternLen * 0.4, half * 0.9]);
+  }
+  pts.push([1 - sternLen, half]);
+  pts.push([bowLen, half]);
+  if (p.bow === 'bulbous') {
+    pts.push([bowLen * 0.75, half * 0.95]);
+    pts.push([bowLen * 0.45, half * 0.55]);
+  } else if (p.bow === 'clipper') {
+    pts.push([bowLen * 0.7, half * 0.9]);
+    pts.push([bowLen * 0.35, half * 0.45]);
+  } else {
+    pts.push([bowLen * 0.5, half * 0.8]);
+  }
+  hullPts = pts;
+}
+
+function cx(x) { return PAD + x * SPAN; }
+function cy(y) { return CH / 2 + y * SPAN; }
+function nx(px) { return (px - PAD) / SPAN; }
+function ny(py) { return (py - CH / 2) / SPAN; }
 
 function draw() {
   ctx.clearRect(0, 0, CW, CH);
-  // 网格
   ctx.strokeStyle = 'rgba(120,180,220,0.10)';
-  ctx.lineWidth = 1;
   for (var i = 0; i <= 10; i++) {
-    var x = PAD + i * (CW - PAD * 2) / 10;
-    var y = PAD + i * (CH - PAD * 2) / 10;
-    ctx.beginPath(); ctx.moveTo(x, PAD); ctx.lineTo(x, CH - PAD); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(CW - PAD, y); ctx.stroke();
+    var gx = PAD + i * SPAN / 10;
+    ctx.beginPath(); ctx.moveTo(gx, PAD); ctx.lineTo(gx, CH - PAD); ctx.stroke();
   }
-  // 中线
+  for (var gy = PAD; gy <= CH - PAD; gy += (CH - PAD * 2) / 10) {
+    ctx.beginPath(); ctx.moveTo(PAD, gy); ctx.lineTo(CW - PAD, gy); ctx.stroke();
+  }
   ctx.strokeStyle = 'rgba(255,215,112,0.25)';
-  ctx.beginPath(); ctx.moveTo(PAD, sy(0.5)); ctx.lineTo(CW - PAD, sy(0.5)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(PAD, CH / 2); ctx.lineTo(CW - PAD, CH / 2); ctx.stroke();
 
-  // 船壳
-  if (hullPts.length > 0) {
+  if (hullPts.length > 2) {
     ctx.beginPath();
-    ctx.moveTo(sx(hullPts[0][0]), sy(hullPts[0][1]));
-    for (var i = 1; i < hullPts.length; i++) ctx.lineTo(sx(hullPts[i][0]), sy(hullPts[i][1]));
-    if (hullClosed) ctx.closePath();
-    if (hullClosed) {
-      ctx.fillStyle = 'rgba(80,140,180,0.12)';
-      ctx.fill();
-    }
+    ctx.moveTo(cx(hullPts[0][0]), cy(hullPts[0][1]));
+    for (var k = 1; k < hullPts.length; k++) ctx.lineTo(cx(hullPts[k][0]), cy(hullPts[k][1]));
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(80,140,180,0.12)';
+    ctx.fill();
     ctx.strokeStyle = '#7fd1a0';
     ctx.lineWidth = 2;
     ctx.stroke();
-
-    // 闭合预览：单独路径，画在船壳之后，避免覆盖
-    if (!hullClosed && hullPts.length >= 2) {
-      var last = hullPts[hullPts.length - 1];
-      ctx.setLineDash([5, 5]);
-      ctx.strokeStyle = 'rgba(127, 209, 160, 0.5)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(sx(last[0]), sy(last[1]));
-      ctx.lineTo(sx(hullPts[0][0]), sy(hullPts[0][1]));
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-    ctx.fillStyle = '#7fd1a0';
-    for (var j = 0; j < hullPts.length; j++) {
-      ctx.beginPath();
-      ctx.arc(sx(hullPts[j][0]), sy(hullPts[j][1]), 3, 0, Math.PI * 2);
-      ctx.fill();
-    }
   }
 
-  // 装甲线
-  for (var k = 0; k < plates.length; k++) {
-    var p = plates[k];
-    ctx.strokeStyle = p.type === 'deck' ? '#ffb3a7' : (p.type === 'bulkhead' ? '#c9a0ff' : '#8fd6ff');
+  for (var pi = 0; pi < plates.length; pi++) {
+    var pl = plates[pi];
+    ctx.strokeStyle = pl.type === 'deck' ? '#ffb3a7' : (pl.type === 'bulkhead' ? '#c9a0ff' : '#8fd6ff');
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(sx(p.x1), sy(p.y1));
-    ctx.lineTo(sx(p.x2), sy(p.y2));
+    ctx.moveTo(cx(pl.x1), cy(pl.y1));
+    ctx.lineTo(cx(pl.x2), cy(pl.y2));
     ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.6)';
-    ctx.font = '10px Consolas';
-    ctx.fillText(p.type + ' ' + p.thickness + 'mm', sx((p.x1 + p.x2) / 2) + 4, sy((p.y1 + p.y2) / 2) - 4);
   }
 
-  // 模块
-  for (var m = 0; m < modules.length; m++) {
-    var md = modules[m];
-    var x = sx(md.x), y = sy(md.y);
-    var w = md.w * (CW - PAD * 2), h = md.h * (CH - PAD * 2);
-    ctx.fillStyle = m === selectedMod ? 'rgba(255,215,112,0.30)' : 'rgba(110,231,135,0.18)';
-    ctx.strokeStyle = m === selectedMod ? '#ffd770' : '#6ee787';
+  for (var mi = 0; mi < modules.length; mi++) {
+    var md = modules[mi];
+    var x = cx(md.x), y = cy(md.y);
+    var w = md.w * SPAN, h = md.h * SPAN;
+    ctx.fillStyle = mi === selectedMod ? 'rgba(255,215,112,0.30)' : 'rgba(110,231,135,0.18)';
+    ctx.strokeStyle = mi === selectedMod ? '#ffd770' : '#6ee787';
     ctx.lineWidth = 1.5;
     ctx.fillRect(x, y, w, h);
     ctx.strokeRect(x, y, w, h);
-    // 右下角缩放手柄
     ctx.fillStyle = '#ffd770';
     ctx.fillRect(x + w - 4, y + h - 4, 8, 8);
     ctx.fillStyle = '#cfe3d4';
@@ -184,14 +231,12 @@ function draw() {
 }
 
 function insideHull(px, py) {
-  if (!hullClosed || hullPts.length < 3) return true;
+  if (hullPts.length < 3) return false;
   var inside = false;
   for (var i = 0, j = hullPts.length - 1; i < hullPts.length; j = i++) {
     var xi = hullPts[i][0], yi = hullPts[i][1];
     var xj = hullPts[j][0], yj = hullPts[j][1];
-    if (((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi) + xi)) {
-      inside = !inside;
-    }
+    if (((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi) + xi)) inside = !inside;
   }
   return inside;
 }
@@ -204,51 +249,18 @@ function hitModule(px, py) {
   return -1;
 }
 
-function isOnHandle(px, py, m) {
-  return px >= m.x + m.w - 0.012 && px <= m.x + m.w + 0.01
-      && py >= m.y + m.h - 0.012 && py <= m.y + m.h + 0.01;
-}
-
 cv.addEventListener('mousedown', function (e) {
   var r = cv.getBoundingClientRect();
-  var px = nx((e.clientX - r.left) * CW / r.width), py = ny((e.clientY - r.top) * CH / r.height);
-
-  if (mode === 'hull') {
-    // 点击顶点附近 → 拖动该顶点
-    for (var vi = 0; vi < hullPts.length; vi++) {
-      var dx = hullPts[vi][0] - px, dy = hullPts[vi][1] - py;
-      if (Math.hypot(dx, dy) * (CW - PAD * 2) < 10) {
-        drag = { type: 'vert', idx: vi };
-        return;
-      }
-    }
-    // 点击起点附近 → 闭合
-    if (!hullClosed && hullPts.length >= 3) {
-      var fdx = hullPts[0][0] - px, fdy = hullPts[0][1] - py;
-      if (Math.hypot(fdx, fdy) * (CW - PAD * 2) < 12) {
-        hullClosed = true;
-        setStatus('船壳已闭合');
-        draw();
-        return;
-      }
-    }
-    hullPts.push([px, py]);
-    hullClosed = false;
-    draw();
-    return;
-  }
+  var px = nx((e.clientX - r.left) * CW / r.width);
+  var py = ny((e.clientY - r.top) * CH / r.height);
 
   if (mode === 'plate') {
-    if (!plateStart) {
-      plateStart = [px, py];
-      setStatus('装甲起点已设置，点终点');
-    } else {
-      plates.push({
-        x1: plateStart[0], y1: plateStart[1], x2: px, y2: py,
+    if (!plateStart) { plateStart = [px, py]; setStatus('装甲起点已设置'); }
+    else {
+      plates.push({ x1: plateStart[0], y1: plateStart[1], x2: px, y2: py,
         thickness: Number(document.getElementById('plateThk').value) || 50,
         angle: Number(document.getElementById('plateAng').value) || 0,
-        type: document.getElementById('plateType').value
-      });
+        type: document.getElementById('plateType').value });
       plateStart = null;
       setStatus('装甲已添加');
       draw();
@@ -256,96 +268,53 @@ cv.addEventListener('mousedown', function (e) {
     return;
   }
 
-  if (mode === 'module') {
-    var hit = hitModule(px, py);
-    if (hit >= 0) {
-      selectedMod = hit;
-      if (isOnHandle(px, py, modules[hit])) {
-        drag = { type: 'resize', idx: hit, ox: px, oy: py, ow: modules[hit].w, oh: modules[hit].h };
-      } else {
-        drag = { type: 'move', idx: hit, ox: px, oy: py, mx: modules[hit].x, my: modules[hit].y };
-      }
-      draw();
-      return;
-    }
-    if (!insideHull(px, py)) {
-      setStatus('模块必须在船壳内', true);
-      return;
-    }
-    modules.push({
-      id: nextModId++,
-      type: document.getElementById('modType').value,
-      x: px - 0.04, y: py - 0.05, w: 0.08, h: 0.10,
-      hp: Number(document.getElementById('modHp').value) || 100
-    });
-    selectedMod = modules.length - 1;
-    setStatus('模块已添加');
+  var hit = hitModule(px, py);
+  if (hit >= 0) {
+    selectedMod = hit;
+    drag = { idx: hit, ox: px, oy: py, mx: modules[hit].x, my: modules[hit].y };
     draw();
+    return;
   }
+  if (!insideHull(px, py)) { setStatus('模块必须在船壳内', true); return; }
+  modules.push({ id: nextModId++, type: document.getElementById('modType').value,
+    x: px - 0.012, y: py - 0.012, w: 0.024, h: 0.024,
+    hp: Number(document.getElementById('modHp').value) || 100 });
+  selectedMod = modules.length - 1;
+  setStatus('模块已添加');
+  draw();
 });
 
 cv.addEventListener('mousemove', function (e) {
   if (!drag) return;
   var r = cv.getBoundingClientRect();
-  var px = nx((e.clientX - r.left) * CW / r.width), py = ny((e.clientY - r.top) * CH / r.height);
-  if (drag.type === 'vert') {
-    hullPts[drag.idx] = [px, py];
-    draw();
-    return;
-  }
+  var px = nx((e.clientX - r.left) * CW / r.width);
+  var py = ny((e.clientY - r.top) * CH / r.height);
   var m = modules[drag.idx];
-  if (drag.type === 'move') {
-    m.x = drag.mx + (px - drag.ox);
-    m.y = drag.my + (py - drag.oy);
-  } else {
-    m.w = Math.max(0.02, drag.ow + (px - drag.ox));
-    m.h = Math.max(0.02, drag.oh + (py - drag.oy));
-  }
+  m.x = drag.mx + (px - drag.ox);
+  m.y = drag.my + (py - drag.oy);
   draw();
 });
 
 window.addEventListener('mouseup', function () { drag = null; });
 
-document.getElementById('modeHull').addEventListener('click', function () { setMode('hull'); });
+document.getElementById('regen').addEventListener('click', function () { genHull(); draw(); });
 document.getElementById('modePlate').addEventListener('click', function () { setMode('plate'); });
 document.getElementById('modeModule').addEventListener('click', function () { setMode('module'); });
+document.getElementById('clearMods').addEventListener('click', function () {
+  modules = []; plates = []; plateStart = null; selectedMod = -1; draw();
+});
 
 function setMode(m) {
   mode = m;
-  document.getElementById('modeHull').classList.toggle('on', m === 'hull');
   document.getElementById('modePlate').classList.toggle('on', m === 'plate');
   document.getElementById('modeModule').classList.toggle('on', m === 'module');
 }
 
-document.getElementById('closeHull').addEventListener('click', function () {
-  if (hullPts.length < 3) { setStatus('至少 3 个顶点', true); return; }
-  hullClosed = true;
-  setStatus('船壳已闭合');
-  draw();
-});
-
-document.getElementById('undo').addEventListener('click', function () {
-  if (mode === 'hull') {
-    hullPts.pop();
-    hullClosed = false;
-  } else if (mode === 'module') {
-    if (selectedMod >= 0) { modules.splice(selectedMod, 1); selectedMod = -1; }
-  } else {
-    plates.pop();
-  }
-  draw();
-});
-
-document.getElementById('clearAll').addEventListener('click', function () {
-  hullPts = []; hullClosed = false; plates = []; modules = []; selectedMod = -1;
-  document.getElementById('out').value = '';
-  setStatus('已清空');
-  draw();
-});
-
 function buildJson() {
+  var p = params();
   return {
-    hull: { points: hullPts, thickness: 25 },
+    hull: { length: p.length, beam: p.beam, bow: p.bow, stern: p.stern,
+            thickness: p.thickness, points: hullPts },
     armor: { plates: plates },
     modules: modules
   };
@@ -357,8 +326,7 @@ document.getElementById('exportJson').addEventListener('click', function () {
 });
 
 document.getElementById('download').addEventListener('click', function () {
-  var data = JSON.stringify(buildJson(), null, 2);
-  var blob = new Blob([data], { type: 'application/json' });
+  var blob = new Blob([JSON.stringify(buildJson(), null, 2)], { type: 'application/json' });
   var a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = 'ship_hit_model.json';
@@ -372,6 +340,7 @@ function setStatus(text, bad) {
   el.className = bad ? 'hint bad' : 'hint';
 }
 
+genHull();
 draw();
 </script>
 </body>
