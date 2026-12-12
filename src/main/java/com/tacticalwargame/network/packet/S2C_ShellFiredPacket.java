@@ -21,9 +21,11 @@ public class S2C_ShellFiredPacket {
     private final double targetY;
     private final int flightTicks;
     private final boolean torpedo;
+    private final float[] curve;
 
     public S2C_ShellFiredPacket(long shellId, int attackerId, double startX, double startY,
-                                double targetX, double targetY, int flightTicks, boolean torpedo) {
+                                double targetX, double targetY, int flightTicks, boolean torpedo,
+                                float[] curve) {
         this.shellId = shellId;
         this.attackerId = attackerId;
         this.startX = startX;
@@ -32,6 +34,7 @@ public class S2C_ShellFiredPacket {
         this.targetY = targetY;
         this.flightTicks = flightTicks;
         this.torpedo = torpedo;
+        this.curve = curve == null ? new float[]{0.25f, 0.5f, 0.75f, 1.0f} : curve;
     }
 
     public S2C_ShellFiredPacket(FriendlyByteBuf buf) {
@@ -43,6 +46,11 @@ public class S2C_ShellFiredPacket {
         this.targetY = buf.readDouble();
         this.flightTicks = buf.readVarInt();
         this.torpedo = buf.readBoolean();
+        int curveLen = buf.readVarInt();
+        this.curve = new float[Math.max(0, Math.min(16, curveLen))];
+        for (int i = 0; i < this.curve.length; i++) {
+            this.curve[i] = buf.readFloat();
+        }
     }
 
     public void encode(FriendlyByteBuf buf) {
@@ -54,6 +62,10 @@ public class S2C_ShellFiredPacket {
         buf.writeDouble(this.targetY);
         buf.writeVarInt(this.flightTicks);
         buf.writeBoolean(this.torpedo);
+        buf.writeVarInt(this.curve.length);
+        for (float v : this.curve) {
+            buf.writeFloat(v);
+        }
     }
 
     public long shellId() {
@@ -82,6 +94,10 @@ public class S2C_ShellFiredPacket {
 
     public int flightTicks() {
         return this.flightTicks;
+    }
+
+    public float[] curve() {
+        return this.curve;
     }
 
     public boolean torpedo() {

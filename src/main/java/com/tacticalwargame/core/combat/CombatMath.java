@@ -58,6 +58,26 @@ public final class CombatMath {
         return weapon.damage() * multiplier;
     }
 
+    /** 时间→位置采样：t/T = 25/50/75/100% 时的位置进度。 */
+    public static float[] flightCurve(WeaponProfile weapon, double distance) {
+        float[] curve = {0.25f, 0.5f, 0.75f, 1.0f};
+        if (weapon == null || weapon.projectileSpeed() <= 0.0D || distance <= 0.0D) {
+            return curve;
+        }
+        double k = com.tacticalwargame.core.math.Ballistics.estimateDragK(
+                weapon.shellMass(), weapon.caliber());
+        double kd = k * distance;
+        double total = Math.log1p(kd);
+        if (total <= 1.0E-6D) {
+            return curve;
+        }
+        for (int i = 0; i < curve.length; i++) {
+            curve[i] = (float) Math.min(1.0D, Math.log1p(kd * curve[i]) / total);
+        }
+        curve[curve.length - 1] = 1.0f;
+        return curve;
+    }
+
     /** 用弹道表算飞行时间（秒 → tick），落角/落速暂未使用。 */
     public static int ballisticFlightTicks(WeaponProfile weapon, double distance) {
         if (weapon == null) {

@@ -592,8 +592,9 @@ public class TacticalMapWebScreen extends Screen implements CefMessageRouterHand
     // ---------------------------------------------------------------- 实时层事件
 
     @Override
-    public void onShellFiredFrom(int attackerId, double startX, double startY,
-                                 double targetX, double targetY, int flightTicks, boolean torpedo) {
+    public void onShellFiredCurve(int attackerId, double startX, double startY,
+                                 double targetX, double targetY, int flightTicks, boolean torpedo,
+                                 float[] curve) {
         if (this.browser == null) {
             return;
         }
@@ -604,6 +605,13 @@ public class TacticalMapWebScreen extends Screen implements CefMessageRouterHand
         json.addProperty("targetX", targetX);
         json.addProperty("targetY", targetY);
         json.addProperty("flightTicks", flightTicks);
+        if (curve != null) {
+            com.google.gson.JsonArray curveArray = new com.google.gson.JsonArray();
+            for (float v : curve) {
+                curveArray.add(v);
+            }
+            json.add("curve", curveArray);
+        }
         try {
             this.browser.executeJavaScript("window.spawnShell(" + json + ");", "", 0);
         } catch (Throwable ignored) {
@@ -622,6 +630,7 @@ public class TacticalMapWebScreen extends Screen implements CefMessageRouterHand
         json.addProperty("targetX", targetX);
         json.addProperty("targetY", targetY);
         json.addProperty("flightTicks", flightTicks);
+
         try {
             this.browser.executeJavaScript("window.spawnShell(" + json + ");", "", 0);
         } catch (Throwable t) {

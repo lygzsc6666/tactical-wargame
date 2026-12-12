@@ -29,6 +29,7 @@ public class ShellProjectile {
     private long salvoId;
     private double impactAngleDeg;
     private double impactSpeed;
+    private float[] curve;
 
     private int remainingTicks;
     private boolean resolved;
@@ -73,6 +74,14 @@ public class ShellProjectile {
 
     public double getImpactSpeed() {
         return this.impactSpeed;
+    }
+
+    public void setCurve(float[] curve) {
+        this.curve = curve;
+    }
+
+    public float[] getCurve() {
+        return this.curve;
     }
 
     public long getSalvoId() {

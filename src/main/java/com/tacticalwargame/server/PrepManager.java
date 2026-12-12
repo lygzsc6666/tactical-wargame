@@ -367,7 +367,8 @@ public final class PrepManager {
         for (ShellProjectile shell : result.shells()) {
             S2C_ShellFiredPacket packet = new S2C_ShellFiredPacket(shell.getId(), shell.getAttackerId(),
                     shell.getStartX(), shell.getStartY(), shell.getImpactX(), shell.getImpactY(),
-                    shell.getFlightTicks(), shell.getWeapon() == FireWeaponType.TORPEDO);
+                    shell.getFlightTicks(), shell.getWeapon() == FireWeaponType.TORPEDO,
+                    shell.getCurve());
             NetworkHandler.sendToPlayer(player, packet);
             UUID opponent = instance.opponentOf(player.getUUID());
             if (opponent != null) {

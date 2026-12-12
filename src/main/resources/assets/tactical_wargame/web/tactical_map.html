@@ -553,15 +553,39 @@
         shells.splice(i, 1);
         continue;
       }
-      var x = sh.sx + (sh.tx - sh.sx) * p;
-      var y = sh.sy + (sh.ty - sh.sy) * p;
+      var f = p;
+      if (sh.curve && sh.curve.length === 4) {
+        var ts = [0, 0.25, 0.5, 0.75, 1];
+        var qs = [0, sh.curve[0], sh.curve[1], sh.curve[2], 1];
+        for (var ci = 1; ci < 5; ci++) {
+          if (p <= ts[ci]) {
+            var seg = ts[ci] - ts[ci - 1];
+            f = seg <= 1e-6 ? qs[ci] : qs[ci - 1] + (qs[ci] - qs[ci - 1]) * (p - ts[ci - 1]) / seg;
+            break;
+          }
+        }
+      }
+      var x = sh.sx + (sh.tx - sh.sx) * f;
+      var y = sh.sy + (sh.ty - sh.sy) * f;
       var sx = worldToScreenX(x);
       var sy = worldToScreenY(y);
 
       // 曳光：连续渐隐线段（尾 → 头）
       var tail = Math.max(0, p - 0.008);
-      var tx2 = sh.sx + (sh.tx - sh.sx) * tail;
-      var ty2 = sh.sy + (sh.ty - sh.sy) * tail;
+      var tailF = tail;
+      if (sh.curve && sh.curve.length === 4) {
+        var tts = [0, 0.25, 0.5, 0.75, 1];
+        var qqs = [0, sh.curve[0], sh.curve[1], sh.curve[2], 1];
+        for (var ti = 1; ti < 5; ti++) {
+          if (tail <= tts[ti]) {
+            var s2 = tts[ti] - tts[ti - 1];
+            tailF = s2 <= 1e-6 ? qqs[ti] : qqs[ti - 1] + (qqs[ti] - qqs[ti - 1]) * (tail - tts[ti - 1]) / s2;
+            break;
+          }
+        }
+      }
+      var tx2 = sh.sx + (sh.tx - sh.sx) * tailF;
+      var ty2 = sh.sy + (sh.ty - sh.sy) * tailF;
       var grad = ctx.createLinearGradient(worldToScreenX(tx2), worldToScreenY(ty2), sx, sy);
       grad.addColorStop(0, 'rgba(255, 220, 150, 0)');
       grad.addColorStop(1, 'rgba(255, 245, 210, 0.9)');
@@ -1336,7 +1360,8 @@
       sx: json.startX, sy: json.startY,
       tx: json.targetX, ty: json.targetY,
       start: performance.now(),
-      duration: Math.max(50, json.flightTicks * 50)
+      duration: Math.max(50, json.flightTicks * 50),
+      curve: (json.curve && json.curve.length === 4) ? json.curve : null
     });
     if (shells.length > 400) shells.shift();
     needsRedraw = true;

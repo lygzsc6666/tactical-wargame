@@ -1112,6 +1112,7 @@ public class BattleInstance {
                 double[] ballisticRow = com.tacticalwargame.core.math.BallisticsTable.of(profile)
                         .lookup(distanceToCenter);
                 shell.setBallistics(ballisticRow[1], ballisticRow[2]);
+                shell.setCurve(CombatMath.flightCurve(profile, distanceToCenter));
                 shell.setSalvoId(salvoId);
                 if (i == 0) {
                     double angle = com.tacticalwargame.core.math.Ballistics
