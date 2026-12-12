@@ -596,23 +596,24 @@
       }
       var x = worldToScreenX(fx.x);
       var y = worldToScreenY(fx.y);
+      var fxScale = Math.max(0.3, Math.min(2.5, zoom / 0.2));
       if (fx.hit) {
-        var r = 4 + 18 * p;
+        var r = (4 + 18 * p) * fxScale;
         ctx.fillStyle = 'rgba(255, 120, 40, ' + (0.45 * (1 - p)).toFixed(3) + ')';
         ctx.beginPath();
         ctx.arc(x, y, r, 0, Math.PI * 2);
         ctx.fill();
       } else {
-        var rr = 3 + 14 * p;
+        var rr = Math.max(1, (3 + 14 * p) * fxScale);
         ctx.strokeStyle = 'rgba(150, 220, 255, ' + (0.6 * (1 - p)).toFixed(3) + ')';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(x, y, rr, 0, Math.PI * 2);
         ctx.stroke();
         // 水柱：竖直短线
-        var colH = 26 * Math.sin(Math.PI * Math.min(1, p * 1.2));
+        var colH = (26 * fxScale) * Math.sin(Math.PI * Math.min(1, p * 1.2));
         ctx.strokeStyle = 'rgba(200, 235, 255, ' + (0.5 * (1 - p)).toFixed(3) + ')';
-        ctx.lineWidth = 2.5;
+        ctx.lineWidth = Math.max(1, 2.5 * fxScale);
         ctx.beginPath();
         ctx.moveTo(x, y);
         ctx.lineTo(x, y - colH);
@@ -623,11 +624,11 @@
         ctx.fillStyle = 'rgba(210, 240, 255, ' + alphaDot.toFixed(3) + ')';
         for (var k = 0; k < 8; k++) {
           var ang = (Math.PI * 2 / 8) * k + p * 0.6;
-          var spread = 6 + 26 * p;
+          var spread = (6 + 26 * p) * fxScale;
           var px = x + Math.cos(ang) * spread;
-          var py = y + Math.sin(ang) * spread * 0.45 - 34 * p * (1 - p) * 4;
+          var py = y + Math.sin(ang) * spread * 0.45 - (34 * p * (1 - p) * 4) * fxScale;
           ctx.beginPath();
-          ctx.arc(px, py, 1.6, 0, Math.PI * 2);
+          ctx.arc(px, py, Math.max(0.7, 1.6 * fxScale), 0, Math.PI * 2);
           ctx.fill();
         }
       }
