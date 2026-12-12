@@ -470,8 +470,17 @@ function applyImportedModel(index) {
     modules = [];
     nextModId = 1;
   }
-  var len = m.length || (m.statsOverride && m.statsOverride.length) || 110;
+  var CLASS_LEN = {
+    destroyer: 118, light_cruiser: 140, torpedo_cruiser: 162,
+    heavy_cruiser: 204, fast_battleship: 222, battleship: 263,
+    light_carrier: 205, carrier: 260, transport: 140
+  };
+  var fallbackLen = CLASS_LEN[m.classId] || 110;
+  var len = m.length || (m.statsOverride && m.statsOverride.length) || fallbackLen;
   var bm = m.beam || (m.statsOverride && m.statsOverride.beam) || (len / 8);
+  if (!m.length) {
+    setStatus('该 JSON 无 length/beam，按舰级估算：' + (m.classId || '未知'));
+  }
   document.getElementById('hLen').value = len;
   document.getElementById('hBeam').value = bm;
   genHull();
