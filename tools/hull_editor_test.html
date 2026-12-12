@@ -126,6 +126,17 @@ function draw() {
       ctx.fillStyle = 'rgba(80,140,180,0.12)';
       ctx.fill();
     }
+    if (!hullClosed && hullPts.length >= 2) {
+      var last = hullPts[hullPts.length - 1];
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = 'rgba(127, 209, 160, 0.5)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(sx(last[0]), sy(last[1]));
+      ctx.lineTo(sx(hullPts[0][0]), sy(hullPts[0][1]));
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
     ctx.strokeStyle = '#7fd1a0';
     ctx.lineWidth = 2;
     ctx.stroke();
@@ -201,6 +212,24 @@ cv.addEventListener('mousedown', function (e) {
   var px = nx((e.clientX - r.left) * CW / r.width), py = ny((e.clientY - r.top) * CH / r.height);
 
   if (mode === 'hull') {
+    // 点击顶点附近 → 拖动该顶点
+    for (var vi = 0; vi < hullPts.length; vi++) {
+      var dx = hullPts[vi][0] - px, dy = hullPts[vi][1] - py;
+      if (Math.hypot(dx, dy) * (CW - PAD * 2) < 10) {
+        drag = { type: 'vert', idx: vi };
+        return;
+      }
+    }
+    // 点击起点附近 → 闭合
+    if (!hullClosed && hullPts.length >= 3) {
+      var fdx = hullPts[0][0] - px, fdy = hullPts[0][1] - py;
+      if (Math.hypot(fdx, fdy) * (CW - PAD * 2) < 12) {
+        hullClosed = true;
+        setStatus('船壳已闭合');
+        draw();
+        return;
+      }
+    }
     hullPts.push([px, py]);
     hullClosed = false;
     draw();
@@ -257,6 +286,11 @@ cv.addEventListener('mousemove', function (e) {
   if (!drag) return;
   var r = cv.getBoundingClientRect();
   var px = nx((e.clientX - r.left) * CW / r.width), py = ny((e.clientY - r.top) * CH / r.height);
+  if (drag.type === 'vert') {
+    hullPts[drag.idx] = [px, py];
+    draw();
+    return;
+  }
   var m = modules[drag.idx];
   if (drag.type === 'move') {
     m.x = drag.mx + (px - drag.ox);
