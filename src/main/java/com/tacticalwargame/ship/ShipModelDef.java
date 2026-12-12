@@ -30,6 +30,25 @@ public class ShipModelDef {
     /** 新的武备配置：武器 + 座数（优先于 defaultWeapons）。 */
     private List<WeaponMount> weapons = new ArrayList<>();
 
+    /** 舰长（米），0 = 用舰级默认。 */
+    private double length = 0.0D;
+    /** 舰宽（米），0 = length / 8。 */
+    private double beam = 0.0D;
+    /** 吃水（米），鱼雷定深用。 */
+    private double draft = 0.0D;
+
+    public double getLength() {
+        return this.length;
+    }
+
+    public double getBeam() {
+        return this.beam;
+    }
+
+    public double getDraft() {
+        return this.draft;
+    }
+
     /** 搭载的水上侦察机数量（0 = 没有）。 */
     private int floatplanes = 0;
 

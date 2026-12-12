@@ -219,6 +219,9 @@ public final class ShipCatalog {
 
     /** 图标长度：由点成本推导，避免依赖枚举。 */
     public static double hullLengthOf(ShipModelDef model) {
+        if (model != null && model.getLength() > 0.0D) {
+            return model.getLength();
+        }
         int cost = getPointCost(model);
         return 90.0D + Math.max(0, cost) * 12.0D;
     }
