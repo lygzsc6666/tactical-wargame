@@ -690,36 +690,50 @@ public class BattleInstance {
 
         if (target == null) {
             shell.resolve(false, 0.0D);
-            this.recordSalvo(shell, false, null);
-            this.impacts.add(new Impact(shell.getId(), -1, shell.getImpactX(), shell.getImpactY(), false, 0.0D, false));
             Ship shooter = this.shipById(shell.getAttackerId());
-double missDx = shell.getImpactX() - target.getPosX();
-double missDy = shell.getImpactY() - target.getPosY();
-double missDist = Math.hypot(missDx, missDy);
-String missKind = "未命中";
-boolean farSide = false;
-if (shooter != null) {
-    double shotDist = Math.hypot(shell.getImpactX() - shooter.getPosX(),
-            shell.getImpactY() - shooter.getPosY());
-    double targetDist = Math.hypot(target.getPosX() - shooter.getPosX(),
-            target.getPosY() - shooter.getPosY());
-    farSide = shotDist > targetDist;
-    if (missDist < 80.0D) {
-        missKind = "近失弹";
-    } else if (missDist > 1000.0D) {
-        missKind = farSide ? "严重脱靶（偏远）" : "严重脱靶（偏近）";
-    } else if (missDist > 300.0D) {
-        missKind = farSide ? "大偏远" : "大偏近";
-    } else {
-        missKind = farSide ? "远弹" : "近弹";
-    }
-}
-this.recordSalvo(shell, false, farSide);
-                this.logTo(shell.getOwnerId(), "[炮击] " + missKind + "，未命中（偏离 " + Math.round(missDist) + " 米，落角 " + Math.round(shell.getImpactAngleDeg()) + "°）。");
+            Ship reference = null;
+            double refDist = Double.MAX_VALUE;
+            for (Ship ship : this.ships) {
+                if (!ship.isAlive() || ship.getOwnerId().equals(shell.getOwnerId())) {
+                    continue;
+                }
+                double d = Math.hypot(ship.getPosX() - shell.getImpactX(),
+                        ship.getPosY() - shell.getImpactY());
+                if (d < refDist) {
+                    refDist = d;
+                    reference = ship;
+                }
+            }
+            String missKind = "未命中";
+            Boolean farSide = null;
+            if (reference != null) {
+                boolean far = false;
+                if (shooter != null) {
+                    far = Math.hypot(shell.getImpactX() - shooter.getPosX(),
+                            shell.getImpactY() - shooter.getPosY())
+                            > Math.hypot(reference.getPosX() - shooter.getPosX(),
+                            reference.getPosY() - shooter.getPosY());
+                }
+                farSide = far;
+                if (refDist < 80.0D) {
+                    missKind = "近失弹";
+                } else if (refDist > 1000.0D) {
+                    missKind = far ? "严重脱靶（偏远）" : "严重脱靶（偏近）";
+                } else if (refDist > 300.0D) {
+                    missKind = far ? "大偏远" : "大偏近";
+                } else {
+                    missKind = far ? "远弹" : "近弹";
+                }
+            }
+            this.recordSalvo(shell, false, farSide);
+            String refText = reference == null ? "附近无敌舰"
+                    : "最近敌舰 " + Math.round(refDist) + " 米";
+            this.logTo(shell.getOwnerId(), "[炮击] " + missKind + "，未命中（" + refText
+                    + "，落角 " + Math.round(shell.getImpactAngleDeg()) + "°）。");
+            this.impacts.add(new Impact(shell.getId(), -1, shell.getImpactX(), shell.getImpactY(), false, 0.0D, false));
             this.notifyNearMiss(shell);
             return;
         }
-
         double damage = this.computeDamage(shell, target);
         boolean sunkBefore = target.isAlive();
         target.damage(damage);
@@ -747,9 +761,10 @@ this.recordSalvo(shell, false, farSide);
             this.log("[战况] 一艘战舰沉没。");
         } else if (damage > 0.0D) {
             this.recordSalvo(shell, true, null);
-                this.logTo(shell.getOwnerId(), "[炮击] 命中敌舰 " + targetName + "，伤害 " + Math.round(damage) + "，落角 " + Math.round(shell.getImpactAngleDeg()) + "°。");
+            this.logTo(shell.getOwnerId(), "[炮击] 命中敌舰 " + targetName + "，伤害 " + Math.round(damage) + "，落角 " + Math.round(shell.getImpactAngleDeg()) + "°。");
             this.logTo(target.getOwnerId(), "[战损] 我方 " + targetName + " 被击中，损失 " + Math.round(damage) + "。");
         } else {
+            this.recordSalvo(shell, true, null);
             this.logTo(shell.getOwnerId(), "[炮击] 命中敌舰 " + targetName + "，但未能击穿装甲。");
             this.logTo(target.getOwnerId(), "[战损] 我方 " + targetName + " 被命中，装甲挡下了这一发。");
         }
