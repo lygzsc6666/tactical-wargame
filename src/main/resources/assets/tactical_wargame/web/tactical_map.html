@@ -558,20 +558,30 @@
       var sx = worldToScreenX(x);
       var sy = worldToScreenY(y);
 
-      // 曳光尾迹（直线）
-      for (var k = 1; k <= 3; k++) {
-        var pk = Math.max(0, p - k * 0.015);
-        var xk = sh.sx + (sh.tx - sh.sx) * pk;
-        var yk = sh.sy + (sh.ty - sh.sy) * pk;
-        ctx.fillStyle = 'rgba(255, 240, 200, ' + (0.35 / k).toFixed(2) + ')';
-        ctx.beginPath();
-        ctx.arc(worldToScreenX(xk), worldToScreenY(yk), 1.4, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      // 曳光：连续渐隐线段（尾 → 头）
+      var tail = Math.max(0, p - 0.03);
+      var tx2 = sh.sx + (sh.tx - sh.sx) * tail;
+      var ty2 = sh.sy + (sh.ty - sh.sy) * tail;
+      var grad = ctx.createLinearGradient(worldToScreenX(tx2), worldToScreenY(ty2), sx, sy);
+      grad.addColorStop(0, 'rgba(255, 220, 150, 0)');
+      grad.addColorStop(1, 'rgba(255, 245, 210, 0.9)');
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(worldToScreenX(tx2), worldToScreenY(ty2));
+      ctx.lineTo(sx, sy);
+      ctx.stroke();
+      ctx.lineCap = 'butt';
 
+      // 弹头光点
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(sx, sy, 2.0, 0, Math.PI * 2);
+      ctx.arc(sx, sy, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 230, 170, 0.35)';
+      ctx.beginPath();
+      ctx.arc(sx, sy, 4.5, 0, Math.PI * 2);
       ctx.fill();
     }
   }
