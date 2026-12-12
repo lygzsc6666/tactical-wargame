@@ -609,7 +609,7 @@
         ctx.beginPath();
         ctx.arc(x, y, rr, 0, Math.PI * 2);
         ctx.stroke();
-        // 水柱：竖直短线，先升后落
+        // 水柱：竖直短线
         var colH = 26 * Math.sin(Math.PI * Math.min(1, p * 1.2));
         ctx.strokeStyle = 'rgba(200, 235, 255, ' + (0.5 * (1 - p)).toFixed(3) + ')';
         ctx.lineWidth = 2.5;
@@ -617,6 +617,19 @@
         ctx.moveTo(x, y);
         ctx.lineTo(x, y - colH);
         ctx.stroke();
+
+        // 水花粒子：8 个方向，抛物线上升后落回
+        var alphaDot = Math.max(0, 0.75 * (1 - p));
+        ctx.fillStyle = 'rgba(210, 240, 255, ' + alphaDot.toFixed(3) + ')';
+        for (var k = 0; k < 8; k++) {
+          var ang = (Math.PI * 2 / 8) * k + p * 0.6;
+          var spread = 6 + 26 * p;
+          var px = x + Math.cos(ang) * spread;
+          var py = y + Math.sin(ang) * spread * 0.45 - 34 * p * (1 - p) * 4;
+          ctx.beginPath();
+          ctx.arc(px, py, 1.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     }
   }
