@@ -171,6 +171,8 @@ public class BattleInstance {
         this.playerB = playerB;
         this.map = map;
         this.random = new Random(seed);
+        com.tacticalwargame.core.math.BallisticsTable.warmUp(
+                com.tacticalwargame.combat.WeaponCatalog.allMainGuns());
     }
 
     /**

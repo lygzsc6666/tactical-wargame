@@ -40,6 +40,22 @@ public final class BallisticsTable {
         }
     }
 
+    /** 预热：开局时为所有主炮生成弹道表，避免首炮卡顿。 */
+    public static void warmUp(java.util.Collection<WeaponProfile> weapons) {
+        if (weapons == null) {
+            return;
+        }
+        for (WeaponProfile weapon : weapons) {
+            if (weapon == null || weapon.isTorpedo()) {
+                continue;
+            }
+            try {
+                of(weapon);
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
     public static BallisticsTable of(WeaponProfile weapon) {
         String key = Math.round(weapon.caliber()) + ":" + Math.round(weapon.range());
         return CACHE.computeIfAbsent(key, ignored -> new BallisticsTable(weapon));
