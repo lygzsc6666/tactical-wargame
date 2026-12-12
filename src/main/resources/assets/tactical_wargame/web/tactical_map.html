@@ -553,23 +553,19 @@
         shells.splice(i, 1);
         continue;
       }
-      var dist = Math.hypot(sh.tx - sh.sx, sh.ty - sh.sy);
-      var lift = Math.min(140, dist * 0.05);   // 视觉弹道高度（米）
       var x = sh.sx + (sh.tx - sh.sx) * p;
       var y = sh.sy + (sh.ty - sh.sy) * p;
-      var h = Math.sin(Math.PI * p) * lift;
       var sx = worldToScreenX(x);
-      var sy = worldToScreenY(y) - h * zoom;
+      var sy = worldToScreenY(y);
 
-      // 曳光尾迹
+      // 曳光尾迹（直线）
       for (var k = 1; k <= 3; k++) {
         var pk = Math.max(0, p - k * 0.015);
         var xk = sh.sx + (sh.tx - sh.sx) * pk;
         var yk = sh.sy + (sh.ty - sh.sy) * pk;
-        var hk = Math.sin(Math.PI * pk) * lift;
         ctx.fillStyle = 'rgba(255, 240, 200, ' + (0.35 / k).toFixed(2) + ')';
         ctx.beginPath();
-        ctx.arc(worldToScreenX(xk), worldToScreenY(yk) - hk * zoom, 1.4, 0, Math.PI * 2);
+        ctx.arc(worldToScreenX(xk), worldToScreenY(yk), 1.4, 0, Math.PI * 2);
         ctx.fill();
       }
 
