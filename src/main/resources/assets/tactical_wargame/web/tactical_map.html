@@ -896,6 +896,8 @@
       if (best.mine) {
         var idx = selected.indexOf(best.id);
         if (idx >= 0) selected.splice(idx, 1); else selected.push(best.id);
+      updatePanel();
+      needsRedraw = true;
       } else {
         targetId = best.id;
       }
@@ -963,6 +965,8 @@
         if (best.mine) {
           var idx = selected.indexOf(best.id);
           if (idx >= 0) selected.splice(idx, 1); else selected.push(best.id);
+      updatePanel();
+      needsRedraw = true;
         } else {
           targetId = best.id;
         }

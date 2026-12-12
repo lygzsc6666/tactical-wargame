@@ -338,7 +338,9 @@ public class Ship {
     }
 
     public int getMainGunCooldown() {
-        return this.mainGunCooldown;
+        WeaponProfile gun = findFirstWeapon(false);
+        int cd = gun == null ? 0 : this.cooldownMap.getOrDefault(gun.id(), 0);
+        return Math.max(this.mainGunCooldown, cd);
     }
 
     public int getTorpedoCooldown() {
