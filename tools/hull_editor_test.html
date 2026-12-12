@@ -46,6 +46,7 @@
       </select>
     </label>
     <label class="r"><span>壳厚 mm</span><input id="hThk" type="number" value="25"></label>
+    <label class="r"><span>甲板 mm</span><input id="hDeck" type="number" value="30"></label>
     <button id="regen">重新生成船壳</button>
     <div class="row2" style="margin-top:6px;">
       <input type="file" id="importFile" accept=".json">
@@ -379,7 +380,9 @@ function buildJson() {
   var p = params();
   return {
     hull: { length: p.length, beam: p.beam, bow: p.bow, stern: p.stern,
-            thickness: p.thickness, points: hullPts },
+            thickness: p.thickness,
+            deckArmor: Number(document.getElementById('hDeck').value) || 0,
+            points: hullPts },
     armor: { plates: plates },
     modules: modules
   };
@@ -413,6 +416,7 @@ document.getElementById('importBtn').addEventListener('click', function () {
         if (h.bow) document.getElementById('hBow').value = h.bow;
         if (h.stern) document.getElementById('hStern').value = h.stern;
         if (h.thickness) document.getElementById('hThk').value = h.thickness;
+        document.getElementById('hDeck').value = h.deckArmor || 30;
         if (Array.isArray(h.points) && h.points.length > 2) hullPts = h.points;
         else genHull();
         plates = (obj.armor && obj.armor.plates) ? obj.armor.plates : [];
@@ -484,6 +488,7 @@ function applyImportedModel(index) {
   };
   var fallbackLen = CLASS_LEN[m.classId] || 110;
   var len = m.length || (m.statsOverride && m.statsOverride.length) || fallbackLen;
+  document.getElementById('hDeck').value = m.deckArmor || 30;
   var bm = m.beam || (m.statsOverride && m.statsOverride.beam) || (len / 8);
   if (!m.length) {
     setStatus('该 JSON 无 length/beam，按舰级估算：' + (m.classId || '未知'));

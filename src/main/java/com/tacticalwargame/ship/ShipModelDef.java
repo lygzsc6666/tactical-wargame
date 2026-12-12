@@ -36,6 +36,8 @@ public class ShipModelDef {
     private double beam = 0.0D;
     /** 吃水（米），鱼雷定深用。 */
     private double draft = 0.0D;
+    /** 甲板装甲（mm），水平装甲，按历史数据填。 */
+    private double deckArmor = 0.0D;
 
     public double getLength() {
         return this.length;
@@ -47,6 +49,10 @@ public class ShipModelDef {
 
     public double getDraft() {
         return this.draft;
+    }
+
+    public double getDeckArmor() {
+        return this.deckArmor;
     }
 
     /** 搭载的水上侦察机数量（0 = 没有）。 */
