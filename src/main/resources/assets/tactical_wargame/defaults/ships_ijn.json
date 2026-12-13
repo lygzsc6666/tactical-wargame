@@ -282,7 +282,9 @@
                        "beltArmor":  127,
                        "beltIncline":  11,
                        "citadelStart":  0.2,
-                       "citadelEnd":  0.88
+                       "citadelEnd":  0.88,
+                       "beltForwardArmor":  76.2,
+                       "beltSplit":  0.47
                    },
                    {
                        "modelId":  "kingo",
