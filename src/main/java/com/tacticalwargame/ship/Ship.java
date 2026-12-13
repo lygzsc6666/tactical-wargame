@@ -35,6 +35,7 @@ public class Ship {
     private double ctPosition = 0.0D;
     private double turretArmor = 0.0D;
     private double ctArmor = 0.0D;
+    private double armorFactor = 1.0D;
     private double citadelStart = 0.0D;
     private double citadelEnd = 0.0D;
     private final double hullLength;
@@ -158,6 +159,14 @@ public class Ship {
     /** 每段：{from, to, armor, incline}。 */
     public java.util.List<double[]> getBeltZones() {
         return this.beltZones;
+    }
+
+    public void setArmorFactor(double factor) {
+        this.armorFactor = Math.max(0.5D, factor);
+    }
+
+    public double getArmorFactor() {
+        return this.armorFactor;
     }
 
     public void setModules(java.util.List<Double> turrets, double ctPos, double turretArmor, double ctArmor) {

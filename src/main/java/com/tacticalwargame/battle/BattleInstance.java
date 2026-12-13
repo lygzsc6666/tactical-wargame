@@ -394,6 +394,7 @@ public class BattleInstance {
         ship.setBeltIncline(model.getBeltIncline());
         ship.setModules(model.getTurretPositions(), model.getCtPosition(),
                 model.getTurretArmor(), model.getCtArmor());
+        ship.setArmorFactor(model.getArmorFactor());
         if (model.getCitadelEnd() > model.getCitadelStart()) {
             ship.setCitadel(model.getCitadelStart(), model.getCitadelEnd());
         }
@@ -830,6 +831,7 @@ public class BattleInstance {
                         Math.min(85.0D, sideIncidence)));
             }
         }
+        armorMm *= target.getArmorFactor();
         CombatMath.Penetration pen = CombatMath.penetration(hitProfile, shell.getImpactSpeed(),
                 fallAngle, deckHit, armorMm);
         // 有实测穿深表时优先查表
@@ -886,6 +888,8 @@ public class BattleInstance {
             pen = new CombatMath.Penetration(all, !all && partial, false, pen.penMm(), cumulative);
         }
 
+        boolean overpen = pen.penetrated() && hitProfile.fuzeSensitivity() > 0.0D
+                && armorMm < hitProfile.fuzeSensitivity();
         String penText;
         if (pen.penetrated()) {
             penText = "击穿" + aspect;
@@ -905,8 +909,9 @@ public class BattleInstance {
         if (moduleName != null && pen.penetrated()) {
             damageMultiplierModule = 1.3D;
         }
+        double overpenMul = overpen ? 0.5D : 1.0D;
         double damage = (pen.penetrated() ? rawDamage
-                : (pen.partial() ? rawDamage * 0.5D : (pen.bounced() ? 0.0D : rawDamage * 0.15D))) * damageMultiplierModule;
+                : (pen.partial() ? rawDamage * 0.5D : (pen.bounced() ? 0.0D : rawDamage * 0.15D))) * damageMultiplierModule * overpenMul;
         boolean sunkBefore = target.isAlive();
         target.damage(damage);
         boolean sunk = sunkBefore && !target.isAlive();

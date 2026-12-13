@@ -29,6 +29,7 @@ public class WeaponConfig {
     public double ballisticK = 0.0D;
     public double dragScale = 1.0D;
     public double explosiveMass = 0.0D;
+    public double fuzeSensitivity = 0.0D;
     public double shellMass = 0.0D;
     public String shellType = "";
 
@@ -36,7 +37,7 @@ public class WeaponConfig {
         int ticks = this.reloadTime > 1000.0D
                 ? (int) Math.round(this.reloadTime)
                 : (int) Math.round(this.reloadTime * 20.0D);
-        com.tacticalwargame.core.combat.ShellSpecs.put(this.id, this.shellMass, this.shellType, this.dragScale, this.explosiveMass);
+        com.tacticalwargame.core.combat.ShellSpecs.put(this.id, this.shellMass, this.shellType, this.dragScale, this.explosiveMass, this.fuzeSensitivity);
         double caliber = this.caliber > 0 ? this.caliber : inferCaliber(this.name);
         return new WeaponProfile(this.id, this.name, this.type, this.damage, this.range,
                 this.dispersion, Math.max(1, ticks), this.projectileSpeed,

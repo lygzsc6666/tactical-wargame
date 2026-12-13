@@ -33,6 +33,11 @@ public record WeaponProfile(String id,
     }
 
     /** 炮口初速（m/s）：未配置时按口径估算。 */
+    /** 引信灵敏度（mm 装甲），打更薄的板会过穿不引爆。 */
+    public double fuzeSensitivity() {
+        return ShellSpecs.fuze(this.id, 0.0D);
+    }
+
     /** 装药量（kg TNT 当量）。 */
     public double explosiveMass() {
         return ShellSpecs.explosive(this.id, 0.0D);

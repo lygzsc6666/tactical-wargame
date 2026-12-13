@@ -185,7 +185,8 @@
                        "turretPositions":  [
 
                                            ],
-                       "ctPosition":  0
+                       "ctPosition":  0,
+                       "armorFactor":  1
                    },
                    {
                        "modelId":  "kitakami",
@@ -221,7 +222,8 @@
                        "turretPositions":  [
 
                                            ],
-                       "ctPosition":  0
+                       "ctPosition":  0,
+                       "armorFactor":  1
                    },
                    {
                        "modelId":  "夕张",
@@ -256,7 +258,8 @@
                        "turretPositions":  [
 
                                            ],
-                       "ctPosition":  0
+                       "ctPosition":  0,
+                       "armorFactor":  1
                    },
                    {
                        "modelId":  "takao",
@@ -326,7 +329,8 @@
                        "turretPositions":  [
 
                                            ],
-                       "ctPosition":  0
+                       "ctPosition":  0,
+                       "armorFactor":  1.05
                    },
                    {
                        "modelId":  "kingo",
@@ -410,7 +414,8 @@
                        "turretPositions":  [
 
                                            ],
-                       "ctPosition":  0
+                       "ctPosition":  0,
+                       "armorFactor":  1.1
                    }
                ]
 }
