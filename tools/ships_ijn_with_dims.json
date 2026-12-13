@@ -362,6 +362,10 @@
                        "turretIncline":  13,
                        "deckLayers":  [
                                           {
+                                              "thickness":  35,
+                                              "incline":  0
+                                          },
+                                          {
                                               "thickness":  83,
                                               "incline":  0
                                           },
