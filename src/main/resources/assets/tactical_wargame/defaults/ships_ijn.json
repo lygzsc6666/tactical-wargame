@@ -281,10 +281,30 @@
                        "deckArmor":  40,
                        "beltArmor":  127,
                        "beltIncline":  11,
-                       "citadelStart":  0.2,
+                       "citadelStart":  0.18,
                        "citadelEnd":  0.88,
                        "beltForwardArmor":  76.2,
-                       "beltSplit":  0.47
+                       "beltSplit":  0.47,
+                       "beltZones":  [
+                                         {
+                                             "from":  0.18,
+                                             "to":  0.45,
+                                             "armor":  101.6,
+                                             "incline":  12
+                                         },
+                                         {
+                                             "from":  0.45,
+                                             "to":  0.72,
+                                             "armor":  76.2,
+                                             "incline":  12
+                                         },
+                                         {
+                                             "from":  0.72,
+                                             "to":  0.88,
+                                             "armor":  127,
+                                             "incline":  11
+                                         }
+                                     ]
                    },
                    {
                        "modelId":  "kingo",
