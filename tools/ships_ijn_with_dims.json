@@ -289,8 +289,8 @@
                                          {
                                              "from":  0.18,
                                              "to":  0.28,
-                                             "armor":  101.6,
-                                             "incline":  12
+                                             "armor":  127,
+                                             "incline":  11
                                          },
                                          {
                                              "from":  0.28,
@@ -301,8 +301,8 @@
                                          {
                                              "from":  0.38,
                                              "to":  0.88,
-                                             "armor":  127,
-                                             "incline":  11
+                                             "armor":  101.6,
+                                             "incline":  12
                                          }
                                      ]
                    },
