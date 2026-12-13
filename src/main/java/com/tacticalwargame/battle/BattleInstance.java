@@ -776,7 +776,8 @@ public class BattleInstance {
         double hRad = Math.toRadians(target.getHeading());
         double fwdX = Math.sin(hRad);
         double fwdY = -Math.cos(hRad);
-        double along = (inDx / inLen) * fwdX + (inDy / inLen) * fwdY;
+        // 落点相对舰体中心的纵向位置：+1 = 舰艏，-1 = 舰艉
+        double along = 1.0D - 2.0D * alongForHit;
         // 水平入射角：弹道水平方向与舷侧法线的夹角
         double beamX = -fwdY;
         double beamY = fwdX;
