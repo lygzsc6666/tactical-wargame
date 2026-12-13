@@ -329,7 +329,32 @@
                        "bow":  "straight",
                        "stern":  "cruiser",
                        "deckArmor":  57,
-                       "beltArmor":  203
+                       "beltArmor":  203,
+                       "beltIncline":  3,
+                       "beltForwardArmor":  76,
+                       "beltSplit":  0.2,
+                       "citadelStart":  0.2,
+                       "citadelEnd":  0.85,
+                       "beltZones":  [
+                                         {
+                                             "from":  0,
+                                             "to":  0.2,
+                                             "armor":  76,
+                                             "incline":  17
+                                         },
+                                         {
+                                             "from":  0.2,
+                                             "to":  0.85,
+                                             "armor":  203,
+                                             "incline":  3
+                                         },
+                                         {
+                                             "from":  0.85,
+                                             "to":  1,
+                                             "armor":  76,
+                                             "incline":  17
+                                         }
+                                     ]
                    }
                ]
 }
