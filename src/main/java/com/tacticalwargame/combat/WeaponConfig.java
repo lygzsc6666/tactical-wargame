@@ -25,6 +25,8 @@ public class WeaponConfig {
     public double projectileSpeed = 800.0D;
     public int ammo = 120;
     public int salvoCount = 1;
+    public double caliber = 0.0D;
+    public double ballisticK = 0.0D;
     public double shellMass = 0.0D;
     public String shellType = "";
 
@@ -33,9 +35,29 @@ public class WeaponConfig {
                 ? (int) Math.round(this.reloadTime)
                 : (int) Math.round(this.reloadTime * 20.0D);
         com.tacticalwargame.core.combat.ShellSpecs.put(this.id, this.shellMass, this.shellType);
+        double caliber = this.caliber > 0 ? this.caliber : inferCaliber(this.name);
         return new WeaponProfile(this.id, this.name, this.type, this.damage, this.range,
                 this.dispersion, Math.max(1, ticks), this.projectileSpeed,
-                Math.max(1, this.ammo), Math.max(1, this.salvoCount));
+                Math.max(1, this.ammo), Math.max(1, this.salvoCount),
+                caliber, this.ballisticK);
+    }
+
+    /** 从名称推断口径（mm），兼容旧配置没写 caliber。 */
+    private static double inferCaliber(String name) {
+        if (name == null) {
+            return 0.0D;
+        }
+        java.util.regex.Matcher mm = java.util.regex.Pattern
+                .compile("(\\d+(?:\\.\\d+)?)\\s*mm").matcher(name);
+        if (mm.find()) {
+            return Double.parseDouble(mm.group(1));
+        }
+        java.util.regex.Matcher cm = java.util.regex.Pattern
+                .compile("(\\d+(?:\\.\\d+)?)\\s*cm").matcher(name);
+        if (cm.find()) {
+            return Double.parseDouble(cm.group(1)) * 10.0D;
+        }
+        return 0.0D;
     }
 
     /** 一个文件可以是单个对象，也可以是数组。 */
