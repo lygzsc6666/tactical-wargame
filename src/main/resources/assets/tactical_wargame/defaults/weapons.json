@@ -176,5 +176,22 @@
         "ballisticK":  0,
         "ammo":  6,
         "salvoCount":  3
+    },
+    {
+        "id":  "mk6_406gun",
+        "name":  "16英寸/45倍径 Mk6",
+        "type":  "MAIN_GUN",
+        "damage":  3000,
+        "range":  36900,
+        "dispersion":  90,
+        "reloadTime":  30,
+        "projectileSpeed":  701,
+        "caliber":  406,
+        "ballisticK":  0,
+        "ammo":  100,
+        "salvoCount":  3,
+        "shellMass":  1225,
+        "shellType":  "AP",
+        "dragScale":  0.55
     }
 ]
