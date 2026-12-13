@@ -74,6 +74,7 @@ public final class WeaponCatalogLoader {
             }
         }
         WeaponCatalog.loadDefinitions(weapons);
+        PenetrationTables.load();
         LOGGER.info("[战术兵棋] 武器库加载完成：{} 件（目录 {}）", WeaponCatalog.size(), dir);
         return WeaponCatalog.size();
     }

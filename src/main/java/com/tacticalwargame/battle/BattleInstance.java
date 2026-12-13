@@ -775,6 +775,25 @@ public class BattleInstance {
         }
         CombatMath.Penetration pen = CombatMath.penetration(hitProfile, shell.getImpactSpeed(),
                 fallAngle, deckHit, armorMm);
+        // 有实测穿深表时优先查表
+        double tableDistance = Math.hypot(target.getPosX() - shell.getStartX(),
+                target.getPosY() - shell.getStartY());
+        com.tacticalwargame.combat.PenetrationTables.Entry penTable =
+                com.tacticalwargame.combat.PenetrationTables.get(hitProfile.id());
+        if (penTable != null) {
+            double incidence = deckHit ? fallAngle : 0.0D;
+            double kinetic = com.tacticalwargame.combat.PenetrationTables
+                    .kineticPen(penTable, tableDistance, incidence);
+            if (kinetic >= 0.0D) {
+                double total = kinetic + penTable.blast;
+                boolean ricochet = !deckHit && penTable.ricochetAngle > 0.0D
+                        && fallAngle >= penTable.ricochetAngle;
+                double effective = pen.effectiveArmorMm();
+                boolean penetrated = !ricochet && total >= effective;
+                boolean partial = !penetrated && !ricochet && total >= effective * 0.7D;
+                pen = new CombatMath.Penetration(penetrated, partial, ricochet, total, effective);
+            }
+        }
         String penText;
         if (pen.penetrated()) {
             penText = "击穿" + aspect;

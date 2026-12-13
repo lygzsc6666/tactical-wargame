@@ -1,0 +1,111 @@
+package com.tacticalwargame.combat;
+
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
+import com.mojang.logging.LogUtils;
+import net.minecraftforge.fml.loading.FMLPaths;
+import org.slf4j.Logger;
+
+import java.io.InputStream;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * 表驱动穿深：按武器 id 查“入射角 + 距离”的动能穿深，外加固定爆炸穿深。
+ * 没有表的武器回退 CombatMath 的经验公式。
+ */
+public final class PenetrationTables {
+
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final Gson GSON = new Gson();
+    private static final Map<String, Entry> TABLES = new LinkedHashMap<>();
+
+    private PenetrationTables() {
+    }
+
+    /** 一门炮的穿深数据。 */
+    public static final class Entry {
+        public double blast = 0.0D;
+        public double[] ranges = new double[0];
+        public double[] p0 = new double[0];
+        public double[] p30 = new double[0];
+        public double[] p60 = new double[0];
+        /** 跳弹起始角（入射角，度）；0 表示不设。 */
+        public double ricochetAngle = 0.0D;
+    }
+
+    public static void load() {
+        TABLES.clear();
+        Path config = FMLPaths.CONFIGDIR.get()
+                .resolve("tactical_wargame").resolve("penetration.json");
+        try {
+            if (Files.exists(config)) {
+                try (Reader reader = Files.newBufferedReader(config, StandardCharsets.UTF_8)) {
+                    merge(GSON.fromJson(reader, new TypeToken<Map<String, Entry>>() {
+                    }.getType()));
+                }
+            } else {
+                try (InputStream in = PenetrationTables.class.getResourceAsStream(
+                        "/assets/tactical_wargame/defaults/penetration.json")) {
+                    if (in != null) {
+                        String text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+                        merge(GSON.fromJson(text, new TypeToken<Map<String, Entry>>() {
+                        }.getType()));
+                    }
+                }
+                Files.createDirectories(config.getParent());
+                try (InputStream in = PenetrationTables.class.getResourceAsStream(
+                        "/assets/tactical_wargame/defaults/penetration.json")) {
+                    if (in != null) {
+                        Files.copy(in, config);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            LOGGER.error("[战术兵棋] 穿深表加载失败", e);
+        }
+        LOGGER.info("[战术兵棋] 穿深表加载完成：{} 件", TABLES.size());
+    }
+
+    private static void merge(Map<String, Entry> map) {
+        if (map != null) {
+            TABLES.putAll(map);
+        }
+    }
+
+    public static Entry get(String weaponId) {
+        return weaponId == null ? null : TABLES.get(weaponId);
+    }
+
+    /** 插值：返回动能穿深；没有数据返回 -1。 */
+    public static double kineticPen(Entry entry, double distance, double incidenceDeg) {
+        if (entry == null || entry.ranges == null || entry.ranges.length == 0) {
+            return -1.0D;
+        }
+        double[] curve = entry.p0;
+        if (incidenceDeg >= 45.0D) {
+            curve = entry.p60;
+        } else if (incidenceDeg >= 15.0D) {
+            curve = entry.p30;
+        }
+        if (curve == null || curve.length != entry.ranges.length) {
+            return -1.0D;
+        }
+        double d = Math.max(0.0D, distance);
+        if (d <= entry.ranges[0]) {
+            return curve[0];
+        }
+        for (int i = 1; i < entry.ranges.length; i++) {
+            if (d <= entry.ranges[i]) {
+                double span = entry.ranges[i] - entry.ranges[i - 1];
+                double t = span <= 1.0E-6D ? 0.0D : (d - entry.ranges[i - 1]) / span;
+                return curve[i - 1] + (curve[i] - curve[i - 1]) * t;
+            }
+        }
+        return curve[curve.length - 1];
+    }
+}
