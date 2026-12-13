@@ -781,7 +781,8 @@ public class BattleInstance {
         com.tacticalwargame.combat.PenetrationTables.Entry penTable =
                 com.tacticalwargame.combat.PenetrationTables.get(hitProfile.id());
         if (penTable != null) {
-            double incidence = deckHit ? fallAngle : 0.0D;
+            // 表里的角度是“与装甲法线的夹角”：舷侧法线水平，甲板法线垂直
+            double incidence = deckHit ? (90.0D - fallAngle) : fallAngle;
             double kinetic = com.tacticalwargame.combat.PenetrationTables
                     .kineticPen(penTable, tableDistance, incidence);
             if (kinetic >= 0.0D) {
