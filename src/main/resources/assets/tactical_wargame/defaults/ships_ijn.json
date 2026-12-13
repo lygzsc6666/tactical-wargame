@@ -357,7 +357,9 @@
                                      ],
                        "upperBeltArmor":  152,
                        "upperBeltStart":  0.2,
-                       "upperBeltEnd":  0.78
+                       "upperBeltEnd":  0.78,
+                       "turretArmor":  254,
+                       "turretIncline":  13
                    }
                ]
 }
