@@ -81,6 +81,22 @@ public final class PenetrationTables {
         return weaponId == null ? null : TABLES.get(weaponId);
     }
 
+    /** 跳弹概率：ricochetAngle 处 0%，+2° 处 100%，中间线性。 */
+    public static double ricochetChance(Entry entry, double angleDeg) {
+        if (entry == null || entry.ricochetAngle <= 0.0D) {
+            return 0.0D;
+        }
+        double start = entry.ricochetAngle;
+        double end = start + 2.0D;
+        if (angleDeg <= start) {
+            return 0.0D;
+        }
+        if (angleDeg >= end) {
+            return 1.0D;
+        }
+        return (angleDeg - start) / (end - start);
+    }
+
     /** 插值：返回动能穿深；没有数据返回 -1。 */
     public static double kineticPen(Entry entry, double distance, double incidenceDeg) {
         if (entry == null || entry.ranges == null || entry.ranges.length == 0) {

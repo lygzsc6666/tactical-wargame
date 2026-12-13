@@ -786,8 +786,11 @@ public class BattleInstance {
                     .kineticPen(penTable, tableDistance, incidence);
             if (kinetic >= 0.0D) {
                 double total = kinetic + penTable.blast;
-                boolean ricochet = !deckHit && penTable.ricochetAngle > 0.0D
-                        && fallAngle >= penTable.ricochetAngle;
+                double ricochetChance = deckHit ? 0.0D
+                        : com.tacticalwargame.combat.PenetrationTables
+                        .ricochetChance(penTable, fallAngle);
+                boolean ricochet = ricochetChance >= 1.0D
+                        || (ricochetChance > 0.0D && this.random.nextDouble() < ricochetChance);
                 double effective = pen.effectiveArmorMm();
                 boolean penetrated = !ricochet && total >= effective;
                 boolean partial = !penetrated && !ricochet && total >= effective * 0.7D;
