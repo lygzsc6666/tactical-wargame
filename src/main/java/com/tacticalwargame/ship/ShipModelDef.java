@@ -43,6 +43,10 @@ public class ShipModelDef {
     /** 炮塔装甲（mm，预留给模块损伤）。 */
     private double turretArmor = 0.0D;
     /** 装甲盒范围（沿舰长 0=艏,1=艉），<=0 表示全舰。 */
+    /** 舷侧装甲安装角（度）。 */
+    private double beltIncline = 0.0D;
+    /** 甲板装甲安装角（度）。 */
+    private double deckIncline = 0.0D;
     /** 指挥塔装甲（mm）。 */
     private double ctArmor = 0.0D;
     private double citadelStart = 0.0D;
@@ -70,6 +74,14 @@ public class ShipModelDef {
 
     public double getTurretArmor() {
         return this.turretArmor;
+    }
+
+    public double getBeltIncline() {
+        return this.beltIncline;
+    }
+
+    public double getDeckIncline() {
+        return this.deckIncline;
     }
 
     public double getCtArmor() {

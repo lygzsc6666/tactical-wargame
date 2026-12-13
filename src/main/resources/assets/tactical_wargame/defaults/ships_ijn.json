@@ -279,7 +279,10 @@
                        "bow":  "clipper",
                        "stern":  "cruiser",
                        "deckArmor":  40,
-                       "beltArmor":  110
+                       "beltArmor":  127,
+                       "beltIncline":  11,
+                       "citadelStart":  0.2,
+                       "citadelEnd":  0.88
                    },
                    {
                        "modelId":  "kingo",
