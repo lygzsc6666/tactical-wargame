@@ -786,7 +786,8 @@ public class BattleInstance {
             double kinetic = com.tacticalwargame.combat.PenetrationTables
                     .kineticPen(penTable, tableDistance, incidence);
             if (kinetic >= 0.0D) {
-                double total = kinetic + penTable.blast;
+                boolean apShell = "AP".equalsIgnoreCase(hitProfile.shellType());
+                double total = kinetic + (apShell ? 0.0D : penTable.blast);
                 double ricochetChance = deckHit ? 0.0D
                         : com.tacticalwargame.combat.PenetrationTables
                         .ricochetChance(penTable, fallAngle);
