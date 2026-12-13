@@ -374,9 +374,12 @@ public class BattleInstance {
         double hullLength = ShipCatalog.hullLengthOf(model);
         double hitRadius = ShipCatalog.hitRadiusOf(model);
         int salvo = ShipCatalog.salvoCountOf(model);
-        return new Ship(GLOBAL_SHIP_ID.getAndIncrement(), ownerId, modelId, model.getClassId(),
+        Ship ship = new Ship(GLOBAL_SHIP_ID.getAndIncrement(), ownerId, modelId, model.getClassId(),
                 model.getDisplayName(), stats, hullLength, hitRadius, salvo,
                 LoadoutResolver.resolve(modelId), spawnX, spawnY, heading);
+        ship.setDeckArmor(model.getDeckArmor());
+        ship.setBeltArmor(model.getBeltArmor());
+        return ship;
     }
 
     public Ship createShip(String modelId, UUID ownerId, double spawnX, double spawnY) {
@@ -736,7 +739,29 @@ public class BattleInstance {
             this.notifyNearMiss(shell);
             return;
         }
-        double damage = this.computeDamage(shell, target);
+        Ship hitAttacker = this.shipById(shell.getAttackerId());
+        WeaponProfile hitProfile = hitAttacker == null ? null : hitAttacker.findWeapon(shell.getWeaponId());
+        if (hitProfile == null) {
+            hitProfile = WeaponCatalog.defaultGun();
+        }
+        double fallAngle = shell.getImpactAngleDeg();
+        boolean deckHit = fallAngle > 45.0D;
+        double armorMm = deckHit ? target.getDeckArmor() : target.getBeltArmor();
+        CombatMath.Penetration pen = CombatMath.penetration(hitProfile, shell.getImpactSpeed(),
+                fallAngle, deckHit, armorMm);
+        String penText;
+        if (pen.penetrated()) {
+            penText = "击穿" + (deckHit ? "甲板" : "舷侧");
+        } else if (pen.partial()) {
+            penText = "半穿" + (deckHit ? "甲板" : "舷侧");
+        } else if (pen.bounced()) {
+            penText = "跳弹";
+        } else {
+            penText = "未击穿";
+        }
+        double rawDamage = this.computeDamage(shell, target);
+        double damage = pen.penetrated() ? rawDamage
+                : (pen.partial() ? rawDamage * 0.5D : (pen.bounced() ? 0.0D : rawDamage * 0.15D));
         boolean sunkBefore = target.isAlive();
         target.damage(damage);
         boolean sunk = sunkBefore && !target.isAlive();
@@ -763,11 +788,11 @@ public class BattleInstance {
             this.log("[战况] 一艘战舰沉没。");
         } else if (damage > 0.0D) {
             this.recordSalvo(shell, true, null);
-            this.logTo(shell.getOwnerId(), "[炮击] 命中敌舰 " + targetName + "，伤害 " + Math.round(damage) + "，落角 " + Math.round(shell.getImpactAngleDeg()) + "°。");
+            this.logTo(shell.getOwnerId(), "[炮击] 命中敌舰 " + targetName + "，" + penText + "，伤害 " + Math.round(damage) + "（穿深 " + Math.round(pen.penMm()) + " / 等效 " + Math.round(pen.effectiveArmorMm()) + " mm，落角 " + Math.round(shell.getImpactAngleDeg()) + "°）。");
             this.logTo(target.getOwnerId(), "[战损] 我方 " + targetName + " 被击中，损失 " + Math.round(damage) + "。");
         } else {
             this.recordSalvo(shell, true, null);
-            this.logTo(shell.getOwnerId(), "[炮击] 命中敌舰 " + targetName + "，但未能击穿装甲。");
+            this.logTo(shell.getOwnerId(), "[炮击] 命中敌舰 " + targetName + "，" + penText + "（穿深 " + Math.round(pen.penMm()) + " / 等效 " + Math.round(pen.effectiveArmorMm()) + " mm）。");
             this.logTo(target.getOwnerId(), "[战损] 我方 " + targetName + " 被命中，装甲挡下了这一发。");
         }
     }

@@ -39,6 +39,44 @@ public final class CombatMath {
      * 穿深阶梯：穿透力 = damage × 衰减，与装甲比较。
      * ≥ 装甲×10 全伤；≥ ×5 六成；≥ ×2 两成半；否则跳弹。
      */
+    /** 穿甲判定结果。 */
+    public record Penetration(boolean penetrated, boolean partial, boolean bounced,
+                              double penMm, double effectiveArmorMm) {
+    }
+
+    /** 半简化穿甲：pen = 1.5 · m^0.8 · v^1.2 / d^1.3（HE ×0.35，鱼雷视为全穿）。 */
+    public static Penetration penetration(WeaponProfile weapon, double impactSpeed,
+                                          double fallAngleDeg, boolean deck, double armorMm) {
+        if (weapon == null) {
+            return new Penetration(false, false, false, 0.0D, armorMm);
+        }
+        double armor = Math.max(1.0D, armorMm);
+        double effective = armor;
+        if (deck) {
+            double cos = Math.cos(Math.toRadians(Math.min(85.0D, Math.max(0.0D, fallAngleDeg))));
+            effective = armor / Math.max(0.15D, cos);
+        }
+        if (weapon.isTorpedo()) {
+            return new Penetration(true, false, false, 9999.0D, effective);
+        }
+        double mass = Math.max(1.0D, weapon.shellMass());
+        double caliber = Math.max(20.0D, weapon.caliber());
+        double speed = Math.max(50.0D, impactSpeed > 0.0D ? impactSpeed : weapon.muzzleVelocity());
+        double pen = 1.5D * Math.pow(mass, 0.8D) * Math.pow(speed, 1.2D) / Math.pow(caliber, 1.3D);
+        if (!"AP".equalsIgnoreCase(weapon.shellType())) {
+            pen *= 0.35D;
+        }
+        if (!deck && "AP".equalsIgnoreCase(weapon.shellType()) && fallAngleDeg > 60.0D) {
+            return new Penetration(false, false, true, pen, effective);
+        }
+        if (pen >= effective) {
+            return new Penetration(true, false, false, pen, effective);
+        }
+        if (pen >= effective * 0.7D) {
+            return new Penetration(false, true, false, pen, effective);
+        }
+        return new Penetration(false, false, false, pen, effective);
+    }
     public static double penetrationDamage(WeaponProfile weapon, double armor, double distance) {
         if (weapon == null) {
             return 0.0D;

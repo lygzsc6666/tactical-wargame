@@ -26,6 +26,8 @@ public class Ship {
     private final String classId;
     private final String displayName;
     private final ShipStats stats;
+    private double deckArmor;
+    private double beltArmor;
     private final double hullLength;
     private final double hitRadius;
     /** 主炮一次齐射的炮弹数（驱逐 2 / 巡洋 3 / 战列 4）。 */
@@ -138,6 +140,30 @@ public class Ship {
 
     public ShipStats getStats() {
         return this.stats;
+    }
+
+    public void setBeltArmor(double beltArmor) {
+        this.beltArmor = Math.max(0.0D, beltArmor);
+    }
+
+    /** 舷侧装甲 mm；未配置时按游戏装甲值 ×2 估算。 */
+    public double getBeltArmor() {
+        if (this.beltArmor > 0.0D) {
+            return this.beltArmor;
+        }
+        return Math.max(10.0D, this.stats.getArmor() * 2.0D);
+    }
+
+    public void setDeckArmor(double deckArmor) {
+        this.deckArmor = Math.max(0.0D, deckArmor);
+    }
+
+    /** 甲板装甲 mm；未配置时按舷侧的 35% 估算。 */
+    public double getDeckArmor() {
+        if (this.deckArmor > 0.0D) {
+            return this.deckArmor;
+        }
+        return Math.max(10.0D, this.stats.getArmor() * 0.35D);
     }
 
     public double getHullLength() {

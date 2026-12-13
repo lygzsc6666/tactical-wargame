@@ -179,7 +179,8 @@
                        "draft":  3.2,
                        "bow":  "clipper",
                        "stern":  "cruiser",
-                       "deckArmor":  29
+                       "deckArmor":  29,
+                       "beltArmor":  15
                    },
                    {
                        "modelId":  "kitakami",
@@ -206,7 +207,8 @@
                        "draft":  4.8,
                        "bow":  "straight",
                        "stern":  "cruiser",
-                       "deckArmor":  29
+                       "deckArmor":  29,
+                       "beltArmor":  64
                    },
                    {
                        "modelId":  "夕张",
@@ -233,7 +235,8 @@
                        "draft":  3.9,
                        "bow":  "clipper",
                        "stern":  "cruiser",
-                       "deckArmor":  25
+                       "deckArmor":  25,
+                       "beltArmor":  38
                    },
                    {
                        "modelId":  "takao",
@@ -267,7 +270,8 @@
                        "draft":  6.3,
                        "bow":  "clipper",
                        "stern":  "cruiser",
-                       "deckArmor":  40
+                       "deckArmor":  40,
+                       "beltArmor":  110
                    },
                    {
                        "modelId":  "kingo",
@@ -288,7 +292,8 @@
                        "draft":  9.7,
                        "bow":  "straight",
                        "stern":  "cruiser",
-                       "deckArmor":  57
+                       "deckArmor":  57,
+                       "beltArmor":  203
                    }
                ]
 }
