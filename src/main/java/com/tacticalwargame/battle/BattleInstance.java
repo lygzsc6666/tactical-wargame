@@ -786,6 +786,15 @@ public class BattleInstance {
             double kinetic = com.tacticalwargame.combat.PenetrationTables
                     .kineticPen(penTable, tableDistance, incidence);
             if (kinetic >= 0.0D) {
+                // 超过表尾：按落速比衰减外推
+                double tableMax = penTable.ranges[penTable.ranges.length - 1];
+                if (tableDistance > tableMax) {
+                    double[] atMax = com.tacticalwargame.core.math.BallisticsTable
+                            .of(hitProfile).lookup(tableMax);
+                    if (atMax[2] > 1.0D) {
+                        kinetic *= Math.pow(shell.getImpactSpeed() / atMax[2], 1.2D);
+                    }
+                }
                 boolean apShell = "AP".equalsIgnoreCase(hitProfile.shellType());
                 double total = kinetic + (apShell ? 0.0D : penTable.blast);
                 double ricochetChance = deckHit ? 0.0D
