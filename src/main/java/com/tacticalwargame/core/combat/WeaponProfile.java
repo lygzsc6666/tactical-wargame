@@ -33,6 +33,11 @@ public record WeaponProfile(String id,
     }
 
     /** 炮口初速（m/s）：未配置时按口径估算。 */
+    /** 装药量（kg TNT 当量）。 */
+    public double explosiveMass() {
+        return ShellSpecs.explosive(this.id, 0.0D);
+    }
+
     /** 阻力缩放（1.0 = 原始模型，越小射程越远）。 */
     public double dragScale() {
         return ShellSpecs.dragScale(this.id, 1.0D);

@@ -14,7 +14,8 @@
         "salvoCount":  2,
         "shellMass":  23,
         "shellType":  "HE",
-        "dragScale":  1
+        "dragScale":  1,
+        "explosiveMass":  2.31
     },
     {
         "id":  "type93_torpedo",
@@ -45,7 +46,8 @@
         "salvoCount":  1,
         "shellMass":  38,
         "shellType":  "HE",
-        "dragScale":  1.2
+        "dragScale":  1.2,
+        "explosiveMass":  2.21
     },
     {
         "id":  "type3_203gun",
@@ -62,7 +64,8 @@
         "salvoCount":  2,
         "shellMass":  125.9,
         "shellType":  "AP",
-        "dragScale":  0.73
+        "dragScale":  0.73,
+        "explosiveMass":  3.25
     },
     {
         "id":  "type41_356gun",
@@ -79,7 +82,8 @@
         "salvoCount":  2,
         "shellMass":  671.3,
         "shellType":  "AP",
-        "dragScale":  0.66
+        "dragScale":  0.66,
+        "explosiveMass":  11.66
     },
     {
         "id":  "mk12_127gun",
@@ -96,7 +100,8 @@
         "salvoCount":  2,
         "shellMass":  25,
         "shellType":  "HE",
-        "dragScale":  1.04
+        "dragScale":  1.04,
+        "explosiveMass":  0.9065
     },
     {
         "id":  "mk16_152gun",
@@ -113,7 +118,8 @@
         "salvoCount":  3,
         "shellMass":  58.9,
         "shellType":  "AP",
-        "dragScale":  0.82
+        "dragScale":  0.82,
+        "explosiveMass":  0.884
     },
     {
         "id":  "mk14_203gun",
@@ -130,7 +136,8 @@
         "salvoCount":  3,
         "shellMass":  117.9,
         "shellType":  "AP",
-        "dragScale":  0.81
+        "dragScale":  0.81,
+        "explosiveMass":  1.65
     },
     {
         "id":  "mk7_406gun",
@@ -147,7 +154,8 @@
         "salvoCount":  3,
         "shellMass":  1225,
         "shellType":  "AP",
-        "dragScale":  0.7
+        "dragScale":  0.7,
+        "explosiveMass":  18.18
     },
     {
         "id":  "mk15_torpedo",
@@ -192,7 +200,8 @@
         "salvoCount":  3,
         "shellMass":  1225,
         "shellType":  "AP",
-        "dragScale":  0.55
+        "dragScale":  0.55,
+        "explosiveMass":  18.18
     },
     {
         "id":  "type4_152gun",
@@ -209,7 +218,8 @@
         "salvoCount":  2,
         "shellMass":  45.26,
         "shellType":  "HE",
-        "dragScale":  1
+        "dragScale":  1,
+        "explosiveMass":  2.92
     },
     {
         "id":  "type3_155gun",
@@ -226,6 +236,7 @@
         "salvoCount":  2,
         "shellMass":  55.79,
         "shellType":  "AP",
-        "dragScale":  0.95
+        "dragScale":  0.95,
+        "explosiveMass":  1.21
     }
 ]

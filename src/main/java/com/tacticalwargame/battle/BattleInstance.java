@@ -858,7 +858,11 @@ public class BattleInstance {
         } else {
             penText = "未击穿";
         }
-        double rawDamage = this.computeDamage(shell, target);
+        // 毁伤以装药量为主：击穿后内部爆炸
+        double explosive = hitProfile.explosiveMass();
+        double rawDamage = explosive > 0.0D
+                ? explosive * 20.0D * CombatMath.falloff(tableDistance, hitProfile.range())
+                : this.computeDamage(shell, target);
         double damage = pen.penetrated() ? rawDamage
                 : (pen.partial() ? rawDamage * 0.5D : (pen.bounced() ? 0.0D : rawDamage * 0.15D));
         boolean sunkBefore = target.isAlive();
