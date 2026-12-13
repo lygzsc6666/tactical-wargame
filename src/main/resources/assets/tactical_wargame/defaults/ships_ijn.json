@@ -236,7 +236,7 @@
                        "draft":  3.9,
                        "bow":  "clipper",
                        "stern":  "cruiser",
-                       "deckArmor":  25,
+                       "deckArmor":  25.4,
                        "beltArmor":  38,
                        "turretArmor":  20
                    },
