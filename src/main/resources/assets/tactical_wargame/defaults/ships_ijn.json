@@ -306,7 +306,8 @@
                                          }
                                      ],
                        "turretArmor":  25.4,
-                       "deckIncline":  1
+                       "deckIncline":  1,
+                       "ctArmor":  12
                    },
                    {
                        "modelId":  "kingo",
