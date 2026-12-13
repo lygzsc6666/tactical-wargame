@@ -193,5 +193,39 @@
         "shellMass":  1225,
         "shellType":  "AP",
         "dragScale":  0.55
+    },
+    {
+        "id":  "type4_152gun",
+        "name":  "四式 152mm 常规弹",
+        "type":  "MAIN_GUN",
+        "damage":  1200,
+        "range":  20000,
+        "dispersion":  55,
+        "reloadTime":  7,
+        "projectileSpeed":  850,
+        "caliber":  152,
+        "ballisticK":  0,
+        "ammo":  200,
+        "salvoCount":  2,
+        "shellMass":  45.26,
+        "shellType":  "HE",
+        "dragScale":  1
+    },
+    {
+        "id":  "type3_155gun",
+        "name":  "三年式 155mm 穿甲弹",
+        "type":  "MAIN_GUN",
+        "damage":  1800,
+        "range":  27400,
+        "dispersion":  60,
+        "reloadTime":  8,
+        "projectileSpeed":  920,
+        "caliber":  155,
+        "ballisticK":  0,
+        "ammo":  150,
+        "salvoCount":  2,
+        "shellMass":  55.79,
+        "shellType":  "AP",
+        "dragScale":  0.95
     }
 ]
