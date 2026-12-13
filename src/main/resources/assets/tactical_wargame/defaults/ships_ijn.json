@@ -304,7 +304,8 @@
                                              "armor":  101.6,
                                              "incline":  12
                                          }
-                                     ]
+                                     ],
+                       "turretArmor":  25.4
                    },
                    {
                        "modelId":  "kingo",
