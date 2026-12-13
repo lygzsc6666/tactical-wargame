@@ -29,6 +29,9 @@ public class Ship {
     private double deckArmor;
     private double beltArmor;
     private java.util.List<double[]> deckLayers = new java.util.ArrayList<>();
+    private java.util.List<double[]> beltZones = new java.util.ArrayList<>();
+    private double citadelStart = 0.0D;
+    private double citadelEnd = 0.0D;
     private final double hullLength;
     private final double hitRadius;
     /** 主炮一次齐射的炮弹数（驱逐 2 / 巡洋 3 / 战列 4）。 */
@@ -141,6 +144,38 @@ public class Ship {
 
     public ShipStats getStats() {
         return this.stats;
+    }
+
+    public void setBeltZones(java.util.List<double[]> zones) {
+        this.beltZones = zones == null ? new java.util.ArrayList<>() : zones;
+    }
+
+    /** 每段：{from, to, armor, incline}。 */
+    public java.util.List<double[]> getBeltZones() {
+        return this.beltZones;
+    }
+
+    public void setCitadel(double start, double end) {
+        this.citadelStart = start;
+        this.citadelEnd = end;
+    }
+
+    /** 落点沿舰体的位置：0 = 舰艏，1 = 舰艉。 */
+    public double alongFraction(double impactX, double impactY) {
+        double rad = Math.toRadians(this.heading);
+        double fx = Math.sin(rad);
+        double fy = -Math.cos(rad);
+        double proj = (impactX - this.posX) * fx + (impactY - this.posY) * fy;
+        double len = Math.max(1.0D, this.hullLength);
+        return Math.max(0.0D, Math.min(1.0D, 0.5D - proj / len));
+    }
+
+    public double getCitadelStart() {
+        return this.citadelStart;
+    }
+
+    public double getCitadelEnd() {
+        return this.citadelEnd;
     }
 
     public void setDeckLayers(java.util.List<double[]> layers) {

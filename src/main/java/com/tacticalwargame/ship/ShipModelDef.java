@@ -43,6 +43,25 @@ public class ShipModelDef {
     /** 炮塔装甲（mm，预留给模块损伤）。 */
     private double turretArmor = 0.0D;
     /** 装甲盒范围（沿舰长 0=艏,1=艉），<=0 表示全舰。 */
+    /** 舷侧装甲分段。 */
+    public static class BeltZone {
+        private double from = 0.0D;
+        private double to = 1.0D;
+        private double armor = 0.0D;
+        private double incline = 0.0D;
+
+        public double getFrom() { return this.from; }
+        public double getTo() { return this.to; }
+        public double getArmor() { return this.armor; }
+        public double getIncline() { return this.incline; }
+    }
+
+    private java.util.List<BeltZone> beltZones = new java.util.ArrayList<>();
+
+    public java.util.List<BeltZone> getBeltZones() {
+        return this.beltZones;
+    }
+
     /** 水平装甲层（从上到下）。 */
     public static class DeckLayer {
         private double thickness = 0.0D;

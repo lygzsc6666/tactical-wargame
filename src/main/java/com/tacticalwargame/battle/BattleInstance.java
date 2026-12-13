@@ -385,6 +385,15 @@ public class BattleInstance {
         }
         deckLayers.sort((a, b) -> Double.compare(b[1], a[1]));
         ship.setDeckLayers(deckLayers);
+        java.util.List<double[]> beltZones = new java.util.ArrayList<>();
+        for (com.tacticalwargame.ship.ShipModelDef.BeltZone zone : model.getBeltZones()) {
+            beltZones.add(new double[]{zone.getFrom(), zone.getTo(),
+                    zone.getArmor(), zone.getIncline()});
+        }
+        ship.setBeltZones(beltZones);
+        if (model.getCitadelEnd() > model.getCitadelStart()) {
+            ship.setCitadel(model.getCitadelStart(), model.getCitadelEnd());
+        }
         return ship;
     }
 
