@@ -391,6 +391,7 @@ public class BattleInstance {
                     zone.getArmor(), zone.getIncline()});
         }
         ship.setBeltZones(beltZones);
+        ship.setBeltIncline(model.getBeltIncline());
         if (model.getCitadelEnd() > model.getCitadelStart()) {
             ship.setCitadel(model.getCitadelStart(), model.getCitadelEnd());
         }
@@ -824,7 +825,7 @@ public class BattleInstance {
             }
         }
         // 多层水平装甲：逐层消耗穿深
-        if (deckHit && !target.getDeckLayers().isEmpty()) {
+        if (deckHit && insideCitadelForHit && !target.getDeckLayers().isEmpty()) {
             double remaining = pen.penMm();
             double cos = Math.cos(Math.toRadians(Math.min(85.0D, Math.max(0.0D, fallAngle))));
             double cumulative = 0.0D;

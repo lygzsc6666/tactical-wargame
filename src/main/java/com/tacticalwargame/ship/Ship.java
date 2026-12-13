@@ -30,6 +30,7 @@ public class Ship {
     private double beltArmor;
     private java.util.List<double[]> deckLayers = new java.util.ArrayList<>();
     private java.util.List<double[]> beltZones = new java.util.ArrayList<>();
+    private double beltIncline = 0.0D;
     private double citadelStart = 0.0D;
     private double citadelEnd = 0.0D;
     private final double hullLength;
@@ -153,6 +154,14 @@ public class Ship {
     /** 每段：{from, to, armor, incline}。 */
     public java.util.List<double[]> getBeltZones() {
         return this.beltZones;
+    }
+
+    public void setBeltIncline(double incline) {
+        this.beltIncline = Math.max(0.0D, incline);
+    }
+
+    public double getBeltIncline() {
+        return this.beltIncline;
     }
 
     public void setCitadel(double start, double end) {
