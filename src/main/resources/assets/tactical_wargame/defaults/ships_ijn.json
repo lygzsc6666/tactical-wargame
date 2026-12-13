@@ -237,7 +237,8 @@
                        "bow":  "clipper",
                        "stern":  "cruiser",
                        "deckArmor":  25,
-                       "beltArmor":  38
+                       "beltArmor":  38,
+                       "turretArmor":  20
                    },
                    {
                        "modelId":  "takao",
