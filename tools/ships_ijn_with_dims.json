@@ -208,8 +208,11 @@
                        "draft":  4.8,
                        "bow":  "straight",
                        "stern":  "cruiser",
-                       "deckArmor":  29,
-                       "beltArmor":  64
+                       "deckArmor":  25.4,
+                       "beltArmor":  38.1,
+                       "turretArmor":  10,
+                       "citadelStart":  0.3,
+                       "citadelEnd":  0.86
                    },
                    {
                        "modelId":  "夕张",
@@ -238,7 +241,9 @@
                        "stern":  "cruiser",
                        "deckArmor":  25.4,
                        "beltArmor":  38,
-                       "turretArmor":  20
+                       "turretArmor":  20,
+                       "citadelStart":  0.34,
+                       "citadelEnd":  0.78
                    },
                    {
                        "modelId":  "takao",

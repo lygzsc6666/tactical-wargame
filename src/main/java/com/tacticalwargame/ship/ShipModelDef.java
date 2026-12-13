@@ -42,6 +42,9 @@ public class ShipModelDef {
     private double beltArmor = 0.0D;
     /** 炮塔装甲（mm，预留给模块损伤）。 */
     private double turretArmor = 0.0D;
+    /** 装甲盒范围（沿舰长 0=艏,1=艉），<=0 表示全舰。 */
+    private double citadelStart = 0.0D;
+    private double citadelEnd = 0.0D;
 
     public double getLength() {
         return this.length;
@@ -65,6 +68,14 @@ public class ShipModelDef {
 
     public double getTurretArmor() {
         return this.turretArmor;
+    }
+
+    public double getCitadelStart() {
+        return this.citadelStart;
+    }
+
+    public double getCitadelEnd() {
+        return this.citadelEnd;
     }
 
     /** 搭载的水上侦察机数量（0 = 没有）。 */
