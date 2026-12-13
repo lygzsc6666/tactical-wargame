@@ -101,7 +101,7 @@ public final class LoadoutResolver {
         return new WeaponProfile(profile.id(), profile.name(), profile.type(),
                 profile.damage(), profile.range() * mul, profile.dispersion(),
                 profile.reloadTicks(), profile.projectileSpeed(), profile.ammo(),
-                profile.salvoCount());
+                profile.salvoCount(), profile.caliber(), profile.ballisticK());
     }
 
     public static synchronized void clearCache() {
