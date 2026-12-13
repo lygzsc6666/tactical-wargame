@@ -40,6 +40,8 @@ public class ShipModelDef {
     private double deckArmor = 0.0D;
     /** 舷侧装甲（mm）。 */
     private double beltArmor = 0.0D;
+    /** 炮塔装甲（mm，预留给模块损伤）。 */
+    private double turretArmor = 0.0D;
 
     public double getLength() {
         return this.length;
@@ -59,6 +61,10 @@ public class ShipModelDef {
 
     public double getBeltArmor() {
         return this.beltArmor;
+    }
+
+    public double getTurretArmor() {
+        return this.turretArmor;
     }
 
     /** 搭载的水上侦察机数量（0 = 没有）。 */

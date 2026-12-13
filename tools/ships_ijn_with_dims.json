@@ -179,8 +179,9 @@
                        "draft":  3.2,
                        "bow":  "clipper",
                        "stern":  "cruiser",
-                       "deckArmor":  29,
-                       "beltArmor":  15
+                       "deckArmor":  10,
+                       "beltArmor":  12,
+                       "turretArmor":  3.175
                    },
                    {
                        "modelId":  "kitakami",
