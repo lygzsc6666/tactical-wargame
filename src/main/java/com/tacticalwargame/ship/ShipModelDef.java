@@ -43,6 +43,10 @@ public class ShipModelDef {
     /** 炮塔装甲（mm，预留给模块损伤）。 */
     private double turretArmor = 0.0D;
     /** 装甲盒范围（沿舰长 0=艏,1=艉），<=0 表示全舰。 */
+    /** 上层装甲盒侧面（mm），<=0 表示没有。 */
+    private double upperBeltArmor = 0.0D;
+    private double upperBeltStart = 0.0D;
+    private double upperBeltEnd = 0.0D;
     /** 前段舷侧装甲（mm），<=0 表示不分段。 */
     private double beltForwardArmor = 0.0D;
     /** 前段/后段分界（沿舰长 0~1）。 */
@@ -78,6 +82,18 @@ public class ShipModelDef {
 
     public double getTurretArmor() {
         return this.turretArmor;
+    }
+
+    public double getUpperBeltArmor() {
+        return this.upperBeltArmor;
+    }
+
+    public double getUpperBeltStart() {
+        return this.upperBeltStart;
+    }
+
+    public double getUpperBeltEnd() {
+        return this.upperBeltEnd;
     }
 
     public double getBeltForwardArmor() {

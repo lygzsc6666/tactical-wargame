@@ -354,7 +354,10 @@
                                              "armor":  76,
                                              "incline":  17
                                          }
-                                     ]
+                                     ],
+                       "upperBeltArmor":  152,
+                       "upperBeltStart":  0.2,
+                       "upperBeltEnd":  0.78
                    }
                ]
 }
