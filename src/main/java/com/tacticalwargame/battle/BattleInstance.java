@@ -765,6 +765,9 @@ public class BattleInstance {
         }
         double fallAngle = shell.getImpactAngleDeg();
         boolean deckHit = fallAngle > 45.0D;
+        double alongForHit = target.alongFraction(shell.getImpactX(), shell.getImpactY());
+        boolean insideCitadelForHit = target.getCitadelEnd() <= target.getCitadelStart()
+                || (alongForHit >= target.getCitadelStart() && alongForHit <= target.getCitadelEnd());
 
         // 水平方向：判断命中舰艏 / 舰艉 / 舷侧
         double inDx = shell.getImpactX() - shell.getStartX();
@@ -778,7 +781,7 @@ public class BattleInstance {
         double armorMm;
         if (deckHit) {
             aspect = "甲板";
-            armorMm = target.getDeckArmor();
+            armorMm = insideCitadelForHit ? target.getDeckArmor() : 12.0D;
         } else if (along > 0.86D) {
             aspect = "舰艏";
             armorMm = Math.max(10.0D, target.getBeltArmor() * 0.4D);
