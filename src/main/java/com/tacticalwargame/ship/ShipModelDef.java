@@ -43,6 +43,19 @@ public class ShipModelDef {
     /** 炮塔装甲（mm，预留给模块损伤）。 */
     private double turretArmor = 0.0D;
     /** 装甲盒范围（沿舰长 0=艏,1=艉），<=0 表示全舰。 */
+    /** 炮塔沿舰长位置（0~1）。 */
+    private java.util.List<Double> turretPositions = new java.util.ArrayList<>();
+    /** 指挥塔沿舰长位置（0~1），<=0 表示没有。 */
+    private double ctPosition = 0.0D;
+
+    public java.util.List<Double> getTurretPositions() {
+        return this.turretPositions;
+    }
+
+    public double getCtPosition() {
+        return this.ctPosition;
+    }
+
     /** 舷侧装甲分段。 */
     public static class BeltZone {
         private double from = 0.0D;

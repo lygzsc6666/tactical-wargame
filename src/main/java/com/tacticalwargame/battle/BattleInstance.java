@@ -392,6 +392,8 @@ public class BattleInstance {
         }
         ship.setBeltZones(beltZones);
         ship.setBeltIncline(model.getBeltIncline());
+        ship.setModules(model.getTurretPositions(), model.getCtPosition(),
+                model.getTurretArmor(), model.getCtArmor());
         if (model.getCitadelEnd() > model.getCitadelStart()) {
             ship.setCitadel(model.getCitadelStart(), model.getCitadelEnd());
         }
@@ -802,6 +804,32 @@ public class BattleInstance {
             aspect = "舷侧";
             armorMm = target.getBeltArmor();
         }
+        // 模块命中：炮塔 / 指挥塔
+        String moduleName = null;
+        if (!deckHit && !target.getTurretPositions().isEmpty()) {
+            double len = Math.max(1.0D, target.getHullLength());
+            double axial = (alongForHit - 0.5D) * len;
+            double beamX2 = -fwdY;
+            double beamY2 = fwdX;
+            double lateral = Math.abs((shell.getImpactX() - target.getPosX()) * beamX2
+                    + (shell.getImpactY() - target.getPosY()) * beamY2);
+            double halfBeam = target.getBeamWidth() * 0.35D;
+            for (Double tp : target.getTurretPositions()) {
+                if (Math.abs(axial - (tp - 0.5D) * len) < 7.0D && lateral < halfBeam) {
+                    moduleName = "炮塔";
+                    armorMm = target.getTurretArmor() / Math.cos(Math.toRadians(
+                            Math.min(85.0D, sideIncidence)));
+                    break;
+                }
+            }
+            if (moduleName == null && target.getCtPosition() > 0.0D
+                    && Math.abs(axial - (target.getCtPosition() - 0.5D) * len) < 5.0D
+                    && lateral < Math.min(6.0D, halfBeam)) {
+                moduleName = "指挥塔";
+                armorMm = target.getCtArmor() / Math.cos(Math.toRadians(
+                        Math.min(85.0D, sideIncidence)));
+            }
+        }
         CombatMath.Penetration pen = CombatMath.penetration(hitProfile, shell.getImpactSpeed(),
                 fallAngle, deckHit, armorMm);
         // 有实测穿深表时优先查表
@@ -868,13 +896,17 @@ public class BattleInstance {
         } else {
             penText = "未击穿";
         }
+        double damageMultiplierModule = 1.0D;
         // 毁伤以装药量为主：击穿后内部爆炸
         double explosive = hitProfile.explosiveMass();
         double rawDamage = explosive > 0.0D
                 ? explosive * 20.0D * CombatMath.falloff(tableDistance, hitProfile.range())
                 : this.computeDamage(shell, target);
-        double damage = pen.penetrated() ? rawDamage
-                : (pen.partial() ? rawDamage * 0.5D : (pen.bounced() ? 0.0D : rawDamage * 0.15D));
+        if (moduleName != null && pen.penetrated()) {
+            damageMultiplierModule = 1.3D;
+        }
+        double damage = (pen.penetrated() ? rawDamage
+                : (pen.partial() ? rawDamage * 0.5D : (pen.bounced() ? 0.0D : rawDamage * 0.15D))) * damageMultiplierModule;
         boolean sunkBefore = target.isAlive();
         target.damage(damage);
         boolean sunk = sunkBefore && !target.isAlive();
@@ -901,7 +933,7 @@ public class BattleInstance {
             this.log("[战况] 一艘战舰沉没。");
         } else if (damage > 0.0D) {
             this.recordSalvo(shell, true, null);
-            this.logTo(shell.getOwnerId(), "[炮击] 命中敌舰 " + targetName + "，" + penText + "，伤害 " + Math.round(damage) + "（" + hitProfile.name() + " " + Math.round(hitProfile.caliber()) + "mm，穿深 " + Math.round(pen.penMm()) + " / 等效 " + Math.round(pen.effectiveArmorMm()) + " mm，落角 " + Math.round(shell.getImpactAngleDeg()) + "°）。");
+            this.logTo(shell.getOwnerId(), "[炮击] 命中敌舰 " + targetName + "，" + penText + "，伤害 " + Math.round(damage) + "（" + (moduleName == null ? "" : moduleName + "，") + hitProfile.name() + " " + Math.round(hitProfile.caliber()) + "mm，穿深 " + Math.round(pen.penMm()) + " / 等效 " + Math.round(pen.effectiveArmorMm()) + " mm，落角 " + Math.round(shell.getImpactAngleDeg()) + "°）。");
             this.logTo(target.getOwnerId(), "[战损] 我方 " + targetName + " 被击中，损失 " + Math.round(damage) + "。");
         } else {
             this.recordSalvo(shell, true, null);

@@ -181,7 +181,13 @@
                        "stern":  "cruiser",
                        "deckArmor":  10,
                        "beltArmor":  12,
-                       "turretArmor":  3.175
+                       "turretArmor":  3.175,
+                       "turretPositions":  [
+                                               0.18,
+                                               0.32,
+                                               0.72
+                                           ],
+                       "ctPosition":  0.35
                    },
                    {
                        "modelId":  "kitakami",
@@ -213,7 +219,14 @@
                        "turretArmor":  7.62,
                        "citadelStart":  0.3,
                        "citadelEnd":  0.86,
-                       "ctArmor":  51
+                       "ctArmor":  51,
+                       "turretPositions":  [
+                                               0.16,
+                                               0.3,
+                                               0.72,
+                                               0.85
+                                           ],
+                       "ctPosition":  0.34
                    },
                    {
                        "modelId":  "夕张",
@@ -244,7 +257,12 @@
                        "beltArmor":  38,
                        "turretArmor":  20,
                        "citadelStart":  0.34,
-                       "citadelEnd":  0.78
+                       "citadelEnd":  0.78,
+                       "turretPositions":  [
+                                               0.16,
+                                               0.78
+                                           ],
+                       "ctPosition":  0.34
                    },
                    {
                        "modelId":  "takao",
@@ -310,7 +328,15 @@
                                      ],
                        "turretArmor":  25.4,
                        "deckIncline":  1,
-                       "ctArmor":  12
+                       "ctArmor":  12,
+                       "turretPositions":  [
+                                               0.17,
+                                               0.27,
+                                               0.44,
+                                               0.71,
+                                               0.81
+                                           ],
+                       "ctPosition":  0
                    },
                    {
                        "modelId":  "kingo",
@@ -390,7 +416,14 @@
                                              "incline":  6,
                                              "height":  4
                                          }
-                                     ]
+                                     ],
+                       "turretPositions":  [
+                                               0.2,
+                                               0.3,
+                                               0.72,
+                                               0.82
+                                           ],
+                       "ctPosition":  0.34
                    }
                ]
 }

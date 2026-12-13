@@ -31,6 +31,10 @@ public class Ship {
     private java.util.List<double[]> deckLayers = new java.util.ArrayList<>();
     private java.util.List<double[]> beltZones = new java.util.ArrayList<>();
     private double beltIncline = 0.0D;
+    private java.util.List<Double> turretPositions = new java.util.ArrayList<>();
+    private double ctPosition = 0.0D;
+    private double turretArmor = 0.0D;
+    private double ctArmor = 0.0D;
     private double citadelStart = 0.0D;
     private double citadelEnd = 0.0D;
     private final double hullLength;
@@ -154,6 +158,29 @@ public class Ship {
     /** 每段：{from, to, armor, incline}。 */
     public java.util.List<double[]> getBeltZones() {
         return this.beltZones;
+    }
+
+    public void setModules(java.util.List<Double> turrets, double ctPos, double turretArmor, double ctArmor) {
+        this.turretPositions = turrets == null ? new java.util.ArrayList<>() : turrets;
+        this.ctPosition = ctPos;
+        this.turretArmor = turretArmor;
+        this.ctArmor = ctArmor;
+    }
+
+    public java.util.List<Double> getTurretPositions() {
+        return this.turretPositions;
+    }
+
+    public double getCtPosition() {
+        return this.ctPosition;
+    }
+
+    public double getTurretArmor() {
+        return this.turretArmor;
+    }
+
+    public double getCtArmor() {
+        return this.ctArmor;
     }
 
     public void setBeltIncline(double incline) {
