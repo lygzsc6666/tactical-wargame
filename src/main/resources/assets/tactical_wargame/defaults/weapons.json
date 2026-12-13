@@ -13,7 +13,8 @@
         "ammo":  240,
         "salvoCount":  2,
         "shellMass":  23,
-        "shellType":  "HE"
+        "shellType":  "HE",
+        "dragScale":  1
     },
     {
         "id":  "type93_torpedo",
@@ -43,7 +44,8 @@
         "ammo":  240,
         "salvoCount":  1,
         "shellMass":  38,
-        "shellType":  "HE"
+        "shellType":  "HE",
+        "dragScale":  1.2
     },
     {
         "id":  "type3_203gun",
@@ -53,13 +55,14 @@
         "range":  25000,
         "dispersion":  71,
         "reloadTime":  20,
-        "projectileSpeed":  870,
+        "projectileSpeed":  835,
         "caliber":  203,
         "ballisticK":  0,
         "ammo":  240,
         "salvoCount":  2,
         "shellMass":  125.9,
-        "shellType":  "AP"
+        "shellType":  "AP",
+        "dragScale":  0.73
     },
     {
         "id":  "type41_356gun",
@@ -75,7 +78,8 @@
         "ammo":  240,
         "salvoCount":  2,
         "shellMass":  671.3,
-        "shellType":  "AP"
+        "shellType":  "AP",
+        "dragScale":  0.66
     },
     {
         "id":  "mk12_127gun",
@@ -91,7 +95,8 @@
         "ammo":  240,
         "salvoCount":  2,
         "shellMass":  25,
-        "shellType":  "HE"
+        "shellType":  "HE",
+        "dragScale":  1.04
     },
     {
         "id":  "mk16_152gun",
@@ -107,7 +112,8 @@
         "ammo":  240,
         "salvoCount":  3,
         "shellMass":  59,
-        "shellType":  "AP"
+        "shellType":  "AP",
+        "dragScale":  0.82
     },
     {
         "id":  "mk14_203gun",
@@ -123,7 +129,8 @@
         "ammo":  240,
         "salvoCount":  3,
         "shellMass":  152,
-        "shellType":  "AP"
+        "shellType":  "AP",
+        "dragScale":  0.81
     },
     {
         "id":  "mk7_406gun",
@@ -139,7 +146,8 @@
         "ammo":  240,
         "salvoCount":  3,
         "shellMass":  1225,
-        "shellType":  "AP"
+        "shellType":  "AP",
+        "dragScale":  0.7
     },
     {
         "id":  "mk15_torpedo",

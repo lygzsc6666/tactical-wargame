@@ -33,6 +33,11 @@ public record WeaponProfile(String id,
     }
 
     /** 炮口初速（m/s）：未配置时按口径估算。 */
+    /** 阻力缩放（1.0 = 原始模型，越小射程越远）。 */
+    public double dragScale() {
+        return ShellSpecs.dragScale(this.id, 1.0D);
+    }
+
     /** 弹种：AP / HE；未配置时按 HE 处理。 */
     public String shellType() {
         return ShellSpecs.type(this.id, "HE");

@@ -8,11 +8,12 @@ public final class ShellSpecs {
 
     private static final Map<String, Double> MASS = new ConcurrentHashMap<>();
     private static final Map<String, String> TYPE = new ConcurrentHashMap<>();
+    private static final Map<String, Double> DRAG = new ConcurrentHashMap<>();
 
     private ShellSpecs() {
     }
 
-    public static void put(String id, double massKg, String shellType) {
+    public static void put(String id, double massKg, String shellType, double dragScale) {
         if (id == null || id.isEmpty()) {
             return;
         }
@@ -22,10 +23,18 @@ public final class ShellSpecs {
         if (shellType != null && !shellType.isEmpty()) {
             TYPE.put(id, shellType);
         }
+        if (dragScale > 0.0D && Math.abs(dragScale - 1.0D) > 1.0E-6D) {
+            DRAG.put(id, dragScale);
+        }
     }
 
     public static double mass(String id, double fallback) {
         Double v = id == null ? null : MASS.get(id);
+        return v != null && v > 0.0D ? v : fallback;
+    }
+
+    public static double dragScale(String id, double fallback) {
+        Double v = id == null ? null : DRAG.get(id);
         return v != null && v > 0.0D ? v : fallback;
     }
 

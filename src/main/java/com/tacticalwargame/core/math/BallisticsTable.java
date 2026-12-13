@@ -29,7 +29,8 @@ public final class BallisticsTable {
         this.speeds = new double[count];
 
         double v0 = weapon.muzzleVelocity();
-        double k = Ballistics.estimateDragK(weapon.shellMass(), weapon.caliber());
+        double k = Ballistics.estimateDragK(weapon.shellMass(), weapon.caliber())
+                * Math.max(0.05D, weapon.dragScale());
         for (int i = 0; i < count; i++) {
             double range = Math.min(maxRange, i * STEP);
             Ballistics.Result r = Ballistics.solve(v0, range, k);
