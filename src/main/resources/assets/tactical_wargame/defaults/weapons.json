@@ -69,12 +69,12 @@
         "range":  35450,
         "dispersion":  47,
         "reloadTime":  50,
-        "projectileSpeed":  780,
+        "projectileSpeed":  771,
         "caliber":  356,
         "ballisticK":  0,
         "ammo":  240,
         "salvoCount":  2,
-        "shellMass":  1020,
+        "shellMass":  671.3,
         "shellType":  "AP"
     },
     {
