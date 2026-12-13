@@ -379,6 +379,12 @@ public class BattleInstance {
                 LoadoutResolver.resolve(modelId), spawnX, spawnY, heading);
         ship.setDeckArmor(model.getDeckArmor());
         ship.setBeltArmor(model.getBeltArmor());
+        java.util.List<double[]> deckLayers = new java.util.ArrayList<>();
+        for (com.tacticalwargame.ship.ShipModelDef.DeckLayer layer : model.getDeckLayers()) {
+            deckLayers.add(new double[]{layer.getThickness(), layer.getHeight()});
+        }
+        deckLayers.sort((a, b) -> Double.compare(b[1], a[1]));
+        ship.setDeckLayers(deckLayers);
         return ship;
     }
 
@@ -808,6 +814,27 @@ public class BattleInstance {
                 pen = new CombatMath.Penetration(penetrated, partial, ricochet, total, effective);
             }
         }
+        // 多层水平装甲：逐层消耗穿深
+        if (deckHit && !target.getDeckLayers().isEmpty()) {
+            double remaining = pen.penMm();
+            double cos = Math.cos(Math.toRadians(Math.min(85.0D, Math.max(0.0D, fallAngle))));
+            double cumulative = 0.0D;
+            boolean all = true;
+            boolean partial = false;
+            for (double[] layer : target.getDeckLayers()) {
+                double eff = layer[0] / Math.max(0.15D, cos);
+                cumulative += eff;
+                if (remaining >= eff) {
+                    remaining -= eff * 0.8D;
+                } else {
+                    all = false;
+                    partial = remaining >= eff * 0.7D;
+                    break;
+                }
+            }
+            pen = new CombatMath.Penetration(all, !all && partial, false, pen.penMm(), cumulative);
+        }
+
         String penText;
         if (pen.penetrated()) {
             penText = "击穿" + aspect;

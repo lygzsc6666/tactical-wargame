@@ -28,6 +28,7 @@ public class Ship {
     private final ShipStats stats;
     private double deckArmor;
     private double beltArmor;
+    private java.util.List<double[]> deckLayers = new java.util.ArrayList<>();
     private final double hullLength;
     private final double hitRadius;
     /** 主炮一次齐射的炮弹数（驱逐 2 / 巡洋 3 / 战列 4）。 */
@@ -140,6 +141,15 @@ public class Ship {
 
     public ShipStats getStats() {
         return this.stats;
+    }
+
+    public void setDeckLayers(java.util.List<double[]> layers) {
+        this.deckLayers = layers == null ? new java.util.ArrayList<>() : layers;
+    }
+
+    /** 每层：{厚度mm, 高度m}，按高度从高到低。 */
+    public java.util.List<double[]> getDeckLayers() {
+        return this.deckLayers;
     }
 
     public void setBeltArmor(double beltArmor) {

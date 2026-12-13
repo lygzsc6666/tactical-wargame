@@ -43,6 +43,26 @@ public class ShipModelDef {
     /** 炮塔装甲（mm，预留给模块损伤）。 */
     private double turretArmor = 0.0D;
     /** 装甲盒范围（沿舰长 0=艏,1=艉），<=0 表示全舰。 */
+    /** 水平装甲层（从上到下）。 */
+    public static class DeckLayer {
+        private double thickness = 0.0D;
+        private double height = 0.0D;
+
+        public double getThickness() {
+            return this.thickness;
+        }
+
+        public double getHeight() {
+            return this.height;
+        }
+    }
+
+    private java.util.List<DeckLayer> deckLayers = new java.util.ArrayList<>();
+
+    public java.util.List<DeckLayer> getDeckLayers() {
+        return this.deckLayers;
+    }
+
     /** 上层装甲盒侧面（mm），<=0 表示没有。 */
     private double upperBeltArmor = 0.0D;
     private double upperBeltStart = 0.0D;

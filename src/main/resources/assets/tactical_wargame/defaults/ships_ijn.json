@@ -363,14 +363,17 @@
                        "deckLayers":  [
                                           {
                                               "thickness":  35,
+                                              "height":  6,
                                               "incline":  0
                                           },
                                           {
                                               "thickness":  83,
+                                              "height":  4,
                                               "incline":  0
                                           },
                                           {
                                               "thickness":  102,
+                                              "height":  1,
                                               "incline":  0
                                           }
                                       ]
