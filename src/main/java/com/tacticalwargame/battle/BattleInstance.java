@@ -388,7 +388,7 @@ public class BattleInstance {
         java.util.List<double[]> beltZones = new java.util.ArrayList<>();
         for (com.tacticalwargame.ship.ShipModelDef.BeltZone zone : model.getBeltZones()) {
             beltZones.add(new double[]{zone.getFrom(), zone.getTo(),
-                    zone.getArmor(), zone.getIncline()});
+                    zone.getArmor(), zone.getIncline(), zone.getHeight()});
         }
         ship.setBeltZones(beltZones);
         ship.setBeltIncline(model.getBeltIncline());

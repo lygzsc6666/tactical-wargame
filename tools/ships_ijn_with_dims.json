@@ -290,19 +290,22 @@
                                              "from":  0.18,
                                              "to":  0.28,
                                              "armor":  127,
-                                             "incline":  11
+                                             "incline":  11,
+                                             "height":  2
                                          },
                                          {
                                              "from":  0.28,
                                              "to":  0.38,
                                              "armor":  76.2,
-                                             "incline":  12
+                                             "incline":  12,
+                                             "height":  2
                                          },
                                          {
                                              "from":  0.38,
                                              "to":  0.88,
                                              "armor":  101.6,
-                                             "incline":  12
+                                             "incline":  12,
+                                             "height":  2
                                          }
                                      ],
                        "turretArmor":  25.4,
@@ -335,26 +338,6 @@
                        "beltSplit":  0.2,
                        "citadelStart":  0.2,
                        "citadelEnd":  0.85,
-                       "beltZones":  [
-                                         {
-                                             "from":  0,
-                                             "to":  0.2,
-                                             "armor":  76,
-                                             "incline":  17
-                                         },
-                                         {
-                                             "from":  0.2,
-                                             "to":  0.85,
-                                             "armor":  203,
-                                             "incline":  3
-                                         },
-                                         {
-                                             "from":  0.85,
-                                             "to":  1,
-                                             "armor":  76,
-                                             "incline":  17
-                                         }
-                                     ],
                        "upperBeltArmor":  152,
                        "upperBeltStart":  0.2,
                        "upperBeltEnd":  0.78,
@@ -377,7 +360,37 @@
                                               "incline":  0
                                           }
                                       ],
-                       "ctArmor":  254
+                       "ctArmor":  254,
+                       "beltZones":  [
+                                         {
+                                             "from":  0,
+                                             "to":  0.2,
+                                             "armor":  76,
+                                             "incline":  17,
+                                             "height":  2
+                                         },
+                                         {
+                                             "from":  0.2,
+                                             "to":  0.85,
+                                             "armor":  203,
+                                             "incline":  3,
+                                             "height":  2
+                                         },
+                                         {
+                                             "from":  0.85,
+                                             "to":  1,
+                                             "armor":  76,
+                                             "incline":  17,
+                                             "height":  2
+                                         },
+                                         {
+                                             "from":  0.2,
+                                             "to":  0.78,
+                                             "armor":  152,
+                                             "incline":  6,
+                                             "height":  4
+                                         }
+                                     ]
                    }
                ]
 }

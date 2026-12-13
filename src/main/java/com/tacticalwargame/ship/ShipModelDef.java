@@ -49,7 +49,9 @@ public class ShipModelDef {
         private double to = 1.0D;
         private double armor = 0.0D;
         private double incline = 0.0D;
+        private double height = 2.0D;
 
+        public double getHeight() { return this.height; }
         public double getFrom() { return this.from; }
         public double getTo() { return this.to; }
         public double getArmor() { return this.armor; }
