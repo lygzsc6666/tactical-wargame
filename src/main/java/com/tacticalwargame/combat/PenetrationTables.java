@@ -36,6 +36,8 @@ public final class PenetrationTables {
         public double[] p60 = new double[0];
         /** 跳弹起始角（入射角，度）；0 表示不设。 */
         public double ricochetAngle = 0.0D;
+        /** 100% 跳弹角；<=0 时按 ricochetAngle+2 处理。 */
+        public double ricochetEnd = 0.0D;
     }
 
     public static void load() {
@@ -87,7 +89,7 @@ public final class PenetrationTables {
             return 0.0D;
         }
         double start = entry.ricochetAngle;
-        double end = start + 2.0D;
+        double end = entry.ricochetEnd > start ? entry.ricochetEnd : start + 2.0D;
         if (angleDeg <= start) {
             return 0.0D;
         }
