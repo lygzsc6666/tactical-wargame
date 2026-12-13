@@ -328,7 +328,7 @@
                        "draft":  9.7,
                        "bow":  "straight",
                        "stern":  "cruiser",
-                       "deckArmor":  57,
+                       "deckArmor":  102,
                        "beltArmor":  203,
                        "beltIncline":  3,
                        "beltForwardArmor":  76,
@@ -359,7 +359,13 @@
                        "upperBeltStart":  0.2,
                        "upperBeltEnd":  0.78,
                        "turretArmor":  254,
-                       "turretIncline":  13
+                       "turretIncline":  13,
+                       "deckLayers":  [
+                                          {
+                                              "thickness":  102,
+                                              "incline":  0
+                                          }
+                                      ]
                    }
                ]
 }
