@@ -749,14 +749,37 @@ public class BattleInstance {
         }
         double fallAngle = shell.getImpactAngleDeg();
         boolean deckHit = fallAngle > 45.0D;
-        double armorMm = deckHit ? target.getDeckArmor() : target.getBeltArmor();
+
+        // 水平方向：判断命中舰艏 / 舰艉 / 舷侧
+        double inDx = shell.getImpactX() - shell.getStartX();
+        double inDy = shell.getImpactY() - shell.getStartY();
+        double inLen = Math.max(1.0E-6D, Math.hypot(inDx, inDy));
+        double hRad = Math.toRadians(target.getHeading());
+        double fwdX = Math.sin(hRad);
+        double fwdY = -Math.cos(hRad);
+        double along = (inDx / inLen) * fwdX + (inDy / inLen) * fwdY;
+        String aspect;
+        double armorMm;
+        if (deckHit) {
+            aspect = "甲板";
+            armorMm = target.getDeckArmor();
+        } else if (along > 0.86D) {
+            aspect = "舰艏";
+            armorMm = Math.max(10.0D, target.getBeltArmor() * 0.4D);
+        } else if (along < -0.86D) {
+            aspect = "舰艉";
+            armorMm = Math.max(10.0D, target.getBeltArmor() * 0.4D);
+        } else {
+            aspect = "舷侧";
+            armorMm = target.getBeltArmor();
+        }
         CombatMath.Penetration pen = CombatMath.penetration(hitProfile, shell.getImpactSpeed(),
                 fallAngle, deckHit, armorMm);
         String penText;
         if (pen.penetrated()) {
-            penText = "击穿" + (deckHit ? "甲板" : "舷侧");
+            penText = "击穿" + aspect;
         } else if (pen.partial()) {
-            penText = "半穿" + (deckHit ? "甲板" : "舷侧");
+            penText = "半穿" + aspect;
         } else if (pen.bounced()) {
             penText = "跳弹";
         } else {
