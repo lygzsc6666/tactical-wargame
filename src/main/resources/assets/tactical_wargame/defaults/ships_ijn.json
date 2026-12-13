@@ -376,7 +376,8 @@
                                               "height":  1,
                                               "incline":  0
                                           }
-                                      ]
+                                      ],
+                       "ctArmor":  254
                    }
                ]
 }
