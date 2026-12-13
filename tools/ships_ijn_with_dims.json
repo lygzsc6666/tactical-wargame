@@ -210,7 +210,7 @@
                        "stern":  "cruiser",
                        "deckArmor":  28.6,
                        "beltArmor":  38.1,
-                       "turretArmor":  10,
+                       "turretArmor":  7.62,
                        "citadelStart":  0.3,
                        "citadelEnd":  0.86
                    },
