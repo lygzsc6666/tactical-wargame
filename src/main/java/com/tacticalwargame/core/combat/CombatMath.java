@@ -19,7 +19,9 @@ public final class CombatMath {
         }
         double base = Math.max(0.0D, weapon.dispersion()) / 2.0D;
         double range = Math.max(1.0D, weapon.range());
-        double auto = base * (1.0D + distance / range) * 2.0D;
+        double fraction = Math.min(1.0D, Math.max(0.0D, distance / range));
+        // 近距离散布趋近于 0，远距离回到原值，避免贴脸乱飞
+        double auto = base * (0.15D + 0.85D * fraction) * 2.0D;
         if (weapon.isTorpedo()) {
             auto *= 0.5D;
         }
