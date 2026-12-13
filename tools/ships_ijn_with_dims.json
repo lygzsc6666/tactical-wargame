@@ -288,18 +288,18 @@
                        "beltZones":  [
                                          {
                                              "from":  0.18,
-                                             "to":  0.45,
+                                             "to":  0.28,
                                              "armor":  101.6,
                                              "incline":  12
                                          },
                                          {
-                                             "from":  0.45,
-                                             "to":  0.72,
+                                             "from":  0.28,
+                                             "to":  0.38,
                                              "armor":  76.2,
                                              "incline":  12
                                          },
                                          {
-                                             "from":  0.72,
+                                             "from":  0.38,
                                              "to":  0.88,
                                              "armor":  127,
                                              "incline":  11
