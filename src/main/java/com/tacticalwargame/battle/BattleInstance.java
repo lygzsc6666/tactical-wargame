@@ -777,6 +777,15 @@ public class BattleInstance {
         double fwdX = Math.sin(hRad);
         double fwdY = -Math.cos(hRad);
         double along = (inDx / inLen) * fwdX + (inDy / inLen) * fwdY;
+        // 水平入射角：弹道水平方向与舷侧法线的夹角
+        double beamX = -fwdY;
+        double beamY = fwdX;
+        double lateralCos = Math.abs((inDx / inLen) * beamX + (inDy / inLen) * beamY);
+        lateralCos = Math.max(0.0D, Math.min(1.0D, lateralCos));
+        double lateralAngle = Math.toDegrees(Math.acos(lateralCos));
+        double cosFall = Math.cos(Math.toRadians(Math.max(0.0D, Math.min(90.0D, fallAngle))));
+        double sideIncidence = Math.toDegrees(Math.acos(
+                Math.max(0.0D, Math.min(1.0D, cosFall * lateralCos))));
         String aspect;
         double armorMm;
         if (deckHit) {
@@ -801,7 +810,7 @@ public class BattleInstance {
                 com.tacticalwargame.combat.PenetrationTables.get(hitProfile.id());
         if (penTable != null) {
             // 表里的角度是“与装甲法线的夹角”：舷侧法线水平，甲板法线垂直
-            double incidence = deckHit ? (90.0D - fallAngle) : fallAngle;
+            double incidence = deckHit ? (90.0D - fallAngle) : sideIncidence;
             double kinetic = com.tacticalwargame.combat.PenetrationTables
                     .kineticPen(penTable, tableDistance, incidence);
             if (kinetic >= 0.0D) {
