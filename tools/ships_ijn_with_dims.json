@@ -212,7 +212,8 @@
                        "beltArmor":  38.1,
                        "turretArmor":  7.62,
                        "citadelStart":  0.3,
-                       "citadelEnd":  0.86
+                       "citadelEnd":  0.86,
+                       "ctArmor":  51
                    },
                    {
                        "modelId":  "夕张",
