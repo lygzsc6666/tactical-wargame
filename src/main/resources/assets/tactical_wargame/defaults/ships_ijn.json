@@ -278,7 +278,7 @@
                        "draft":  6.3,
                        "bow":  "clipper",
                        "stern":  "cruiser",
-                       "deckArmor":  40,
+                       "deckArmor":  35,
                        "beltArmor":  127,
                        "beltIncline":  11,
                        "citadelStart":  0.18,
@@ -305,7 +305,8 @@
                                              "incline":  12
                                          }
                                      ],
-                       "turretArmor":  25.4
+                       "turretArmor":  25.4,
+                       "deckIncline":  1
                    },
                    {
                        "modelId":  "kingo",
