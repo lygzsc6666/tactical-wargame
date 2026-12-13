@@ -741,6 +741,9 @@ public class BattleInstance {
         }
         Ship hitAttacker = this.shipById(shell.getAttackerId());
         WeaponProfile hitProfile = hitAttacker == null ? null : hitAttacker.findWeapon(shell.getWeaponId());
+        if (hitProfile == null && hitAttacker != null) {
+            hitProfile = hitAttacker.findFirstWeapon(false);
+        }
         if (hitProfile == null) {
             hitProfile = WeaponCatalog.defaultGun();
         }
@@ -788,11 +791,11 @@ public class BattleInstance {
             this.log("[战况] 一艘战舰沉没。");
         } else if (damage > 0.0D) {
             this.recordSalvo(shell, true, null);
-            this.logTo(shell.getOwnerId(), "[炮击] 命中敌舰 " + targetName + "，" + penText + "，伤害 " + Math.round(damage) + "（穿深 " + Math.round(pen.penMm()) + " / 等效 " + Math.round(pen.effectiveArmorMm()) + " mm，落角 " + Math.round(shell.getImpactAngleDeg()) + "°）。");
+            this.logTo(shell.getOwnerId(), "[炮击] 命中敌舰 " + targetName + "，" + penText + "，伤害 " + Math.round(damage) + "（" + hitProfile.name() + " " + Math.round(hitProfile.caliber()) + "mm，穿深 " + Math.round(pen.penMm()) + " / 等效 " + Math.round(pen.effectiveArmorMm()) + " mm，落角 " + Math.round(shell.getImpactAngleDeg()) + "°）。");
             this.logTo(target.getOwnerId(), "[战损] 我方 " + targetName + " 被击中，损失 " + Math.round(damage) + "。");
         } else {
             this.recordSalvo(shell, true, null);
-            this.logTo(shell.getOwnerId(), "[炮击] 命中敌舰 " + targetName + "，" + penText + "（穿深 " + Math.round(pen.penMm()) + " / 等效 " + Math.round(pen.effectiveArmorMm()) + " mm）。");
+            this.logTo(shell.getOwnerId(), "[炮击] 命中敌舰 " + targetName + "，" + penText + "（" + hitProfile.name() + "，穿深 " + Math.round(pen.penMm()) + " / 等效 " + Math.round(pen.effectiveArmorMm()) + " mm）。");
             this.logTo(target.getOwnerId(), "[战损] 我方 " + targetName + " 被命中，装甲挡下了这一发。");
         }
     }
