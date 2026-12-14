@@ -182,13 +182,32 @@
                        "deckArmor":  10,
                        "beltArmor":  12,
                        "turretArmor":  3.175,
-                       "turretPositions":  [
-
-                                           ],
-                       "ctPosition":  0,
                        "armorFactor":  1,
                        "crewCount":  219,
-                       "deckHeight":  3.2
+                       "deckHeight":  3.2,
+                       "turretPositions":  [
+                                               0.13,
+                                               0.28,
+                                               0.78
+                                           ],
+                       "ctPosition":  0.34,
+                       "internalModules":  [
+                                               {
+                                                   "type":  "magazine",
+                                                   "from":  0.1,
+                                                   "to":  0.24
+                                               },
+                                               {
+                                                   "type":  "engine",
+                                                   "from":  0.34,
+                                                   "to":  0.62
+                                               },
+                                               {
+                                                   "type":  "magazine",
+                                                   "from":  0.72,
+                                                   "to":  0.82
+                                               }
+                                           ]
                    },
                    {
                        "modelId":  "kitakami",
@@ -221,13 +240,33 @@
                        "citadelStart":  0.3,
                        "citadelEnd":  0.86,
                        "ctArmor":  51,
-                       "turretPositions":  [
-
-                                           ],
-                       "ctPosition":  0,
                        "armorFactor":  1,
                        "crewCount":  439,
-                       "deckHeight":  4.5
+                       "deckHeight":  4.5,
+                       "turretPositions":  [
+                                               0.13,
+                                               0.27,
+                                               0.72,
+                                               0.85
+                                           ],
+                       "ctPosition":  0.33,
+                       "internalModules":  [
+                                               {
+                                                   "type":  "magazine",
+                                                   "from":  0.08,
+                                                   "to":  0.22
+                                               },
+                                               {
+                                                   "type":  "engine",
+                                                   "from":  0.32,
+                                                   "to":  0.62
+                                               },
+                                               {
+                                                   "type":  "magazine",
+                                                   "from":  0.7,
+                                                   "to":  0.88
+                                               }
+                                           ]
                    },
                    {
                        "modelId":  "夕张",
@@ -259,13 +298,31 @@
                        "turretArmor":  20,
                        "citadelStart":  0.34,
                        "citadelEnd":  0.78,
-                       "turretPositions":  [
-
-                                           ],
-                       "ctPosition":  0,
                        "armorFactor":  1,
                        "crewCount":  313,
-                       "deckHeight":  4
+                       "deckHeight":  4,
+                       "turretPositions":  [
+                                               0.14,
+                                               0.8
+                                           ],
+                       "ctPosition":  0.34,
+                       "internalModules":  [
+                                               {
+                                                   "type":  "magazine",
+                                                   "from":  0.08,
+                                                   "to":  0.22
+                                               },
+                                               {
+                                                   "type":  "engine",
+                                                   "from":  0.34,
+                                                   "to":  0.62
+                                               },
+                                               {
+                                                   "type":  "magazine",
+                                                   "from":  0.72,
+                                                   "to":  0.86
+                                               }
+                                           ]
                    },
                    {
                        "modelId":  "takao",
@@ -332,13 +389,34 @@
                        "turretArmor":  25.4,
                        "deckIncline":  1,
                        "ctArmor":  12,
-                       "turretPositions":  [
-
-                                           ],
-                       "ctPosition":  0,
                        "armorFactor":  1.05,
                        "crewCount":  773,
-                       "deckHeight":  6
+                       "deckHeight":  6,
+                       "turretPositions":  [
+                                               0.16,
+                                               0.26,
+                                               0.44,
+                                               0.72,
+                                               0.82
+                                           ],
+                       "ctPosition":  0,
+                       "internalModules":  [
+                                               {
+                                                   "type":  "magazine",
+                                                   "from":  0.18,
+                                                   "to":  0.28
+                                               },
+                                               {
+                                                   "type":  "engine",
+                                                   "from":  0.4,
+                                                   "to":  0.66
+                                               },
+                                               {
+                                                   "type":  "magazine",
+                                                   "from":  0.72,
+                                                   "to":  0.85
+                                               }
+                                           ]
                    },
                    {
                        "modelId":  "kingo",
@@ -419,13 +497,33 @@
                                              "height":  4
                                          }
                                      ],
-                       "turretPositions":  [
-
-                                           ],
-                       "ctPosition":  0,
                        "armorFactor":  1.1,
                        "crewCount":  1360,
-                       "deckHeight":  6
+                       "deckHeight":  6,
+                       "turretPositions":  [
+                                               0.16,
+                                               0.28,
+                                               0.72,
+                                               0.84
+                                           ],
+                       "ctPosition":  0.36,
+                       "internalModules":  [
+                                               {
+                                                   "type":  "magazine",
+                                                   "from":  0.12,
+                                                   "to":  0.28
+                                               },
+                                               {
+                                                   "type":  "engine",
+                                                   "from":  0.32,
+                                                   "to":  0.62
+                                               },
+                                               {
+                                                   "type":  "magazine",
+                                                   "from":  0.68,
+                                                   "to":  0.84
+                                               }
+                                           ]
                    }
                ]
 }
