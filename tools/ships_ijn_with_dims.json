@@ -187,7 +187,8 @@
                                            ],
                        "ctPosition":  0,
                        "armorFactor":  1,
-                       "crewCount":  219
+                       "crewCount":  219,
+                       "deckHeight":  3.2
                    },
                    {
                        "modelId":  "kitakami",
@@ -225,7 +226,8 @@
                                            ],
                        "ctPosition":  0,
                        "armorFactor":  1,
-                       "crewCount":  439
+                       "crewCount":  439,
+                       "deckHeight":  4.5
                    },
                    {
                        "modelId":  "夕张",
@@ -262,7 +264,8 @@
                                            ],
                        "ctPosition":  0,
                        "armorFactor":  1,
-                       "crewCount":  313
+                       "crewCount":  313,
+                       "deckHeight":  4
                    },
                    {
                        "modelId":  "takao",
@@ -334,7 +337,8 @@
                                            ],
                        "ctPosition":  0,
                        "armorFactor":  1.05,
-                       "crewCount":  773
+                       "crewCount":  773,
+                       "deckHeight":  6
                    },
                    {
                        "modelId":  "kingo",
@@ -420,7 +424,8 @@
                                            ],
                        "ctPosition":  0,
                        "armorFactor":  1.1,
-                       "crewCount":  1360
+                       "crewCount":  1360,
+                       "deckHeight":  6
                    }
                ]
 }

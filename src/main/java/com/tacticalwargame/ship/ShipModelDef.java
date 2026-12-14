@@ -60,6 +60,13 @@ public class ShipModelDef {
         return this.internalModules;
     }
 
+    /** 上甲板高度（水线以上，米）。 */
+    private double deckHeight = 4.0D;
+
+    public double getDeckHeight() {
+        return this.deckHeight;
+    }
+
     /** 额定成员数。 */
     private double crewCount = 0.0D;
 

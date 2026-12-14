@@ -43,6 +43,51 @@ public final class MapGeometry {
         return false;
     }
 
+    /**
+     * 沿弹道求进入舰体的点。
+     * 返回 {x, y, isDeck}；飞过舰体（过高）或未经过舰体返回 null。
+     */
+    public static double[] findEntry(double sx, double sy, double ix, double iy,
+                                     double fallAngleDeg, Ship ship) {
+        double dx = ix - sx;
+        double dy = iy - sy;
+        double dist = Math.hypot(dx, dy);
+        if (dist < 0.5D) {
+            return null;
+        }
+        int steps = Math.max(1, (int) Math.ceil(dist / 2.0D));
+        double ex = Double.NaN;
+        double ey = Double.NaN;
+        for (int i = 0; i <= steps; i++) {
+            double t = (double) i / (double) steps;
+            double px = sx + dx * t;
+            double py = sy + dy * t;
+            if (isPointInHull(px, py, ship)) {
+                ex = px;
+                ey = py;
+                break;
+            }
+        }
+        if (Double.isNaN(ex)) {
+            return null;
+        }
+        double toImpact = Math.hypot(ix - ex, iy - ey);
+        double tan = Math.tan(Math.toRadians(Math.max(0.0D, Math.min(89.0D, fallAngleDeg))));
+        double heightAtEntry = toImpact * tan;
+        double deck = ship.getDeckHeight();
+        if (heightAtEntry > deck) {
+            if (isPointInHull(ix, iy, ship) && tan > 0.02D) {
+                double back = deck / tan;
+                double frac = Math.min(1.0D, back / Math.max(0.5D, dist));
+                double bx = ix - dx * frac;
+                double by = iy - dy * frac;
+                return new double[]{bx, by, 1.0D};
+            }
+            return null;
+        }
+        return new double[]{ex, ey, 0.0D};
+    }
+
     /** 实际舰宽 + 艏艉收窄的轮廓判定。 */
     private static boolean isPointInHull(double x, double y, Ship ship) {
         double len = Math.max(1.0D, ship.getHullLength());

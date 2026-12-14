@@ -378,6 +378,7 @@ public class BattleInstance {
                 model.getDisplayName(), stats, hullLength, hitRadius, salvo,
                 LoadoutResolver.resolve(modelId), spawnX, spawnY, heading);
         ship.setBeamWidth(model.getBeam());
+        ship.setDeckHeight(model.getDeckHeight());
         ship.setMaxCrew(model.getCrewCount());
         ship.setDeckArmor(model.getDeckArmor());
         ship.setBeltArmor(model.getBeltArmor());
@@ -706,19 +707,26 @@ public class BattleInstance {
 
         // 长条形命中：落点到舰体中线的距离 ≤ 半宽
         Ship target = null;
+        double[] bestEntry = null;
         double best = Double.MAX_VALUE;
         for (Ship ship : this.ships) {
             if (!ship.isAlive() || ship.getOwnerId().equals(shell.getOwnerId())) {
                 continue;
             }
-            if (!MapGeometry.isPointHitShip(shell.getImpactX(), shell.getImpactY(), ship)) {
+            double[] entry = MapGeometry.findEntry(shell.getStartX(), shell.getStartY(),
+                    shell.getImpactX(), shell.getImpactY(), shell.getImpactAngleDeg(), ship);
+            if (entry == null) {
                 continue;
             }
-            double dist = Math.hypot(ship.getPosX() - shell.getImpactX(), ship.getPosY() - shell.getImpactY());
+            double dist = Math.hypot(ship.getPosX() - entry[0], ship.getPosY() - entry[1]);
             if (dist < best) {
                 best = dist;
                 target = ship;
+                bestEntry = entry;
             }
+        }
+        if (target != null && bestEntry != null) {
+            shell.setEntry(bestEntry[0], bestEntry[1], bestEntry[2] > 0.5D);
         }
 
         if (target == null) {
@@ -776,7 +784,7 @@ public class BattleInstance {
             hitProfile = WeaponCatalog.defaultGun();
         }
         double fallAngle = shell.getImpactAngleDeg();
-        boolean deckHit = fallAngle > 45.0D;
+        boolean deckHit = shell.isForcedDeck();
         double alongForHit = target.alongFraction(shell.getImpactX(), shell.getImpactY());
         boolean insideCitadelForHit = target.getCitadelEnd() <= target.getCitadelStart()
                 || (alongForHit >= target.getCitadelStart() && alongForHit <= target.getCitadelEnd());

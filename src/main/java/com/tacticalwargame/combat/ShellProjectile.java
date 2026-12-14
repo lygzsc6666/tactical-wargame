@@ -22,8 +22,11 @@ public class ShellProjectile {
 
     private final double startX;
     private final double startY;
-    private final double impactX;
-    private final double impactY;
+    private double impactX;
+    private double entryY = Double.NaN;
+    private boolean entrySet = false;
+    private boolean forcedDeck = false;
+    private double impactY;
     private final int flightTicks;
 
     private long salvoId;
@@ -124,12 +127,23 @@ public class ShellProjectile {
         return this.startY;
     }
 
+    public void setEntry(double x, double y, boolean deck) {
+        this.impactX = x;
+        this.entryY = y;
+        this.entrySet = true;
+        this.forcedDeck = deck;
+    }
+
+    public boolean isForcedDeck() {
+        return this.forcedDeck;
+    }
+
     public double getImpactX() {
         return this.impactX;
     }
 
     public double getImpactY() {
-        return this.impactY;
+        return this.entrySet ? this.entryY : this.impactY;
     }
 
     public int getFlightTicks() {
