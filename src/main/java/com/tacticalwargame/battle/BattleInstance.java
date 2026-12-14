@@ -927,7 +927,7 @@ public class BattleInstance {
         String internalType = target.internalModuleAt(alongForHit);
         boolean isApShellForDamage = "AP".equalsIgnoreCase(hitProfile.shellType());
         // 成员损伤：APHE 按口径分档；SAP/HE 看装药
-        double es = shell.getImpactSpeed();
+        
         // 核心内构命中时用大值，但按舰船人数封顶，避免小船被一发带走
         double baseCrew;
         if (hitProfile.caliber() <= 152.0D) {
@@ -956,7 +956,7 @@ public class BattleInstance {
         } else {
             double explosive = hitProfile.explosiveMass();
             rawDamage = (coreModule && pen.penetrated() ? baseCrew
-                    : (explosive > 0.0D ? explosive * 20.0D : baseCrew))
+                    : (explosive > 0.0D ? explosive * 8.0D : baseCrew))
                     * CombatMath.falloff(tableDistance, hitProfile.range());
         }
         if (moduleName != null && pen.penetrated()) {
