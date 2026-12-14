@@ -923,15 +923,31 @@ public class BattleInstance {
             penText = "未击穿";
         }
         double damageMultiplierModule = 1.0D;
-        // 毁伤以装药量为主：击穿后内部爆炸
-        double explosive = hitProfile.explosiveMass();
-        double rawDamage = explosive > 0.0D
-                ? explosive * 20.0D * CombatMath.falloff(tableDistance, hitProfile.range())
-                : this.computeDamage(shell, target);
+        String internalType = target.internalModuleAt(alongForHit);
+        // 成员损伤：按口径分档，核心舱按比例放大
+        double es = shell.getImpactSpeed();
+        // 核心内构命中时用大值，但按舰船人数封顶，避免小船被一发带走
+        double baseCrew;
+        if (hitProfile.caliber() <= 152.0D) {
+            baseCrew = 35.0D;
+        } else if (hitProfile.caliber() <= 203.0D) {
+            baseCrew = 50.0D;
+        } else if (hitProfile.caliber() <= 300.0D) {
+            baseCrew = 80.0D;
+        } else if (hitProfile.caliber() <= 356.0D) {
+            baseCrew = 120.0D;
+        } else {
+            baseCrew = 150.0D;
+        }
+        boolean coreModule = "engine".equals(internalType) || "boiler".equals(internalType)
+                || "magazine".equals(internalType);
+        if (coreModule) {
+            baseCrew = Math.min(600.0D, target.getMaxHp() * 0.45D);
+        }
+        double rawDamage = baseCrew * CombatMath.falloff(tableDistance, hitProfile.range());
         if (moduleName != null && pen.penetrated()) {
             damageMultiplierModule = 1.3D;
         }
-        String internalType = target.internalModuleAt(alongForHit);
         boolean isApShell = "AP".equalsIgnoreCase(hitProfile.shellType());
         if (pen.penetrated() && !deckHit) {
             if (!isApShell) {
@@ -961,7 +977,7 @@ public class BattleInstance {
         double normalDamage = (pen.penetrated() ? rawDamage
                 : (pen.partial() ? rawDamage * 0.5D : (pen.bounced() ? 0.0D : rawDamage * 0.15D)));
         double damage = overpen
-                ? kineticOverpen * (internalType != null ? 6.0D : 1.0D)
+                ? Math.min(10.0D, kineticOverpen * (internalType != null ? 6.0D : 1.0D))
                 : normalDamage * damageMultiplierModule;
         boolean sunkBefore = target.isAlive();
         target.damage(damage);
