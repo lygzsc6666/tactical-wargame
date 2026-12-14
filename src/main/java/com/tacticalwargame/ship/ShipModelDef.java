@@ -60,6 +60,13 @@ public class ShipModelDef {
         return this.internalModules;
     }
 
+    /** 额定成员数。 */
+    private double crewCount = 0.0D;
+
+    public double getCrewCount() {
+        return this.crewCount;
+    }
+
     /** 装甲类型系数：1.0 RHA，>1 表面硬化。 */
     private double armorFactor = 1.0D;
 

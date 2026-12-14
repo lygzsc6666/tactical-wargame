@@ -448,6 +448,13 @@ public class Ship {
         this.targetSpeed = 0.0D;
     }
 
+    public void setMaxCrew(double crew) {
+        if (crew > 0.0D) {
+            this.maxHp = crew;
+            this.hp = crew;
+        }
+    }
+
     public double getBuoyancy() {
         return this.buoyancy;
     }

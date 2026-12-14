@@ -186,7 +186,8 @@
 
                                            ],
                        "ctPosition":  0,
-                       "armorFactor":  1
+                       "armorFactor":  1,
+                       "crewCount":  219
                    },
                    {
                        "modelId":  "kitakami",
@@ -223,7 +224,8 @@
 
                                            ],
                        "ctPosition":  0,
-                       "armorFactor":  1
+                       "armorFactor":  1,
+                       "crewCount":  439
                    },
                    {
                        "modelId":  "夕张",
@@ -259,7 +261,8 @@
 
                                            ],
                        "ctPosition":  0,
-                       "armorFactor":  1
+                       "armorFactor":  1,
+                       "crewCount":  313
                    },
                    {
                        "modelId":  "takao",
@@ -330,7 +333,8 @@
 
                                            ],
                        "ctPosition":  0,
-                       "armorFactor":  1.05
+                       "armorFactor":  1.05,
+                       "crewCount":  773
                    },
                    {
                        "modelId":  "kingo",
@@ -415,7 +419,8 @@
 
                                            ],
                        "ctPosition":  0,
-                       "armorFactor":  1.1
+                       "armorFactor":  1.1,
+                       "crewCount":  1360
                    }
                ]
 }
