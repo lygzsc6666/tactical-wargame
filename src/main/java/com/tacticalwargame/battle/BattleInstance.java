@@ -924,7 +924,8 @@ public class BattleInstance {
         }
         double damageMultiplierModule = 1.0D;
         String internalType = target.internalModuleAt(alongForHit);
-        // 成员损伤：按口径分档，核心舱按比例放大
+        boolean isApShellForDamage = "AP".equalsIgnoreCase(hitProfile.shellType());
+        // 成员损伤：APHE 按口径分档；SAP/HE 看装药
         double es = shell.getImpactSpeed();
         // 核心内构命中时用大值，但按舰船人数封顶，避免小船被一发带走
         double baseCrew;
@@ -941,10 +942,17 @@ public class BattleInstance {
         }
         boolean coreModule = "engine".equals(internalType) || "boiler".equals(internalType)
                 || "magazine".equals(internalType);
-        if (coreModule) {
+        if (isApShellForDamage && coreModule) {
             baseCrew = Math.min(600.0D, target.getMaxHp() * 0.45D);
         }
-        double rawDamage = baseCrew * CombatMath.falloff(tableDistance, hitProfile.range());
+        double rawDamage;
+        if (isApShellForDamage) {
+            rawDamage = baseCrew * CombatMath.falloff(tableDistance, hitProfile.range());
+        } else {
+            double explosive = hitProfile.explosiveMass();
+            rawDamage = (explosive > 0.0D ? explosive * 20.0D : baseCrew)
+                    * CombatMath.falloff(tableDistance, hitProfile.range());
+        }
         if (moduleName != null && pen.penetrated()) {
             damageMultiplierModule = 1.3D;
         }
@@ -974,8 +982,9 @@ public class BattleInstance {
         // 过穿只算动能伤害：0.05 × 弹重 × 落速² / 1e6
         double kineticOverpen = 0.05D * hitProfile.shellMass()
                 * shell.getImpactSpeed() * shell.getImpactSpeed() / 1.0E6D;
+        double nonPenMul = isApShellForDamage ? 0.15D : 0.05D;
         double normalDamage = (pen.penetrated() ? rawDamage
-                : (pen.partial() ? rawDamage * 0.5D : (pen.bounced() ? 0.0D : rawDamage * 0.15D)));
+                : (pen.partial() ? rawDamage * 0.5D : (pen.bounced() ? 0.0D : rawDamage * nonPenMul)));
         double damage = overpen
                 ? Math.min(10.0D, kineticOverpen * (internalType != null ? 6.0D : 1.0D))
                 : normalDamage * damageMultiplierModule;
