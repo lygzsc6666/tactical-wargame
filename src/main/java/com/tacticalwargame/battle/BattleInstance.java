@@ -925,7 +925,10 @@ public class BattleInstance {
         }
         double damageMultiplierModule = 1.0D;
         String internalType = target.internalModuleAt(alongForHit);
-        boolean isApShellForDamage = "AP".equalsIgnoreCase(hitProfile.shellType());
+        boolean isApShellRaw = "AP".equalsIgnoreCase(hitProfile.shellType());
+        boolean isSapShell = "SAP".equalsIgnoreCase(hitProfile.shellType());
+        // SAP 动能穿透后按 APHE 结算
+        boolean isApShellForDamage = isApShellRaw || (isSapShell && pen.penetrated());
         // 成员损伤：APHE 按口径分档；SAP/HE 看装药
         
         // 核心内构命中时用大值，但按舰船人数封顶，避免小船被一发带走
@@ -941,6 +944,8 @@ public class BattleInstance {
         } else {
             baseCrew = 150.0D;
         }
+        boolean blastPenetrated = isSapShell && !pen.penetrated() && !pen.bounced()
+                && (penTable != null ? penTable.blast : hitProfile.explosiveMass() * 10.0D) >= armorMm;
         boolean coreModule = "engine".equals(internalType) || "boiler".equals(internalType)
                 || "magazine".equals(internalType);
         if (coreModule && pen.penetrated()) {
@@ -992,9 +997,15 @@ public class BattleInstance {
         // 过穿只算动能伤害：0.05 × 弹重 × 落速² / 1e6
         double kineticOverpen = 0.05D * hitProfile.shellMass()
                 * shell.getImpactSpeed() * shell.getImpactSpeed() / 1.0E6D;
+        if (blastPenetrated) {
+            double explosive = hitProfile.explosiveMass();
+            rawDamage = (explosive > 0.0D ? explosive * 8.0D : rawDamage)
+                    * CombatMath.falloff(tableDistance, hitProfile.range());
+        }
         double nonPenMul = isApShellForDamage ? 0.15D : 0.05D;
         double normalDamage = (pen.penetrated() ? rawDamage
-                : (pen.partial() ? rawDamage * 0.5D : (pen.bounced() ? 0.0D : rawDamage * nonPenMul)));
+                : (blastPenetrated ? rawDamage * 0.5D
+                : (pen.partial() ? rawDamage * 0.5D : (pen.bounced() ? 0.0D : rawDamage * nonPenMul))));
         double damage = overpen
                 ? Math.min(10.0D, kineticOverpen * (internalType != null ? 6.0D : 1.0D))
                 : normalDamage * damageMultiplierModule;
