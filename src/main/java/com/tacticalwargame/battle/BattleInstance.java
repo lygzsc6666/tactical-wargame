@@ -395,6 +395,12 @@ public class BattleInstance {
         ship.setModules(model.getTurretPositions(), model.getCtPosition(),
                 model.getTurretArmor(), model.getCtArmor());
         ship.setArmorFactor(model.getArmorFactor());
+        java.util.List<String[]> internalModules = new java.util.ArrayList<>();
+        for (com.tacticalwargame.ship.ShipModelDef.InternalModule module : model.getInternalModules()) {
+            internalModules.add(new String[]{module.getType(),
+                    String.valueOf(module.getFrom()), String.valueOf(module.getTo())});
+        }
+        ship.setInternalModules(internalModules);
         if (model.getCitadelEnd() > model.getCitadelStart()) {
             ship.setCitadel(model.getCitadelStart(), model.getCitadelEnd());
         }
@@ -923,9 +929,15 @@ public class BattleInstance {
         if (moduleName != null && pen.penetrated()) {
             damageMultiplierModule = 1.3D;
         }
-        double overpenMul = overpen ? (throughBoth ? 0.10D : 0.20D) : 1.0D;
-        double damage = (pen.penetrated() ? rawDamage
-                : (pen.partial() ? rawDamage * 0.5D : (pen.bounced() ? 0.0D : rawDamage * 0.15D))) * damageMultiplierModule * overpenMul;
+        String internalType = target.internalModuleAt(alongForHit);
+        // 过穿只算动能伤害：0.05 × 弹重 × 落速² / 1e6
+        double kineticOverpen = 0.05D * hitProfile.shellMass()
+                * shell.getImpactSpeed() * shell.getImpactSpeed() / 1.0E6D;
+        double normalDamage = (pen.penetrated() ? rawDamage
+                : (pen.partial() ? rawDamage * 0.5D : (pen.bounced() ? 0.0D : rawDamage * 0.15D)));
+        double damage = overpen
+                ? kineticOverpen * (internalType != null ? 2.0D : 1.0D)
+                : normalDamage * damageMultiplierModule;
         boolean sunkBefore = target.isAlive();
         target.damage(damage);
         boolean sunk = sunkBefore && !target.isAlive();

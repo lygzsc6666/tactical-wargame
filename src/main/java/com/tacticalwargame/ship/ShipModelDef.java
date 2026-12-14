@@ -43,6 +43,23 @@ public class ShipModelDef {
     /** 炮塔装甲（mm，预留给模块损伤）。 */
     private double turretArmor = 0.0D;
     /** 装甲盒范围（沿舰长 0=艏,1=艉），<=0 表示全舰。 */
+    /** 舰体内构模块（沿舰长 0~1）。 */
+    public static class InternalModule {
+        private String type = "engine";
+        private double from = 0.0D;
+        private double to = 0.0D;
+
+        public String getType() { return this.type; }
+        public double getFrom() { return this.from; }
+        public double getTo() { return this.to; }
+    }
+
+    private java.util.List<InternalModule> internalModules = new java.util.ArrayList<>();
+
+    public java.util.List<InternalModule> getInternalModules() {
+        return this.internalModules;
+    }
+
     /** 装甲类型系数：1.0 RHA，>1 表面硬化。 */
     private double armorFactor = 1.0D;
 

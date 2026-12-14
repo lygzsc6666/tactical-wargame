@@ -36,6 +36,7 @@ public class Ship {
     private double turretArmor = 0.0D;
     private double ctArmor = 0.0D;
     private double armorFactor = 1.0D;
+    private java.util.List<String[]> internalModules = new java.util.ArrayList<>();
     private double citadelStart = 0.0D;
     private double citadelEnd = 0.0D;
     private final double hullLength;
@@ -159,6 +160,27 @@ public class Ship {
     /** 每段：{from, to, armor, incline}。 */
     public java.util.List<double[]> getBeltZones() {
         return this.beltZones;
+    }
+
+    public void setInternalModules(java.util.List<String[]> modules) {
+        this.internalModules = modules == null ? new java.util.ArrayList<>() : modules;
+    }
+
+    /** 每项：{type, from, to}。 */
+    public java.util.List<String[]> getInternalModules() {
+        return this.internalModules;
+    }
+
+    /** 命中位置是否在内构模块内，返回类型；没有返回 null。 */
+    public String internalModuleAt(double along) {
+        for (String[] m : this.internalModules) {
+            double from = Double.parseDouble(m[1]);
+            double to = Double.parseDouble(m[2]);
+            if (along >= from && along <= to) {
+                return m[0];
+            }
+        }
+        return null;
     }
 
     public void setArmorFactor(double factor) {
