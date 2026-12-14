@@ -896,8 +896,14 @@ public class BattleInstance {
                 || entryArmor >= hitProfile.fuzeSensitivity();
         boolean throughBoth = pen.penetrated()
                 && pen.penMm() >= entryArmor + exitArmor + internalArmor;
-        boolean overpen = pen.penetrated() && (!fuzeArmed || throughBoth);
-        String overpenText = overpen ? (throughBoth ? "（贯穿）" : "（未起爆）") : "";
+        // 引信延时：起爆前是否已经飞出舰体
+        double travelBeforeBurst = shell.getImpactSpeed() * Math.max(0.0D, hitProfile.fuzeDelay());
+        double pathInside = Math.max(3.0D, target.getBeamWidth() * 1.5D);
+        boolean lateBurst = pen.penetrated() && fuzeArmed && !throughBoth
+                && travelBeforeBurst > pathInside;
+        boolean overpen = pen.penetrated() && (!fuzeArmed || throughBoth || lateBurst);
+        String overpenText = !overpen ? ""
+                : (throughBoth ? "（贯穿）" : (lateBurst ? "（引信延迟）" : "（未起爆）"));	
         String penText;
         if (pen.penetrated()) {
             penText = "击穿" + aspect + overpenText;

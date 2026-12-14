@@ -11,11 +11,12 @@ public final class ShellSpecs {
     private static final Map<String, Double> DRAG = new ConcurrentHashMap<>();
     private static final Map<String, Double> EXPLOSIVE = new ConcurrentHashMap<>();
     private static final Map<String, Double> FUZE = new ConcurrentHashMap<>();
+    private static final Map<String, Double> FUZE_DELAY = new ConcurrentHashMap<>();
 
     private ShellSpecs() {
     }
 
-    public static void put(String id, double massKg, String shellType, double dragScale, double explosiveKg, double fuzeMm) {
+    public static void put(String id, double massKg, String shellType, double dragScale, double explosiveKg, double fuzeMm, double fuzeDelay) {
         if (id == null || id.isEmpty()) {
             return;
         }
@@ -34,10 +35,18 @@ public final class ShellSpecs {
         if (fuzeMm >= 0.0D) {
             FUZE.put(id, fuzeMm);
         }
+        if (fuzeDelay > 0.0D) {
+            FUZE_DELAY.put(id, fuzeDelay);
+        }
     }
 
     public static double mass(String id, double fallback) {
         Double v = id == null ? null : MASS.get(id);
+        return v != null && v > 0.0D ? v : fallback;
+    }
+
+    public static double fuzeDelay(String id, double fallback) {
+        Double v = id == null ? null : FUZE_DELAY.get(id);
         return v != null && v > 0.0D ? v : fallback;
     }
 

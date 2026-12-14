@@ -16,7 +16,8 @@
         "shellType":  "HE",
         "dragScale":  1,
         "explosiveMass":  2.31,
-        "fuzeSensitivity":  0.1
+        "fuzeSensitivity":  0.1,
+        "fuzeDelay":  0.001
     },
     {
         "id":  "type93_torpedo",
@@ -49,7 +50,8 @@
         "shellType":  "HE",
         "dragScale":  1.2,
         "explosiveMass":  2.21,
-        "fuzeSensitivity":  6
+        "fuzeSensitivity":  6,
+        "fuzeDelay":  0.05
     },
     {
         "id":  "type3_203gun",
@@ -68,7 +70,8 @@
         "shellType":  "AP",
         "dragScale":  0.73,
         "explosiveMass":  3.25,
-        "fuzeSensitivity":  9
+        "fuzeSensitivity":  9,
+        "fuzeDelay":  0.035
     },
     {
         "id":  "type41_356gun",
@@ -87,7 +90,8 @@
         "shellType":  "AP",
         "dragScale":  0.66,
         "explosiveMass":  11.66,
-        "fuzeSensitivity":  26
+        "fuzeSensitivity":  26,
+        "fuzeDelay":  0.05
     },
     {
         "id":  "mk12_127gun",
@@ -106,7 +110,8 @@
         "shellType":  "HE",
         "dragScale":  1.04,
         "explosiveMass":  0.9065,
-        "fuzeSensitivity":  6
+        "fuzeSensitivity":  6,
+        "fuzeDelay":  0.035
     },
     {
         "id":  "mk16_152gun",
@@ -125,7 +130,8 @@
         "shellType":  "AP",
         "dragScale":  0.82,
         "explosiveMass":  0.884,
-        "fuzeSensitivity":  7
+        "fuzeSensitivity":  7,
+        "fuzeDelay":  0.03
     },
     {
         "id":  "mk14_203gun",
@@ -144,7 +150,8 @@
         "shellType":  "AP",
         "dragScale":  0.81,
         "explosiveMass":  1.65,
-        "fuzeSensitivity":  9
+        "fuzeSensitivity":  9,
+        "fuzeDelay":  0.035
     },
     {
         "id":  "mk7_406gun",
@@ -163,7 +170,8 @@
         "shellType":  "AP",
         "dragScale":  0.7,
         "explosiveMass":  18.18,
-        "fuzeSensitivity":  38
+        "fuzeSensitivity":  38,
+        "fuzeDelay":  0.035
     },
     {
         "id":  "mk15_torpedo",
@@ -210,7 +218,8 @@
         "shellType":  "AP",
         "dragScale":  0.55,
         "explosiveMass":  18.18,
-        "fuzeSensitivity":  38
+        "fuzeSensitivity":  38,
+        "fuzeDelay":  0.035
     },
     {
         "id":  "type4_152gun",
@@ -229,7 +238,8 @@
         "shellType":  "HE",
         "dragScale":  1,
         "explosiveMass":  2.92,
-        "fuzeSensitivity":  7
+        "fuzeSensitivity":  7,
+        "fuzeDelay":  0.01
     },
     {
         "id":  "type3_155gun",
@@ -248,6 +258,7 @@
         "shellType":  "AP",
         "dragScale":  0.95,
         "explosiveMass":  1.21,
-        "fuzeSensitivity":  7
+        "fuzeSensitivity":  7,
+        "fuzeDelay":  0.035
     }
 ]

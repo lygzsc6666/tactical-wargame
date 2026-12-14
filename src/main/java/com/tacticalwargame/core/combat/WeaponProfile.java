@@ -33,6 +33,11 @@ public record WeaponProfile(String id,
     }
 
     /** 炮口初速（m/s）：未配置时按口径估算。 */
+    /** 引信延时（秒），触发后多久爆炸。 */
+    public double fuzeDelay() {
+        return ShellSpecs.fuzeDelay(this.id, 0.0D);
+    }
+
     /** 引信灵敏度（mm 装甲），打更薄的板会过穿不引爆。 */
     public double fuzeSensitivity() {
         return ShellSpecs.fuze(this.id, 0.0D);
