@@ -30,6 +30,8 @@ public class ClientShip {
     private double formationTargetY;
     private double hp;
     private double maxHp;
+    private double buoyancy = 100.0D;
+    private double floodRate = 0.0D;
     private int mainGunCooldown;
     private int mainGunAmmo;
     private int torpedoAmmo;
@@ -58,6 +60,8 @@ public class ClientShip {
         this.formationTargetY = snapshot.getFormationTargetY();
         this.hp = snapshot.getHp();
         this.maxHp = snapshot.getMaxHp();
+        this.buoyancy = snapshot.getBuoyancy();
+        this.floodRate = snapshot.getFloodRate();
         this.mainGunCooldown = snapshot.getMainGunCooldown();
         this.mainGunAmmo = snapshot.getMainGunAmmo();
         this.torpedoAmmo = snapshot.getTorpedoAmmo();
@@ -80,6 +84,8 @@ public class ClientShip {
         this.formationTargetY = snapshot.getFormationTargetY();
         this.hp = snapshot.getHp();
         this.maxHp = snapshot.getMaxHp();
+        this.buoyancy = snapshot.getBuoyancy();
+        this.floodRate = snapshot.getFloodRate();
         this.mainGunCooldown = snapshot.getMainGunCooldown();
         this.mainGunAmmo = snapshot.getMainGunAmmo();
         this.torpedoAmmo = snapshot.getTorpedoAmmo();
@@ -207,6 +213,14 @@ public class ClientShip {
 
     public double getHp() {
         return this.hp;
+    }
+
+    public double getBuoyancy() {
+        return this.buoyancy;
+    }
+
+    public double getFloodRate() {
+        return this.floodRate;
     }
 
     public double getMaxHp() {

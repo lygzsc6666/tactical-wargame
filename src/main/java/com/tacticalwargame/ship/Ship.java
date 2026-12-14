@@ -69,8 +69,17 @@ public class Ship {
     private long formationOrderId;
 
     // 战斗状态
+    /** 成员条（原 HP 语义改为成员数量）。 */
     private double maxHp;
     private double hp;
+    /** 浮力条 0~100。 */
+    private double buoyancy = 100.0D;
+    /** 当前漏水速度（% 每秒）。 */
+    private double floodRate = 0.0D;
+    /** 开始漏水的时间（tick），-1 表示没有漏水。 */
+    private long leakStartTicks = -1L;
+    /** 损管力度（% 每秒），后续可配置。 */
+    private double dcPower = 2.0D;
     private int mainGunAmmo = MAIN_GUN_AMMO;
     private int torpedoAmmo;
     private int mainGunCooldown;
@@ -428,9 +437,63 @@ public class Ship {
 
     public void damage(double amount) {
         this.hp = Math.max(0.0D, this.hp - Math.max(0.0D, amount));
-        if (this.hp <= 0.0D) {
-            this.alive = false;
-            this.speed = 0.0D;
+        if (this.hp <= this.maxHp * 0.2D) {
+            this.sink();
+        }
+    }
+
+    private void sink() {
+        this.alive = false;
+        this.speed = 0.0D;
+        this.targetSpeed = 0.0D;
+    }
+
+    public double getBuoyancy() {
+        return this.buoyancy;
+    }
+
+    public double getFloodRate() {
+        return this.floodRate;
+    }
+
+    public void addFlood(double ratePerSec, long ticks) {
+        if (ratePerSec <= 0.0D) {
+            return;
+        }
+        this.floodRate = Math.min(30.0D, this.floodRate + ratePerSec);
+        if (this.leakStartTicks < 0L) {
+            this.leakStartTicks = ticks;
+        }
+    }
+
+    /** 每 tick 更新漏水/损管/浮力。 */
+    public void tickFlooding(long ticks, double dt) {
+        if (!this.alive) {
+            return;
+        }
+        if (this.floodRate > 0.0D) {
+            double crewFrac = this.maxHp <= 0.0D ? 0.0D : this.hp / this.maxHp;
+            double efficiency;
+            if (crewFrac < 0.3D) {
+                efficiency = 0.0D;
+            } else if (crewFrac < 0.5D) {
+                efficiency = 0.4D;
+            } else if (crewFrac < 0.7D) {
+                efficiency = 0.7D;
+            } else {
+                efficiency = 1.0D;
+            }
+            boolean dcStarted = this.leakStartTicks >= 0L && ticks - this.leakStartTicks >= 160L;
+            if (dcStarted && efficiency > 0.0D) {
+                this.floodRate = Math.max(0.0D, this.floodRate - this.dcPower * efficiency * dt);
+            }
+            this.buoyancy = Math.max(0.0D, this.buoyancy - this.floodRate * dt);
+            if (this.floodRate <= 0.0D) {
+                this.leakStartTicks = -1L;
+            }
+        }
+        if (this.buoyancy <= 0.0D) {
+            this.sink();
         }
     }
 

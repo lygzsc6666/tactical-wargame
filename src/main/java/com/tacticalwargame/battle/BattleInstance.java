@@ -465,6 +465,7 @@ public class BattleInstance {
         for (Ship ship : this.ships) {
             ship.clearArrivedFlag();
             ship.tickCombatTimers();
+            ship.tickFlooding(this.ticks, dt);
         }
         for (ReconPlane plane : this.planes) {
             plane.tick(this.ticks, dt);
@@ -930,13 +931,36 @@ public class BattleInstance {
             damageMultiplierModule = 1.3D;
         }
         String internalType = target.internalModuleAt(alongForHit);
+        boolean isApShell = "AP".equalsIgnoreCase(hitProfile.shellType());
+        if (pen.penetrated() && !deckHit) {
+            if (!isApShell) {
+                // 高爆/半穿命中船壳：概率造成漏水
+                double roll = this.random.nextDouble();
+                if (roll < 0.02D) {
+                    target.addFlood(9.0D, this.ticks);
+                    this.logTo(shell.getOwnerId(), "[损管] " + target.getDisplayName() + " 大漏水（9%/秒）");
+                } else if (roll < 0.12D) {
+                    target.addFlood(5.0D, this.ticks);
+                    this.logTo(shell.getOwnerId(), "[损管] " + target.getDisplayName() + " 中漏水（5%/秒）");
+                } else if (roll < 0.32D) {
+                    target.addFlood(1.0D, this.ticks);
+                    this.logTo(shell.getOwnerId(), "[损管] " + target.getDisplayName() + " 小漏水（1%/秒）");
+                }
+            }
+            if (isApShell && ("engine".equals(internalType) || "boiler".equals(internalType))) {
+                double rate = hitProfile.caliber() >= 300.0D ? 9.0D : 5.0D;
+                target.addFlood(rate, this.ticks);
+                this.logTo(shell.getOwnerId(), "[损管] " + target.getDisplayName()
+                        + " 动力舱被击穿，进水（" + (rate > 6.0D ? "大" : "中") + "漏水）");
+            }
+        }
         // 过穿只算动能伤害：0.05 × 弹重 × 落速² / 1e6
         double kineticOverpen = 0.05D * hitProfile.shellMass()
                 * shell.getImpactSpeed() * shell.getImpactSpeed() / 1.0E6D;
         double normalDamage = (pen.penetrated() ? rawDamage
                 : (pen.partial() ? rawDamage * 0.5D : (pen.bounced() ? 0.0D : rawDamage * 0.15D)));
         double damage = overpen
-                ? kineticOverpen * (internalType != null ? 2.0D : 1.0D)
+                ? kineticOverpen * (internalType != null ? 6.0D : 1.0D)
                 : normalDamage * damageMultiplierModule;
         boolean sunkBefore = target.isAlive();
         target.damage(damage);
@@ -1712,6 +1736,8 @@ public class BattleInstance {
             String snapModel = vis >= 4 ? ship.getModelId() : "";
             double snapHp = vis >= 4 ? ship.getHp() : 0.0D;
             double snapMaxHp = vis >= 4 ? ship.getMaxHp() : 0.0D;
+            double snapBuoyancy = vis >= 4 ? ship.getBuoyancy() : 0.0D;
+            double snapFlood = vis >= 4 ? ship.getFloodRate() : 0.0D;
             out.add(new ShipSnapshot(ship.getId(), snapModel, mine,
                     ship.getPosX(), ship.getPosY(), ship.getHeading(), ship.getSpeed(),
                     ship.isGrounded(this.ticks), ship.getHullLength(),
@@ -1721,7 +1747,7 @@ public class BattleInstance {
                     vis >= 4 ? ship.getMainGunCooldown() : 0,
                     vis >= 4 ? ship.getMainGunAmmo() : 0,
                     vis >= 4 ? ship.getTorpedoAmmo() : 0,
-                    ship.isAi(), vis));
+                    ship.isAi(), vis, snapBuoyancy, snapFlood));
         }
         return out;
     }

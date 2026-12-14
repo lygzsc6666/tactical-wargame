@@ -21,6 +21,8 @@ public class ShipSnapshot {
     private final double formationTargetY;
     private final double hp;
     private final double maxHp;
+    private final double buoyancy;
+    private final double floodRate;
 
     private final int mainGunCooldown;
     private final int mainGunAmmo;
@@ -33,7 +35,7 @@ public class ShipSnapshot {
                         boolean hasFormationTarget, double formationTargetX, double formationTargetY,
                         double hp, double maxHp) {
         this(id, modelId, mine, x, y, heading, speed, grounded, hullLength,
-                hasFormationTarget, formationTargetX, formationTargetY, hp, maxHp, 0, 0, 0);
+                hasFormationTarget, formationTargetX, formationTargetY, hp, maxHp, 0, 0, 0, false, 2, 100.0D, 0.0D);
     }
 
     public ShipSnapshot(int id, String modelId, boolean mine, double x, double y,
@@ -42,14 +44,14 @@ public class ShipSnapshot {
                         double hp, double maxHp, int mainGunCooldown, int mainGunAmmo, int torpedoAmmo) {
         this(id, modelId, mine, x, y, heading, speed, grounded, hullLength,
                 hasFormationTarget, formationTargetX, formationTargetY, hp, maxHp,
-                mainGunCooldown, mainGunAmmo, torpedoAmmo, false, 2);
+                mainGunCooldown, mainGunAmmo, torpedoAmmo, false, 2, 100.0D, 0.0D);
     }
 
     public ShipSnapshot(int id, String modelId, boolean mine, double x, double y,
                         double heading, double speed, boolean grounded, double hullLength,
                         boolean hasFormationTarget, double formationTargetX, double formationTargetY,
                         double hp, double maxHp, int mainGunCooldown, int mainGunAmmo, int torpedoAmmo,
-                        boolean ai, int visibility) {
+                        boolean ai, int visibility, double buoyancy, double floodRate) {
         this.id = id;
         this.modelId = modelId == null ? "" : modelId;
         this.mine = mine;
@@ -64,6 +66,8 @@ public class ShipSnapshot {
         this.formationTargetY = formationTargetY;
         this.hp = hp;
         this.maxHp = maxHp;
+        this.buoyancy = buoyancy;
+        this.floodRate = floodRate;
         this.mainGunCooldown = mainGunCooldown;
         this.mainGunAmmo = mainGunAmmo;
         this.torpedoAmmo = torpedoAmmo;
@@ -121,6 +125,14 @@ public class ShipSnapshot {
 
     public double getHp() {
         return this.hp;
+    }
+
+    public double getBuoyancy() {
+        return this.buoyancy;
+    }
+
+    public double getFloodRate() {
+        return this.floodRate;
     }
 
     public double getMaxHp() {

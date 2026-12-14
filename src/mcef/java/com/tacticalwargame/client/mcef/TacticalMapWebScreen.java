@@ -515,6 +515,8 @@ public class TacticalMapWebScreen extends Screen implements CefMessageRouterHand
             item.addProperty("heading", ship.renderHeading(now));
             item.addProperty("hp", ship.getHp());
             item.addProperty("maxHp", ship.getMaxHp());
+            item.addProperty("buoyancy", ship.getBuoyancy());
+            item.addProperty("floodRate", ship.getFloodRate());
             item.addProperty("hull", ship.getHullLength());
             item.addProperty("speed", ship.getSpeed());
             item.addProperty("classId", ship.getClassId());

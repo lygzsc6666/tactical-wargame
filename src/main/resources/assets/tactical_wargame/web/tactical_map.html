@@ -205,7 +205,7 @@
   <div id="roster"><div class="rt">全船状态</div><div id="rosterList"></div></div>
   <div id="panel">
     <div class="pn" id="pName">-</div>
-    <div class="row" id="pHp">HP: -</div>
+    <div class="row" id="pHp">成员: -</div>
     <div class="row" id="pMove">航速: - | 航向: -</div>
     <div class="row" id="pGun">主炮: -</div>
     <div class="row" id="pTorp">鱼雷: -</div>
@@ -560,6 +560,11 @@
         ctx.fillRect(bx, by, bw, 3);
         ctx.fillStyle = ratio > 0.5 ? '#6ee787' : (ratio > 0.2 ? '#ffc24b' : '#ff6b5e');
         ctx.fillRect(bx, by, bw * ratio, 3);
+        var buoy = Math.max(0, Math.min(1, (ship.buoyancy || 100) / 100));
+        ctx.fillStyle = 'rgba(0,0,0,0.6)';
+        ctx.fillRect(bx, by + 4, bw, 2);
+        ctx.fillStyle = '#5bb8ff';
+        ctx.fillRect(bx, by + 4, bw * buoy, 2);
       }
     }
   }
@@ -1639,7 +1644,7 @@
       html += '<div class="rs" data-id="' + s.id + '">'
         + '<div class="rn">' + (s.name || ('#' + s.id)) + ' <span class="rd">'
         + Math.round(s.hp) + '</span></div>'
-        + '<div class="rd">' + Math.round(s.speed) + ' m/s · ' + Math.round(s.heading) + '°</div>'
+        + '<div class="rd">' + Math.round(s.speed) + ' m/s · ' + Math.round(s.heading) + '° · 浮力 ' + Math.round(s.buoyancy || 0) + '%</div>'
         + '<div>' + gun + ' <span class="rd">弹 ' + (s.gunAmmo || 0) + '</span></div>'
         + '<div class="rb"><div class="rf" style="width:' + hpPct.toFixed(0) + '%"></div></div>'
         + '</div>';
@@ -1679,7 +1684,9 @@
     if (!only) { panelEl.classList.remove('show'); return; }
     panelEl.classList.add('show');
     pName.textContent = only.name;
-    pHp.textContent = 'HP: ' + Math.round(only.hp) + ' / ' + Math.round(only.maxHp);
+    pHp.textContent = '成员: ' + Math.round(only.hp) + ' / ' + Math.round(only.maxHp)
+      + ' | 浮力: ' + Math.round(only.buoyancy || 0) + '%'
+      + ((only.floodRate || 0) > 0 ? ' | 漏水 ' + (only.floodRate).toFixed(1) + '%/s' : '');
     pMove.textContent = '航速: ' + Math.round(only.speed) + ' m/s | 航向: '
       + Math.round(only.heading) + '°';
     var cd = only.gunCd || 0;
