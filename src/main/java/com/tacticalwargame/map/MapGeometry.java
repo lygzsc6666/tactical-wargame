@@ -43,15 +43,35 @@ public final class MapGeometry {
         return false;
     }
 
+    /** 实际舰宽 + 艏艉收窄的轮廓判定。 */
+    private static boolean isPointInHull(double x, double y, Ship ship) {
+        double len = Math.max(1.0D, ship.getHullLength());
+        double beam = ship.getBeamWidth();
+        double rad = Math.toRadians(ship.getHeading());
+        double fx = Math.sin(rad);
+        double fy = -Math.cos(rad);
+        double bx = Math.cos(rad);
+        double by = Math.sin(rad);
+        double dx = x - ship.getPosX();
+        double dy = y - ship.getPosY();
+        double along = dx * fx + dy * fy;
+        double lateral = Math.abs(dx * bx + dy * by);
+        if (Math.abs(along) > len * 0.5D) {
+            return false;
+        }
+        double t = Math.abs(along) / (len * 0.5D);
+        // 艏艉各 25% 长度内线性收窄到 15% 宽度
+        double factor = t < 0.75D ? 1.0D
+                : Math.max(0.15D, 1.0D - (t - 0.75D) / 0.25D * 0.85D);
+        return lateral <= beam * 0.5D * factor;
+    }
+
     /** 炮弹落点是否命中某艘舰船（实体 → SimplePose 的适配）。 */
     public static boolean isPointHitShip(double x, double y, Ship ship) {
         if (ship == null) {
             return false;
         }
-        SimplePose pose = new SimplePose(ship.getPosX(), ship.getPosY(),
-                ship.getHeading(), ship.getSpeed());
-        return GeometryUtil.isPointHitShip(new SimplePoint(x, y), pose,
-                ship.getHullLength(), GeometryUtil.SHIP_BEAM_HALF);
+        return isPointInHull(x, y, ship);
     }
 
     /** 岛屿顶点 → 纯数学点列表。 */

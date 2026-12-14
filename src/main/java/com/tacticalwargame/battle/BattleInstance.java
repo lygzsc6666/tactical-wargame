@@ -377,6 +377,7 @@ public class BattleInstance {
         Ship ship = new Ship(GLOBAL_SHIP_ID.getAndIncrement(), ownerId, modelId, model.getClassId(),
                 model.getDisplayName(), stats, hullLength, hitRadius, salvo,
                 LoadoutResolver.resolve(modelId), spawnX, spawnY, heading);
+        ship.setBeamWidth(model.getBeam());
         ship.setMaxCrew(model.getCrewCount());
         ship.setDeckArmor(model.getDeckArmor());
         ship.setBeltArmor(model.getBeltArmor());

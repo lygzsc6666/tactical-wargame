@@ -40,6 +40,7 @@ public class Ship {
     private double citadelStart = 0.0D;
     private double citadelEnd = 0.0D;
     private final double hullLength;
+    private double beamWidth = 0.0D;
     private final double hitRadius;
     /** 主炮一次齐射的炮弹数（驱逐 2 / 巡洋 3 / 战列 4）。 */
     private final int salvoCount;
@@ -292,8 +293,16 @@ public class Ship {
     }
 
     /** 舰宽（米）：暂时按舰长的 1/8 计算。 */
+    public void setBeamWidth(double beam) {
+        this.beamWidth = beam;
+    }
+
+    public boolean hasBeamWidth() {
+        return this.beamWidth > 0.0D;
+    }
+
     public double getBeamWidth() {
-        return this.hullLength / 8.0D;
+        return this.beamWidth > 0.0D ? this.beamWidth : this.hullLength / 8.0D;
     }
 
     /** 命中判定用的碰撞半径（驱逐舰 50m、战列舰 130m 一档）。 */
