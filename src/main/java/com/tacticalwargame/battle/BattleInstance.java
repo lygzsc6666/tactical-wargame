@@ -923,7 +923,7 @@ public class BattleInstance {
         if (moduleName != null && pen.penetrated()) {
             damageMultiplierModule = 1.3D;
         }
-        double overpenMul = overpen ? (throughBoth ? 0.35D : 0.5D) : 1.0D;
+        double overpenMul = overpen ? (throughBoth ? 0.10D : 0.20D) : 1.0D;
         double damage = (pen.penetrated() ? rawDamage
                 : (pen.partial() ? rawDamage * 0.5D : (pen.bounced() ? 0.0D : rawDamage * 0.15D))) * damageMultiplierModule * overpenMul;
         boolean sunkBefore = target.isAlive();
