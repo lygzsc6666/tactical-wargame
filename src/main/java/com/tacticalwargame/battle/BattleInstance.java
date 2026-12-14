@@ -909,7 +909,8 @@ public class BattleInstance {
         double pathInside = Math.max(3.0D, target.getBeamWidth() * 1.5D);
         boolean lateBurst = pen.penetrated() && fuzeArmed && !throughBoth
                 && travelBeforeBurst > pathInside;
-        boolean overpen = pen.penetrated() && (!fuzeArmed || throughBoth || lateBurst);
+        boolean torpedoShell = hitProfile.isTorpedo();
+        boolean overpen = !torpedoShell && pen.penetrated() && (!fuzeArmed || throughBoth || lateBurst);
         String overpenText = !overpen ? ""
                 : (throughBoth ? "（贯穿）" : (lateBurst ? "（引信延迟）" : "（未起爆）"));	
         String penText;
@@ -946,7 +947,11 @@ public class BattleInstance {
             baseCrew = Math.min(600.0D, target.getMaxHp() * 0.45D);
         }
         double rawDamage;
-        if (isApShellForDamage) {
+        if (torpedoShell) {
+            double warhead = Math.max(1.0D, hitProfile.explosiveMass());
+            baseCrew = Math.min(target.getMaxHp() * 0.35D, warhead * 0.4D);
+            rawDamage = baseCrew;
+        } else if (isApShellForDamage) {
             rawDamage = baseCrew * CombatMath.falloff(tableDistance, hitProfile.range());
         } else {
             double explosive = hitProfile.explosiveMass();
@@ -958,6 +963,10 @@ public class BattleInstance {
             damageMultiplierModule = 1.3D;
         }
         boolean isApShell = "AP".equalsIgnoreCase(hitProfile.shellType());
+        if (torpedoShell && pen.penetrated()) {
+            target.addFlood(9.0D, this.ticks);
+            this.logTo(shell.getOwnerId(), "[损管] " + target.getDisplayName() + " 中雷，大漏水（9%/秒）");
+        }
         if (pen.penetrated() && !deckHit) {
             if (!isApShell) {
                 // 高爆/半穿命中船壳：概率造成漏水

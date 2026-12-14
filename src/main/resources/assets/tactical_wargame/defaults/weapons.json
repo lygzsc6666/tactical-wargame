@@ -31,7 +31,8 @@
         "caliber":  610,
         "ballisticK":  0,
         "ammo":  8,
-        "salvoCount":  4
+        "salvoCount":  4,
+        "explosiveMass":  490
     },
     {
         "id":  "type3_gun",
@@ -185,7 +186,8 @@
         "caliber":  533,
         "ballisticK":  0,
         "ammo":  240,
-        "salvoCount":  5
+        "salvoCount":  5,
+        "explosiveMass":  224
     },
     {
         "id":  "type93_torpedo3",
@@ -199,7 +201,8 @@
         "caliber":  610,
         "ballisticK":  0,
         "ammo":  6,
-        "salvoCount":  3
+        "salvoCount":  3,
+        "explosiveMass":  490
     },
     {
         "id":  "mk6_406gun",
