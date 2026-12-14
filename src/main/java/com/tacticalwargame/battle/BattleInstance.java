@@ -888,11 +888,19 @@ public class BattleInstance {
             pen = new CombatMath.Penetration(all, !all && partial, false, pen.penMm(), cumulative);
         }
 
-        boolean overpen = pen.penetrated() && hitProfile.fuzeSensitivity() > 0.0D
-                && armorMm < hitProfile.fuzeSensitivity();
+        // 过穿：引信未起爆，或贯穿两侧船壳
+        double entryArmor = armorMm;
+        double exitArmor = armorMm;
+        double internalArmor = Math.max(5.0D, target.getBeamWidth() * 1.5D);
+        boolean fuzeArmed = hitProfile.fuzeSensitivity() <= 0.0D
+                || entryArmor >= hitProfile.fuzeSensitivity();
+        boolean throughBoth = pen.penetrated()
+                && pen.penMm() >= entryArmor + exitArmor + internalArmor;
+        boolean overpen = pen.penetrated() && (!fuzeArmed || throughBoth);
+        String overpenText = overpen ? (throughBoth ? "（贯穿）" : "（未起爆）") : "";
         String penText;
         if (pen.penetrated()) {
-            penText = "击穿" + aspect;
+            penText = "击穿" + aspect + overpenText;
         } else if (pen.partial()) {
             penText = "半穿" + aspect;
         } else if (pen.bounced()) {
@@ -909,7 +917,7 @@ public class BattleInstance {
         if (moduleName != null && pen.penetrated()) {
             damageMultiplierModule = 1.3D;
         }
-        double overpenMul = overpen ? 0.5D : 1.0D;
+        double overpenMul = overpen ? (throughBoth ? 0.35D : 0.5D) : 1.0D;
         double damage = (pen.penetrated() ? rawDamage
                 : (pen.partial() ? rawDamage * 0.5D : (pen.bounced() ? 0.0D : rawDamage * 0.15D))) * damageMultiplierModule * overpenMul;
         boolean sunkBefore = target.isAlive();
