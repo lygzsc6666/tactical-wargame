@@ -942,7 +942,7 @@ public class BattleInstance {
         }
         boolean coreModule = "engine".equals(internalType) || "boiler".equals(internalType)
                 || "magazine".equals(internalType);
-        if (isApShellForDamage && coreModule) {
+        if (coreModule) {
             baseCrew = Math.min(600.0D, target.getMaxHp() * 0.45D);
         }
         double rawDamage;
@@ -950,7 +950,7 @@ public class BattleInstance {
             rawDamage = baseCrew * CombatMath.falloff(tableDistance, hitProfile.range());
         } else {
             double explosive = hitProfile.explosiveMass();
-            rawDamage = (explosive > 0.0D ? explosive * 20.0D : baseCrew)
+            rawDamage = (coreModule || explosive <= 0.0D ? baseCrew : explosive * 20.0D)
                     * CombatMath.falloff(tableDistance, hitProfile.range());
         }
         if (moduleName != null && pen.penetrated()) {
