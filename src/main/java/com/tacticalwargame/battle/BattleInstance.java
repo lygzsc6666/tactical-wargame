@@ -932,7 +932,16 @@ public class BattleInstance {
             penText = "未击穿";
         }
         double damageMultiplierModule = 1.0D;
-        String internalType = target.internalModuleAt(alongForHit);
+        boolean canHitInternal = deckHit || shell.getEntryHeight() <= target.getDeckHeight() + 0.01D;
+        double burstTravel = Math.min(Math.max(0.0D, travelBeforeBurst), chord);
+        double burstX = shell.getImpactX() + shellDirX * burstTravel;
+        double burstY = shell.getImpactY() + shellDirY * burstTravel;
+        double burstAlong = target.alongFraction(burstX, burstY);
+        int entryModule = canHitInternal ? target.internalModuleIndexAt(alongForHit) : -1;
+        int burstModule = canHitInternal && !overpen ? target.internalModuleIndexAt(burstAlong) : -1;
+        int internalIndex = overpen ? entryModule : burstModule;
+        String internalType = internalIndex >= 0
+                ? target.getInternalModules().get(internalIndex)[0] : null;
         boolean isApShellRaw = "AP".equalsIgnoreCase(hitProfile.shellType());
         boolean isSapShell = "SAP".equalsIgnoreCase(hitProfile.shellType());
         // SAP 动能穿透后按 APHE 结算
@@ -1017,6 +1026,54 @@ public class BattleInstance {
         double damage = overpen
                 ? Math.min(10.0D, kineticOverpen * (internalType != null ? 6.0D : 1.0D))
                 : normalDamage * damageMultiplierModule;
+        // 模块伤害：路径经过的模块吃动能，炸点模块吃爆炸
+        double moduleKinetic;
+        if (hitProfile.caliber() > 150.0D && shell.getImpactSpeed() >= 300.0D) {
+            moduleKinetic = 100.0D;
+        } else {
+            moduleKinetic = Math.min(100.0D, (shell.getImpactSpeed() / 300.0D)
+                    * (hitProfile.caliber() / 150.0D) * 15.0D);
+        }
+        double moduleExplosive = hitProfile.explosiveMass() * 8.0D;
+        double entryAlong = alongForHit;
+        double pathLo = Math.min(entryAlong, overpen ? target.alongFraction(
+                shell.getImpactX() + shellDirX * chord,
+                shell.getImpactY() + shellDirY * chord) : burstAlong);
+        double pathHi = Math.max(entryAlong, overpen ? target.alongFraction(
+                shell.getImpactX() + shellDirX * chord,
+                shell.getImpactY() + shellDirY * chord) : burstAlong);
+        boolean anyDetonation = false;
+        if (deckHit || shell.getEntryHeight() <= target.getDeckHeight() + 0.01D) {
+            if (pen.penetrated()) {
+                // 路径上的模块
+                for (int mi = 0; mi < target.getInternalModules().size(); mi++) {
+                    double from = Double.parseDouble(target.getInternalModules().get(mi)[1]);
+                    double to = Double.parseDouble(target.getInternalModules().get(mi)[2]);
+                    if (to < pathLo || from > pathHi) {
+                        continue;
+                    }
+                    double dmg = overpen ? moduleKinetic : moduleKinetic;
+                    if (anyDetonation |= target.damageInternalModule(mi, dmg, this.ticks)) {
+                        this.logTo(shell.getOwnerId(), "[殉爆] " + target.getDisplayName() + " 弹药库殉爆，被击沉！");
+                    }
+                }
+                if (!overpen && burstModule >= 0) {
+                    if (anyDetonation |= target.damageInternalModule(
+                            burstModule, moduleExplosive, this.ticks)) {
+                        this.logTo(shell.getOwnerId(), "[殉爆] " + target.getDisplayName() + " 弹药库殉爆，被击沉！");
+                    }
+                }
+            } else if (blastPenetrated && entryModule >= 0) {
+                if (anyDetonation |= target.damageInternalModule(
+                        entryModule, moduleExplosive * 0.5D, this.ticks)) {
+                    this.logTo(shell.getOwnerId(), "[殉爆] " + target.getDisplayName() + " 弹药库殉爆，被击沉！");
+                }
+            }
+            if (turretIndex >= 0 && pen.penetrated()) {
+                double turretDmg = moduleKinetic + (overpen ? 0.0D : moduleExplosive);
+                target.damageTurret(turretIndex, turretDmg, this.ticks);
+            }
+        }
         boolean sunkBefore = target.isAlive();
         target.damage(damage);
         boolean sunk = sunkBefore && !target.isAlive();
