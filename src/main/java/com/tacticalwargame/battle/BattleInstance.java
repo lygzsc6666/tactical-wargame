@@ -926,10 +926,9 @@ public class BattleInstance {
                 && travelBeforeBurst > pathInside;
         boolean torpedoShell = hitProfile.isTorpedo();
         double torpedoEffectiveWarhead = 0.0D;
-        boolean overpen = !torpedoShell && pen.penetrated()
-                && (!fuzeArmed || throughBoth || lateBurst);
+        boolean overpen = !torpedoShell && pen.penetrated() && (!fuzeArmed || lateBurst);
         String overpenText = !overpen ? ""
-                : (throughBoth ? "（贯穿）" : (lateBurst ? "（引信延迟）" : "（未起爆）"));	
+                : (lateBurst ? "（引信延迟）" : "（未起爆）");	
         String penText;
         if (pen.penetrated()) {
             penText = "击穿" + aspect + overpenText;
