@@ -88,8 +88,21 @@ public final class MapGeometry {
         return new double[]{ex, ey, 0.0D, heightAtEntry};
     }
 
+    /** 从入舰点沿水平弹道方向在舰体内走过的距离（米）。 */
+    public static double pathThroughHull(Ship ship, double x, double y,
+                                         double dirX, double dirY) {
+        double step = 1.0D;
+        for (int i = 1; i <= 600; i++) {
+            double d = i * step;
+            if (!isPointInHull(x + dirX * d, y + dirY * d, ship)) {
+                return d;
+            }
+        }
+        return 600.0D;
+    }
+
     /** 实际舰宽 + 艏艉收窄的轮廓判定。 */
-    private static boolean isPointInHull(double x, double y, Ship ship) {
+    public static boolean isPointInHull(double x, double y, Ship ship) {
         double len = Math.max(1.0D, ship.getHullLength());
         double beam = ship.getBeamWidth();
         double rad = Math.toRadians(ship.getHeading());

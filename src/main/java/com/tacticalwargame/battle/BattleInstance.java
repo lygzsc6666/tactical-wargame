@@ -901,14 +901,20 @@ public class BattleInstance {
         // 过穿：引信未起爆，或贯穿两侧船壳
         double entryArmor = armorMm;
         double exitArmor = armorMm;
-        double internalArmor = Math.max(5.0D, target.getBeamWidth() * 1.5D);
+        double dirLen = Math.max(1.0E-6D, Math.hypot(shell.getWaterX() - shell.getStartX(),
+                shell.getWaterY() - shell.getStartY()));
+        double shellDirX = (shell.getWaterX() - shell.getStartX()) / dirLen;
+        double shellDirY = (shell.getWaterY() - shell.getStartY()) / dirLen;
+        double chord = com.tacticalwargame.map.MapGeometry.pathThroughHull(
+                target, shell.getImpactX(), shell.getImpactY(), shellDirX, shellDirY);
+        double internalArmor = Math.max(5.0D, chord * 1.5D);
         boolean fuzeArmed = hitProfile.fuzeSensitivity() <= 0.0D
                 || entryArmor >= hitProfile.fuzeSensitivity();
         boolean throughBoth = pen.penetrated()
                 && pen.penMm() >= entryArmor + exitArmor + internalArmor;
         // 引信延时：起爆前是否已经飞出舰体
         double travelBeforeBurst = shell.getImpactSpeed() * Math.max(0.0D, hitProfile.fuzeDelay());
-        double pathInside = Math.max(3.0D, target.getBeamWidth() * 1.5D);
+        double pathInside = Math.max(3.0D, chord);
         boolean lateBurst = pen.penetrated() && fuzeArmed && !throughBoth
                 && travelBeforeBurst > pathInside;
         boolean torpedoShell = hitProfile.isTorpedo();
