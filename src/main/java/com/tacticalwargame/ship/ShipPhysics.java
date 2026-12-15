@@ -141,6 +141,7 @@ public final class ShipPhysics {
             desiredSpeed = ship.getTargetSpeed();
         }
 
+        desiredSpeed *= ship.getEngineSpeedFactor();
         MotionResult result = MotionMath.step(poseOf(ship), desiredHeading, desiredSpeed,
                 turnRate, ship.getStats().getAcceleration(), dt, terrain);
 

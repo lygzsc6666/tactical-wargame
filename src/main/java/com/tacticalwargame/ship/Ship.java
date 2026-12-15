@@ -37,6 +37,8 @@ public class Ship {
     private double ctArmor = 0.0D;
     private double armorFactor = 1.0D;
     private java.util.List<String[]> internalModules = new java.util.ArrayList<>();
+    private java.util.List<double[]> moduleHp = new java.util.ArrayList<>();
+    private java.util.List<double[]> turretHp = new java.util.ArrayList<>();
     private double citadelStart = 0.0D;
     private double citadelEnd = 0.0D;
     private final double hullLength;
@@ -175,11 +177,91 @@ public class Ship {
 
     public void setInternalModules(java.util.List<String[]> modules) {
         this.internalModules = modules == null ? new java.util.ArrayList<>() : modules;
+        this.moduleHp = new java.util.ArrayList<>();
+        for (int i = 0; i < this.internalModules.size(); i++) {
+            this.moduleHp.add(new double[]{100.0D, -9999.0D});
+        }
     }
 
     /** 每项：{type, from, to}。 */
     public java.util.List<String[]> getInternalModules() {
         return this.internalModules;
+    }
+
+    public int internalModuleIndexAt(double along) {
+        for (int i = 0; i < this.internalModules.size(); i++) {
+            String[] m = this.internalModules.get(i);
+            double from = Double.parseDouble(m[1]);
+            double to = Double.parseDouble(m[2]);
+            if (along >= from && along <= to) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** 对内构造成伤害，返回是否触发殉爆。 */
+    public boolean damageInternalModule(int index, double dmg, long ticks) {
+        if (index < 0 || index >= this.moduleHp.size()) {
+            return false;
+        }
+        double[] state = this.moduleHp.get(index);
+        state[0] = Math.max(0.0D, state[0] - Math.max(0.0D, dmg));
+        state[1] = ticks;
+        if (state[0] <= 0.0D && "magazine".equals(this.internalModules.get(index)[0])) {
+            this.sink();
+            return true;
+        }
+        return false;
+    }
+
+    public double getModuleHp(int index) {
+        return index >= 0 && index < this.moduleHp.size() ? this.moduleHp.get(index)[0] : 0.0D;
+    }
+
+    public void damageTurret(int index, double dmg, long ticks) {
+        if (index < 0 || index >= this.turretHp.size()) {
+            return;
+        }
+        double[] state = this.turretHp.get(index);
+        state[0] = Math.max(0.0D, state[0] - Math.max(0.0D, dmg));
+        state[1] = ticks;
+    }
+
+    public double getTurretHp(int index) {
+        return index >= 0 && index < this.turretHp.size() ? this.turretHp.get(index)[0] : 0.0D;
+    }
+
+    /** 动力舱血量决定的最高速度比例：0 血 = 20%，满血 = 100%。 */
+    public double getEngineSpeedFactor() {
+        double sum = 0.0D;
+        int count = 0;
+        for (int i = 0; i < this.internalModules.size(); i++) {
+            String type = this.internalModules.get(i)[0];
+            if ("engine".equals(type) || "boiler".equals(type)) {
+                sum += this.moduleHp.get(i)[0];
+                count++;
+            }
+        }
+        if (count == 0) {
+            return 1.0D;
+        }
+        double frac = (sum / count) / 100.0D;
+        return 0.2D + 0.8D * Math.max(0.0D, Math.min(1.0D, frac));
+    }
+
+    /** 完好炮塔比例，用于缩减齐射规模。 */
+    public double getTurretCombatFactor() {
+        if (this.turretPositions.isEmpty()) {
+            return 1.0D;
+        }
+        int intact = 0;
+        for (double[] state : this.turretHp) {
+            if (state[0] > 0.0D) {
+                intact++;
+            }
+        }
+        return (double) intact / (double) this.turretPositions.size();
     }
 
     /** 命中位置是否在内构模块内，返回类型；没有返回 null。 */
@@ -204,6 +286,10 @@ public class Ship {
 
     public void setModules(java.util.List<Double> turrets, double ctPos, double turretArmor, double ctArmor) {
         this.turretPositions = turrets == null ? new java.util.ArrayList<>() : turrets;
+        this.turretHp = new java.util.ArrayList<>();
+        for (int i = 0; i < this.turretPositions.size(); i++) {
+            this.turretHp.add(new double[]{100.0D, -9999.0D});
+        }
         this.ctPosition = ctPos;
         this.turretArmor = turretArmor;
         this.ctArmor = ctArmor;
@@ -515,6 +601,30 @@ public class Ship {
             this.buoyancy = Math.max(0.0D, this.buoyancy - this.floodRate * dt);
             if (this.floodRate <= 0.0D) {
                 this.leakStartTicks = -1L;
+            }
+        }
+        // 损管修复模块：受伤 8 秒后按效率恢复
+        double crewFrac2 = this.maxHp <= 0.0D ? 0.0D : this.hp / this.maxHp;
+        double eff2;
+        if (crewFrac2 < 0.3D) {
+            eff2 = 0.0D;
+        } else if (crewFrac2 < 0.5D) {
+            eff2 = 0.4D;
+        } else if (crewFrac2 < 0.7D) {
+            eff2 = 0.7D;
+        } else {
+            eff2 = 1.0D;
+        }
+        if (eff2 > 0.0D) {
+            for (double[] state : this.moduleHp) {
+                if (state[0] < 100.0D && ticks - state[1] >= 160L) {
+                    state[0] = Math.min(100.0D, state[0] + this.dcPower * eff2 * dt);
+                }
+            }
+            for (double[] state : this.turretHp) {
+                if (state[0] < 100.0D && ticks - state[1] >= 160L) {
+                    state[0] = Math.min(100.0D, state[0] + this.dcPower * eff2 * dt);
+                }
             }
         }
         if (this.buoyancy <= 0.0D) {

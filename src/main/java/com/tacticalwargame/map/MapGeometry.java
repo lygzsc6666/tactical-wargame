@@ -81,11 +81,11 @@ public final class MapGeometry {
                 double frac = Math.min(1.0D, back / Math.max(0.5D, dist));
                 double bx = ix - dx * frac;
                 double by = iy - dy * frac;
-                return new double[]{bx, by, 1.0D};
+                return new double[]{bx, by, 1.0D, deck};
             }
             return null;
         }
-        return new double[]{ex, ey, 0.0D};
+        return new double[]{ex, ey, 0.0D, heightAtEntry};
     }
 
     /** 实际舰宽 + 艏艉收窄的轮廓判定。 */

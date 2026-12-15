@@ -726,7 +726,7 @@ public class BattleInstance {
             }
         }
         if (target != null && bestEntry != null) {
-            shell.setEntry(bestEntry[0], bestEntry[1], bestEntry[2] > 0.5D);
+            shell.setEntry(bestEntry[0], bestEntry[1], bestEntry[2] > 0.5D, bestEntry[3]);
         }
 
         if (target == null) {
@@ -824,7 +824,9 @@ public class BattleInstance {
         }
         // 模块命中：炮塔 / 指挥塔
         String moduleName = null;
-        if (!deckHit && !target.getTurretPositions().isEmpty()) {
+        int turretIndex = -1;
+        boolean aboveDeck = shell.getEntryHeight() > target.getDeckHeight();
+        if (!deckHit && aboveDeck && !target.getTurretPositions().isEmpty()) {
             double len = Math.max(1.0D, target.getHullLength());
             double axial = (alongForHit - 0.5D) * len;
             double beamX2 = -fwdY;
@@ -832,9 +834,11 @@ public class BattleInstance {
             double lateral = Math.abs((shell.getImpactX() - target.getPosX()) * beamX2
                     + (shell.getImpactY() - target.getPosY()) * beamY2);
             double halfBeam = target.getBeamWidth() * 0.35D;
-            for (Double tp : target.getTurretPositions()) {
+            for (int ti = 0; ti < target.getTurretPositions().size(); ti++) {
+                double tp = target.getTurretPositions().get(ti);
                 if (Math.abs(axial - (tp - 0.5D) * len) < 7.0D && lateral < halfBeam) {
                     moduleName = "炮塔";
+                    turretIndex = ti;
                     armorMm = target.getTurretArmor() / Math.cos(Math.toRadians(
                             Math.min(85.0D, sideIncidence)));
                     break;
@@ -1367,6 +1371,7 @@ public class BattleInstance {
                     mode == FireWeaponMode.MANUAL);
 
             int salvo = Math.max(1, profile.salvoCount());
+            salvo = Math.max(1, (int) Math.round(salvo * attacker.getTurretCombatFactor()));
             salvo = Math.min(salvo, Math.max(1, attacker.ammoOf(profile.id())));
             attacker.consumeWeapon(profile.id(), salvo);
 

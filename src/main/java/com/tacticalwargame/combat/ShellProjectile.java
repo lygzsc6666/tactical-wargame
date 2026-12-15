@@ -26,6 +26,7 @@ public class ShellProjectile {
     private double entryY = Double.NaN;
     private boolean entrySet = false;
     private boolean forcedDeck = false;
+    private double entryHeight = 0.0D;
     private double impactY;
     private final int flightTicks;
 
@@ -127,11 +128,16 @@ public class ShellProjectile {
         return this.startY;
     }
 
-    public void setEntry(double x, double y, boolean deck) {
+    public void setEntry(double x, double y, boolean deck, double height) {
         this.impactX = x;
         this.entryY = y;
         this.entrySet = true;
         this.forcedDeck = deck;
+        this.entryHeight = height;
+    }
+
+    public double getEntryHeight() {
+        return this.entryHeight;
     }
 
     public boolean isForcedDeck() {
