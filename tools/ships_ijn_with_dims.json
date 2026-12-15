@@ -212,7 +212,10 @@
                        "floodResistance":  1,
                        "torpedoBulge":  0,
                        "reserveBuoyancy":  1750,
-                       "resistanceLevel":  "普通"
+                       "resistanceLevel":  "普通",
+                       "torpedoBulgeCap":  0,
+                       "torpedoBulgeHp":  0,
+                       "torpedoBulgeTons":  0
                    },
                    {
                        "modelId":  "kitakami",
@@ -276,7 +279,10 @@
                        "floodResistance":  1,
                        "torpedoBulge":  0,
                        "reserveBuoyancy":  5100,
-                       "resistanceLevel":  "普通"
+                       "resistanceLevel":  "普通",
+                       "torpedoBulgeCap":  0,
+                       "torpedoBulgeHp":  0,
+                       "torpedoBulgeTons":  0
                    },
                    {
                        "modelId":  "夕张",
@@ -337,7 +343,10 @@
                        "floodResistance":  1,
                        "torpedoBulge":  0,
                        "reserveBuoyancy":  2890,
-                       "resistanceLevel":  "较高"
+                       "resistanceLevel":  "较高",
+                       "torpedoBulgeCap":  0,
+                       "torpedoBulgeHp":  0,
+                       "torpedoBulgeTons":  0
                    },
                    {
                        "modelId":  "takao",
@@ -436,7 +445,10 @@
                        "floodResistance":  1,
                        "torpedoBulge":  0,
                        "reserveBuoyancy":  11350,
-                       "resistanceLevel":  "高"
+                       "resistanceLevel":  "高",
+                       "torpedoBulgeCap":  0,
+                       "torpedoBulgeHp":  0,
+                       "torpedoBulgeTons":  0
                    },
                    {
                        "modelId":  "kingo",
@@ -548,7 +560,10 @@
                        "floodResistance":  1,
                        "torpedoBulge":  0,
                        "reserveBuoyancy":  36600,
-                       "resistanceLevel":  "很高"
+                       "resistanceLevel":  "很高",
+                       "torpedoBulgeCap":  0,
+                       "torpedoBulgeHp":  0,
+                       "torpedoBulgeTons":  0
                    }
                ]
 }

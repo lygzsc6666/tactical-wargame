@@ -82,6 +82,25 @@ public class ShipModelDef {
 
     /** 抗沉性（1.0 = 基准，越大进水越慢）。 */
     private double floodResistance = 1.0D;
+    /** 防雷鼓包最大防御鱼雷当量（kg，0 = 无）。 */
+    private double torpedoBulgeCap = 0.0D;
+    /** 防雷鼓包耐久。 */
+    private double torpedoBulgeHp = 0.0D;
+    /** 防雷鼓包占用排水量（吨）。 */
+    private double torpedoBulgeTons = 0.0D;
+
+    public double getTorpedoBulgeCap() {
+        return this.torpedoBulgeCap;
+    }
+
+    public double getTorpedoBulgeHp() {
+        return this.torpedoBulgeHp;
+    }
+
+    public double getTorpedoBulgeTons() {
+        return this.torpedoBulgeTons;
+    }
+
     /** 防雷鼓包（TDS 等级，0 = 无）。 */
     private double torpedoBulge = 0.0D;
 

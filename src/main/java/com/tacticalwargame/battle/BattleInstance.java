@@ -371,6 +371,8 @@ public class BattleInstance {
         ship.setResistanceLevel(model.getResistanceLevel());
         ship.setFloodResistance(model.getFloodResistance());
         ship.setTorpedoBulge(model.getTorpedoBulge());
+        ship.setTorpedoBulgeDefense(model.getTorpedoBulgeCap(),
+                model.getTorpedoBulgeHp(), model.getTorpedoBulgeTons());
         ship.setMaxCrew(model.getCrewCount());
         ship.setDeckArmor(model.getDeckArmor());
         ship.setBeltArmor(model.getBeltArmor());
@@ -922,6 +924,7 @@ public class BattleInstance {
         boolean lateBurst = pen.penetrated() && fuzeArmed && !throughBoth
                 && travelBeforeBurst > pathInside;
         boolean torpedoShell = hitProfile.isTorpedo();
+        double torpedoEffectiveWarhead = 0.0D;
         boolean overpen = !torpedoShell && pen.penetrated() && (!fuzeArmed || throughBoth || lateBurst);
         String overpenText = !overpen ? ""
                 : (throughBoth ? "（贯穿）" : (lateBurst ? "（引信延迟）" : "（未起爆）"));	
@@ -975,6 +978,15 @@ public class BattleInstance {
         double rawDamage;
         if (torpedoShell) {
             double warhead = Math.max(1.0D, hitProfile.explosiveMass());
+            double[] bulge = target.hitTorpedoBulge(warhead);
+            if (bulge != null) {
+                warhead = warhead * (1.0D - bulge[0]);
+                this.logTo(shell.getOwnerId(), "[防雷鼓包] " + target.getDisplayName()
+                        + " 鼓包削减鱼雷当量 " + Math.round(bulge[0] * 100.0D)
+                        + "%，耐久 -" + Math.round(bulge[1])
+                        + "，浮力 -" + Math.round(bulge[2]) + " t");
+            }
+            torpedoEffectiveWarhead = warhead;
             baseCrew = Math.min(target.getMaxHp() * 0.35D, warhead * 0.4D);
             rawDamage = baseCrew;
         } else if (isApShellForDamage) {
@@ -990,8 +1002,24 @@ public class BattleInstance {
         }
         boolean isApShell = "AP".equalsIgnoreCase(hitProfile.shellType());
         if (torpedoShell && pen.penetrated()) {
-            target.addFlood(9.0D, this.ticks);
-            this.logTo(shell.getOwnerId(), "[损管] " + target.getDisplayName() + " 中雷，大漏水（9%/秒）");
+            double tFlood;
+            if (torpedoEffectiveWarhead <= 50.0D) {
+                tFlood = 0.0D;
+            } else if (torpedoEffectiveWarhead <= 200.0D) {
+                tFlood = 1.0D;
+            } else if (torpedoEffectiveWarhead <= 600.0D) {
+                tFlood = 5.0D;
+            } else {
+                tFlood = 9.0D;
+            }
+            if (tFlood > 0.0D) {
+                target.addFlood(tFlood, this.ticks);
+                this.logTo(shell.getOwnerId(), "[损管] " + target.getDisplayName() + " 中雷，"
+                        + (tFlood >= 9.0D ? "大" : (tFlood >= 5.0D ? "中" : "小"))
+                        + "漏水（" + Math.round(tFlood) + "%/秒）");
+            } else {
+                this.logTo(shell.getOwnerId(), "[损管] " + target.getDisplayName() + " 中雷，鼓包挡住了，未造成漏水");
+            }
         }
         if (pen.penetrated() && !deckHit) {
             if (!isApShell) {

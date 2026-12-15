@@ -47,6 +47,10 @@ public class Ship {
     private double turretHeight = 2.5D;
     private double floodResistance = 1.0D;
     private double torpedoBulge = 0.0D;
+    private double torpedoBulgeCap = 0.0D;
+    private double torpedoBulgeHpMax = 0.0D;
+    private double torpedoBulgeHp = 0.0D;
+    private double torpedoBulgeTons = 0.0D;
     private final double hitRadius;
     /** 主炮一次齐射的炮弹数（驱逐 2 / 巡洋 3 / 战列 4）。 */
     private final int salvoCount;
@@ -400,6 +404,58 @@ public class Ship {
 
     public double getTorpedoBulge() {
         return this.torpedoBulge;
+    }
+
+    public void setTorpedoBulgeDefense(double capKg, double hp, double tons) {
+        this.torpedoBulgeCap = Math.max(0.0D, capKg);
+        this.torpedoBulgeHpMax = Math.max(0.0D, hp);
+        this.torpedoBulgeHp = Math.max(0.0D, hp);
+        this.torpedoBulgeTons = Math.max(0.0D, tons);
+    }
+
+    public double getTorpedoBulgeHp() {
+        return this.torpedoBulgeHp;
+    }
+
+    public double getTorpedoBulgeHpMax() {
+        return this.torpedoBulgeHpMax;
+    }
+
+    public double getTorpedoBulgeCap() {
+        return this.torpedoBulgeCap;
+    }
+
+    /**
+     * 鱼雷命中防雷鼓包。
+     * 返回 {当量削减比例(0~1), 耐久损失, 不可修复浮力损失(吨)}；无鼓包返回 null。
+     */
+    public double[] hitTorpedoBulge(double warheadKg) {
+        if (this.torpedoBulgeCap <= 0.0D || this.torpedoBulgeHp <= 0.0D) {
+            return null;
+        }
+        double hpFrac = this.torpedoBulgeHpMax <= 0.0D ? 0.0D
+                : this.torpedoBulgeHp / this.torpedoBulgeHpMax;
+        double effCap = this.torpedoBulgeCap * Math.max(0.15D, hpFrac);
+        double ratio = warheadKg / Math.max(1.0D, effCap);
+        double reduction;
+        if (ratio <= 1.0D) {
+            reduction = 0.9D;
+        } else if (ratio <= 1.5D) {
+            reduction = 0.7D;
+        } else if (ratio <= 2.0D) {
+            reduction = 0.5D;
+        } else if (ratio <= 2.3D) {
+            reduction = 0.3D;
+        } else {
+            reduction = 0.0D;
+        }
+        double hpLoss = Math.min(this.torpedoBulgeHp,
+                (warheadKg / Math.max(1.0D, this.torpedoBulgeCap)) * 40.0D);
+        this.torpedoBulgeHp -= hpLoss;
+        double buoyLoss = this.torpedoBulgeTons * (hpLoss / Math.max(1.0D, this.torpedoBulgeHpMax));
+        this.buoyancy = Math.max(0.0D, this.buoyancy - buoyLoss);
+        this.reserveBuoyancy = Math.max(1.0D, this.reserveBuoyancy - buoyLoss);
+        return new double[]{reduction, hpLoss, buoyLoss};
     }
 
     public void setTurretHeight(double height) {
