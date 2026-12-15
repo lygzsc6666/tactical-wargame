@@ -45,6 +45,8 @@ public class Ship {
     private double beamWidth = 0.0D;
     private double deckHeight = 4.0D;
     private double turretHeight = 2.5D;
+    private double floodResistance = 1.0D;
+    private double torpedoBulge = 0.0D;
     private final double hitRadius;
     /** 主炮一次齐射的炮弹数（驱逐 2 / 巡洋 3 / 战列 4）。 */
     private final int salvoCount;
@@ -381,6 +383,22 @@ public class Ship {
     }
 
     /** 舰宽（米）：暂时按舰长的 1/8 计算。 */
+    public void setFloodResistance(double value) {
+        this.floodResistance = Math.max(0.1D, value);
+    }
+
+    public double getFloodResistance() {
+        return this.floodResistance;
+    }
+
+    public void setTorpedoBulge(double value) {
+        this.torpedoBulge = Math.max(0.0D, value);
+    }
+
+    public double getTorpedoBulge() {
+        return this.torpedoBulge;
+    }
+
     public void setTurretHeight(double height) {
         this.turretHeight = height;
     }
@@ -580,7 +598,7 @@ public class Ship {
         if (ratePerSec <= 0.0D) {
             return;
         }
-        this.floodRate = Math.min(30.0D, this.floodRate + ratePerSec);
+        this.floodRate = Math.min(30.0D, this.floodRate + ratePerSec / this.floodResistance);
         if (this.leakStartTicks < 0L) {
             this.leakStartTicks = ticks;
         }

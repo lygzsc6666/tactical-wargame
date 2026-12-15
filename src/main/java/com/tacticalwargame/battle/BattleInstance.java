@@ -367,6 +367,8 @@ public class BattleInstance {
         ship.setBeamWidth(model.getBeam());
         ship.setDeckHeight(model.getDeckHeight());
         ship.setTurretHeight(model.getTurretHeight());
+        ship.setFloodResistance(model.getFloodResistance());
+        ship.setTorpedoBulge(model.getTorpedoBulge());
         ship.setMaxCrew(model.getCrewCount());
         ship.setDeckArmor(model.getDeckArmor());
         ship.setBeltArmor(model.getBeltArmor());

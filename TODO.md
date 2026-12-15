@@ -246,3 +246,4 @@
         - 新增一个分组时只加数据 + 一个渲染函数即可显示
         - 面板宽度可配置（窄列表 / 宽详情两种模式）
       涉及：ShipSnapshot、TacticalMapWebScreen.pushWorld、tactical_map.html（roster + panel）
+- [ ] 进水改为按储备浮力（吨/排水量）扣减，浮力条显示百分比但底层是实际储备浮力；抗沉性影响进水速度；防雷鼓包影响鱼雷进水。

@@ -67,6 +67,19 @@ public class ShipModelDef {
         return this.turretHeight;
     }
 
+    /** 抗沉性（1.0 = 基准，越大进水越慢）。 */
+    private double floodResistance = 1.0D;
+    /** 防雷鼓包（TDS 等级，0 = 无）。 */
+    private double torpedoBulge = 0.0D;
+
+    public double getFloodResistance() {
+        return this.floodResistance;
+    }
+
+    public double getTorpedoBulge() {
+        return this.torpedoBulge;
+    }
+
     /** 上甲板高度（水线以上，米）。 */
     private double deckHeight = 4.0D;
 
