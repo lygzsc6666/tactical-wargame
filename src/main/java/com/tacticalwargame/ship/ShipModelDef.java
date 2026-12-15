@@ -67,6 +67,19 @@ public class ShipModelDef {
         return this.turretHeight;
     }
 
+    /** 储备浮力（吨）。 */
+    private double reserveBuoyancy = 0.0D;
+    /** 抗沉性等级：普通/较高/高/很高/特高。 */
+    private String resistanceLevel = "普通";
+
+    public double getReserveBuoyancy() {
+        return this.reserveBuoyancy;
+    }
+
+    public String getResistanceLevel() {
+        return this.resistanceLevel;
+    }
+
     /** 抗沉性（1.0 = 基准，越大进水越慢）。 */
     private double floodResistance = 1.0D;
     /** 防雷鼓包（TDS 等级，0 = 无）。 */

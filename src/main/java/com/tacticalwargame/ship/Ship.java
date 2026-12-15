@@ -80,7 +80,10 @@ public class Ship {
     private double maxHp;
     private double hp;
     /** 浮力条 0~100。 */
-    private double buoyancy = 100.0D;
+    /** 浮力（单位：吨，等于剩余储备浮力）。 */
+    private double buoyancy = 0.0D;
+    private double reserveBuoyancy = 100.0D;
+    private String resistanceLevel = "普通";
     /** 当前漏水速度（% 每秒）。 */
     private double floodRate = 0.0D;
     /** 开始漏水的时间（tick），-1 表示没有漏水。 */
@@ -587,7 +590,42 @@ public class Ship {
     }
 
     public double getBuoyancy() {
+        return this.reserveBuoyancy <= 0.0D ? 0.0D
+                : Math.max(0.0D, Math.min(100.0D, this.buoyancy / this.reserveBuoyancy * 100.0D));
+    }
+
+    public double getBuoyancyTons() {
         return this.buoyancy;
+    }
+
+    public void setReserveBuoyancy(double tons) {
+        if (tons > 0.0D) {
+            this.reserveBuoyancy = tons;
+            if (this.buoyancy <= 0.0D) {
+                this.buoyancy = tons;
+            }
+        }
+    }
+
+    public void setResistanceLevel(String level) {
+        this.resistanceLevel = level == null ? "普通" : level;
+    }
+
+    public String getResistanceLevel() {
+        return this.resistanceLevel;
+    }
+
+    /** 抗沉性衰减系数：漏到后面进水越来越慢。 */
+    private double resistanceDecay() {
+        double k;
+        switch (this.resistanceLevel) {
+            case "特高": k = 0.8D; break;
+            case "很高": k = 0.6D; break;
+            case "高": k = 0.4D; break;
+            case "较高": k = 0.2D; break;
+            default: k = 0.0D; break;
+        }
+        return k;
     }
 
     public double getFloodRate() {
@@ -625,7 +663,10 @@ public class Ship {
             if (dcStarted && efficiency > 0.0D) {
                 this.floodRate = Math.max(0.0D, this.floodRate - this.dcPower * efficiency * dt);
             }
-            this.buoyancy = Math.max(0.0D, this.buoyancy - this.floodRate * dt);
+            double frac = this.reserveBuoyancy <= 0.0D ? 0.0D : this.buoyancy / this.reserveBuoyancy;
+            double decay = 1.0D - this.resistanceDecay() * (1.0D - Math.max(0.0D, Math.min(1.0D, frac)));
+            double tonsPerSec = this.floodRate / 100.0D * this.reserveBuoyancy * decay;
+            this.buoyancy = Math.max(0.0D, this.buoyancy - tonsPerSec * dt);
             if (this.floodRate <= 0.0D) {
                 this.leakStartTicks = -1L;
             }
