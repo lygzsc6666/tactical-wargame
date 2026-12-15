@@ -689,7 +689,7 @@ public class BattleInstance {
         if (MapGeometry.isPointInAnyIsland(this.map, shell.getImpactX(), shell.getImpactY())) {
             shell.resolve(false, 0.0D);
             this.recordSalvo(shell, false, null);
-            this.impacts.add(new Impact(shell.getId(), -1, shell.getImpactX(), shell.getImpactY(), false, 0.0D, false));
+            this.impacts.add(new Impact(shell.getId(), -1, shell.getWaterX(), shell.getWaterY(), false, 0.0D, false));
             return;
         }
 
@@ -759,7 +759,7 @@ public class BattleInstance {
                     : "最近敌舰 " + Math.round(refDist) + " 米";
             this.logTo(shell.getOwnerId(), "[炮击] " + missKind + "，未命中（" + refText
                     + "，落角 " + Math.round(shell.getImpactAngleDeg()) + "°）。");
-            this.impacts.add(new Impact(shell.getId(), -1, shell.getImpactX(), shell.getImpactY(), false, 0.0D, false));
+            this.impacts.add(new Impact(shell.getId(), -1, shell.getWaterX(), shell.getWaterY(), false, 0.0D, false));
             this.notifyNearMiss(shell);
             return;
         }
@@ -1028,7 +1028,7 @@ public class BattleInstance {
             }
         }
         shell.resolve(true, damage);
-        this.impacts.add(new Impact(shell.getId(), target.getId(), shell.getImpactX(), shell.getImpactY(),
+        this.impacts.add(new Impact(shell.getId(), target.getId(), shell.getWaterX(), shell.getWaterY(),
                 true, damage, sunk));
         String targetName = target.getDisplayName();
         if (sunk) {

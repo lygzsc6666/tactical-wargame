@@ -22,11 +22,13 @@ public class ShellProjectile {
 
     private final double startX;
     private final double startY;
+    private final double waterX;
     private double impactX;
     private double entryY = Double.NaN;
     private boolean entrySet = false;
     private boolean forcedDeck = false;
     private double entryHeight = 0.0D;
+    private final double waterY;
     private double impactY;
     private final int flightTicks;
 
@@ -53,6 +55,8 @@ public class ShellProjectile {
         this.startY = startY;
         this.impactX = impactX;
         this.impactY = impactY;
+        this.waterX = impactX;
+        this.waterY = impactY;
         this.flightTicks = Math.max(1, flightTicks);
         this.remainingTicks = this.flightTicks;
     }
@@ -126,6 +130,14 @@ public class ShellProjectile {
 
     public double getStartY() {
         return this.startY;
+    }
+
+    public double getWaterX() {
+        return this.waterX;
+    }
+
+    public double getWaterY() {
+        return this.waterY;
     }
 
     public void setEntry(double x, double y, boolean deck, double height) {
