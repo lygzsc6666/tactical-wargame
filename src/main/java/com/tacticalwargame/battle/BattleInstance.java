@@ -917,6 +917,7 @@ public class BattleInstance {
         boolean fuzeArmed = hitProfile.fuzeSensitivity() <= 0.0D
                 || entryArmor >= hitProfile.fuzeSensitivity();
         boolean throughBoth = pen.penetrated()
+                && !"HE".equalsIgnoreCase(hitProfile.shellType())
                 && pen.penMm() >= entryArmor + exitArmor + internalArmor;
         // 引信延时：起爆前是否已经飞出舰体
         double travelBeforeBurst = shell.getImpactSpeed() * Math.max(0.0D, hitProfile.fuzeDelay());
@@ -925,7 +926,8 @@ public class BattleInstance {
                 && travelBeforeBurst > pathInside;
         boolean torpedoShell = hitProfile.isTorpedo();
         double torpedoEffectiveWarhead = 0.0D;
-        boolean overpen = !torpedoShell && pen.penetrated() && (!fuzeArmed || throughBoth || lateBurst);
+        boolean overpen = !torpedoShell && pen.penetrated()
+                && (!fuzeArmed || throughBoth || lateBurst);
         String overpenText = !overpen ? ""
                 : (throughBoth ? "（贯穿）" : (lateBurst ? "（引信延迟）" : "（未起爆）"));	
         String penText;
@@ -1055,8 +1057,9 @@ public class BattleInstance {
         double normalDamage = (pen.penetrated() ? rawDamage
                 : (blastPenetrated ? rawDamage * 0.5D
                 : (pen.partial() ? rawDamage * 0.5D : (pen.bounced() ? 0.0D : rawDamage * nonPenMul))));
-        double damage = overpen
-                ? Math.min(10.0D, kineticOverpen * (internalType != null ? 6.0D : 1.0D))
+        double overpenCrew = Math.min(10.0D, Math.max(2.0D,
+                hitProfile.caliber() / 30.0D * (internalType != null ? 1.5D : 1.0D)));
+        double damage = overpen ? overpenCrew
                 : normalDamage * damageMultiplierModule;
         // 模块伤害：路径经过的模块吃动能，炸点模块吃爆炸
         double moduleKinetic;
