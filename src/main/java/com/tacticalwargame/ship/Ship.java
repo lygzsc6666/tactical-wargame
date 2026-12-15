@@ -439,7 +439,7 @@ public class Ship {
         double ratio = warheadKg / Math.max(1.0D, effCap);
         double reduction;
         if (ratio <= 1.0D) {
-            reduction = 0.9D;
+            reduction = 0.95D;
         } else if (ratio <= 1.5D) {
             reduction = 0.7D;
         } else if (ratio <= 2.0D) {
