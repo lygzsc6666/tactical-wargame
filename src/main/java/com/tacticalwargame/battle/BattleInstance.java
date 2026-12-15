@@ -213,7 +213,21 @@ public class BattleInstance {
         // 导致 shrinkIntoWater 全部失败、第二局一个靶船都生成不出来
         Point2D.Double anchor = new Point2D.Double(
                 battle.map.getSpawnAX(), battle.map.getSpawnAY());
-        battle.spawnFleet(player, fleet, anchor, 90.0D);
+        // 玩家舰队：单纵阵，沿 X 轴（朝向敌阵）
+        if (fleet != null) {
+            for (int i = 0; i < fleet.size(); i++) {
+                String modelId = fleet.get(i);
+                if (ShipCatalog.getModel(modelId) == null) {
+                    continue;
+                }
+                double px = anchor.x - i * 500.0D;
+                double[] safe = battle.shrinkIntoWater(px, anchor.y, anchor.x, anchor.y);
+                if (safe == null) {
+                    continue;
+                }
+                battle.ships.add(battle.createShip(modelId, player, safe[0], safe[1], 90.0D));
+            }
+        }
 
         List<ShipModelDef> pool = new ArrayList<>();
         for (ShipModelDef model : ShipCatalog.getModelsByNation(
@@ -221,48 +235,21 @@ public class BattleInstance {
             pool.add(model);
         }
 
-        int count = Math.max(1, dummyCount);
-        for (int i = 0; i < count; i++) {
-            ShipModelDef model = pool.isEmpty() ? null : pool.get(r.nextInt(pool.size()));
-            if (model == null) {
-                break;
-            }
-            double angle = Math.PI * 2.0D * i / count;
-            // 靶船放在 350~530 米，鱼雷约 18~27 秒命中（20m/s）
-            double dist = 350.0D + (i % 3) * 90.0D;
-            double dx = anchor.x + Math.cos(angle) * dist;
-            double dy = anchor.y + Math.sin(angle) * dist;
-            double[] safe = battle.shrinkIntoWater(dx, dy, anchor.x, anchor.y);
-            if (safe == null) {
-                // 兜底：贴着锚点找一小段水面，保证至少有一艘靶船
-                for (int k = 1; k <= 6 && safe == null; k++) {
-                    safe = battle.shrinkIntoWater(anchor.x + k * 150.0D, anchor.y, anchor.x, anchor.y);
+        // 敌阵：5/10/15/20 km 各一列（单纵阵，沿 Y 排开，包含所有型号）
+        int columns = 4;
+        for (int c = 0; c < columns; c++) {
+            double ex = anchor.x + 5000.0D * (c + 1);
+            for (int j = 0; j < pool.size(); j++) {
+                double ey = anchor.y + (j - (pool.size() - 1) / 2.0D) * 1000.0D;
+                double[] safe = battle.shrinkIntoWater(ex, ey, anchor.x, anchor.y);
+                if (safe == null) {
+                    continue;
                 }
+                Ship dummyShip = battle.createShip(pool.get(j).getModelId(), dummyOwner,
+                        safe[0], safe[1], 270.0D);
+                dummyShip.setDummy(true);
+                battle.ships.add(dummyShip);
             }
-            if (safe == null) {
-                continue;
-            }
-            double heading = FormationUtil.headingFromVector(anchor.x - safe[0], anchor.y - safe[1]);
-            Ship dummyShip = battle.createShip(model.getModelId(), dummyOwner, safe[0], safe[1], heading);
-            dummyShip.setDummy(true);
-            battle.ships.add(dummyShip);
-        }
-        // 远距离移动靶：8/10/12 km，横向巡航
-        double[] farDist = {8000.0D, 10000.0D, 12000.0D};
-        for (int i = 0; i < farDist.length && !pool.isEmpty(); i++) {
-            double ang = Math.PI * 0.5D + i * 0.6D;
-            double fx = anchor.x + Math.cos(ang) * farDist[i];
-            double fy = anchor.y + Math.sin(ang) * farDist[i];
-            double[] safe2 = battle.shrinkIntoWater(fx, fy, anchor.x, anchor.y);
-            if (safe2 == null) {
-                continue;
-            }
-            ShipModelDef farModel = pool.get(i % pool.size());
-            Ship mover = battle.createShip(farModel.getModelId(), dummyOwner,
-                    safe2[0], safe2[1], 90.0D);
-            mover.setDummy(false);
-            mover.order(90.0D, 40.0D);
-            battle.ships.add(mover);
         }
         battle.spawnMapAiShips(rawMap);
         return battle;
@@ -379,6 +366,7 @@ public class BattleInstance {
                 LoadoutResolver.resolve(modelId), spawnX, spawnY, heading);
         ship.setBeamWidth(model.getBeam());
         ship.setDeckHeight(model.getDeckHeight());
+        ship.setTurretHeight(model.getTurretHeight());
         ship.setMaxCrew(model.getCrewCount());
         ship.setDeckArmor(model.getDeckArmor());
         ship.setBeltArmor(model.getBeltArmor());
@@ -825,7 +813,8 @@ public class BattleInstance {
         // 模块命中：炮塔 / 指挥塔
         String moduleName = null;
         int turretIndex = -1;
-        boolean aboveDeck = shell.getEntryHeight() > target.getDeckHeight();
+        boolean aboveDeck = shell.getEntryHeight() > target.getDeckHeight()
+                && shell.getEntryHeight() <= target.getDeckHeight() + target.getTurretHeight();
         if (!deckHit && aboveDeck && !target.getTurretPositions().isEmpty()) {
             double len = Math.max(1.0D, target.getHullLength());
             double axial = (alongForHit - 0.5D) * len;

@@ -207,7 +207,8 @@
                                                    "from":  0.72,
                                                    "to":  0.82
                                                }
-                                           ]
+                                           ],
+                       "turretHeight":  2.5
                    },
                    {
                        "modelId":  "kitakami",
@@ -266,7 +267,8 @@
                                                    "from":  0.7,
                                                    "to":  0.88
                                                }
-                                           ]
+                                           ],
+                       "turretHeight":  2.5
                    },
                    {
                        "modelId":  "夕张",
@@ -322,7 +324,8 @@
                                                    "from":  0.72,
                                                    "to":  0.86
                                                }
-                                           ]
+                                           ],
+                       "turretHeight":  2.5
                    },
                    {
                        "modelId":  "takao",
@@ -416,7 +419,8 @@
                                                    "from":  0.72,
                                                    "to":  0.85
                                                }
-                                           ]
+                                           ],
+                       "turretHeight":  3.5
                    },
                    {
                        "modelId":  "kingo",
@@ -523,7 +527,8 @@
                                                    "from":  0.68,
                                                    "to":  0.84
                                                }
-                                           ]
+                                           ],
+                       "turretHeight":  4.5
                    }
                ]
 }

@@ -60,6 +60,13 @@ public class ShipModelDef {
         return this.internalModules;
     }
 
+    /** 炮塔高度（甲板以上，米）。 */
+    private double turretHeight = 2.5D;
+
+    public double getTurretHeight() {
+        return this.turretHeight;
+    }
+
     /** 上甲板高度（水线以上，米）。 */
     private double deckHeight = 4.0D;
 

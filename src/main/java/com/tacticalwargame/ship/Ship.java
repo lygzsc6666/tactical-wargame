@@ -44,6 +44,7 @@ public class Ship {
     private final double hullLength;
     private double beamWidth = 0.0D;
     private double deckHeight = 4.0D;
+    private double turretHeight = 2.5D;
     private final double hitRadius;
     /** 主炮一次齐射的炮弹数（驱逐 2 / 巡洋 3 / 战列 4）。 */
     private final int salvoCount;
@@ -380,6 +381,14 @@ public class Ship {
     }
 
     /** 舰宽（米）：暂时按舰长的 1/8 计算。 */
+    public void setTurretHeight(double height) {
+        this.turretHeight = height;
+    }
+
+    public double getTurretHeight() {
+        return this.turretHeight;
+    }
+
     public void setDeckHeight(double height) {
         this.deckHeight = height;
     }
