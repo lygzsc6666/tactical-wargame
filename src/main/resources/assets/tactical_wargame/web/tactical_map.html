@@ -57,11 +57,11 @@
     #log {
       position: fixed; right: 12px; bottom: 224px; width: 200px; height: 118px;
       background: rgba(0, 0, 0, 0.55); border: 1px solid #2c4230; padding: 6px 8px;
-      overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end;
-      gap: 2px; pointer-events: none; z-index: 4;
+      overflow-y: auto; display: flex; flex-direction: column; justify-content: flex-start;
+      gap: 2px; pointer-events: auto; z-index: 4;
     }
     #log div { font-size: 11px; color: #9fb3a4; line-height: 1.35; opacity: 1; }
-    #log div.fade { opacity: 0; transition: opacity 0.6s linear; }
+    #log div.fade { opacity: 1; }
     #mini {
       position: fixed; right: 12px; bottom: 12px; width: 200px; height: 200px;
       border: 1px solid #2f7ab5; background: #0a1118; cursor: pointer; z-index: 4;
@@ -1518,13 +1518,12 @@
   }
 
   window.pushLog = function (text) {
+    var stick = logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight < 24;
     var div = document.createElement('div');
     div.textContent = text;
     logEl.appendChild(div);
-    while (logEl.children.length > 6) logEl.removeChild(logEl.firstChild);
-    if (logEl.children.length > 1) {
-      logEl.children[0].classList.add('fade');
-    }
+    while (logEl.children.length > 300) logEl.removeChild(logEl.firstChild);
+    if (stick) logEl.scrollTop = logEl.scrollHeight;
   };
 
   document.getElementById('plane').addEventListener('click', function () {
