@@ -919,10 +919,14 @@ public class BattleInstance {
         boolean throughBoth = pen.penetrated()
                 && !"HE".equalsIgnoreCase(hitProfile.shellType())
                 && pen.penMm() >= entryArmor + exitArmor + internalArmor;
+        // 击穿装甲后的剩余速度：穿深余量越大越快
+        double armorRatio = pen.penMm() > 0.0D ? armorMm / pen.penMm() : 1.0D;
+        double residualFactor = Math.sqrt(Math.max(0.0D, 1.0D - armorRatio * armorRatio));
+        double internalSpeed = shell.getImpactSpeed() * Math.max(0.1D, residualFactor);
         // 引信延时：起爆前是否已经飞出舰体
-        double travelBeforeBurst = shell.getImpactSpeed() * Math.max(0.0D, hitProfile.fuzeDelay());
+        double travelBeforeBurst = internalSpeed * Math.max(0.0D, hitProfile.fuzeDelay());
         double pathInside = Math.max(3.0D, chord);
-        boolean lateBurst = pen.penetrated() && fuzeArmed && !throughBoth
+        boolean lateBurst = pen.penetrated() && fuzeArmed
                 && travelBeforeBurst > pathInside;
         boolean torpedoShell = hitProfile.isTorpedo();
         double torpedoEffectiveWarhead = 0.0D;
@@ -1046,7 +1050,7 @@ public class BattleInstance {
         }
         // 过穿只算动能伤害：0.05 × 弹重 × 落速² / 1e6
         double kineticOverpen = 0.05D * hitProfile.shellMass()
-                * shell.getImpactSpeed() * shell.getImpactSpeed() / 1.0E6D;
+                * internalSpeed * internalSpeed / 1.0E6D;
         if (blastPenetrated) {
             double explosive = hitProfile.explosiveMass();
             rawDamage = (explosive > 0.0D ? explosive * 8.0D : rawDamage)
@@ -1062,10 +1066,10 @@ public class BattleInstance {
                 : normalDamage * damageMultiplierModule;
         // 模块伤害：路径经过的模块吃动能，炸点模块吃爆炸
         double moduleKinetic;
-        if (hitProfile.caliber() > 150.0D && shell.getImpactSpeed() >= 300.0D) {
+        if (hitProfile.caliber() > 150.0D && internalSpeed >= 300.0D) {
             moduleKinetic = 100.0D;
         } else {
-            moduleKinetic = Math.min(100.0D, (shell.getImpactSpeed() / 300.0D)
+            moduleKinetic = Math.min(100.0D, (internalSpeed / 300.0D)
                     * (hitProfile.caliber() / 150.0D) * 15.0D);
         }
         double moduleExplosive = hitProfile.explosiveMass() * 8.0D;
