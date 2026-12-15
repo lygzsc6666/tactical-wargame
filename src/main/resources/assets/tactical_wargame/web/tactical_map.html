@@ -1396,7 +1396,7 @@
       sx: json.startX, sy: json.startY,
       tx: json.targetX, ty: json.targetY,
       start: performance.now(),
-      duration: Math.max(50, (json.flightTicks - 4) * 50),
+      duration: Math.max(100, (json.flightTicks - Math.min(4, Math.max(0, json.flightTicks - 1))) * 50),
       curve: (json.curve && json.curve.length === 4) ? json.curve : null
     });
     if (shells.length > 400) shells.shift();
