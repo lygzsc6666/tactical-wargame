@@ -246,7 +246,7 @@ public class BattleInstance {
                     continue;
                 }
                 Ship dummyShip = battle.createShip(pool.get(j).getModelId(), dummyOwner,
-                        safe[0], safe[1], 270.0D);
+                        safe[0], safe[1], 0.0D);
                 dummyShip.setDummy(true);
                 battle.ships.add(dummyShip);
             }
