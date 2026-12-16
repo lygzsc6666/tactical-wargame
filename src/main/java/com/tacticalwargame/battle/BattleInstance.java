@@ -1016,16 +1016,18 @@ public class BattleInstance {
         }
         if (!deckHit && (pen.penetrated() || blastPenetrated)) {
             if (!isApShell) {
-                // 高爆/半穿命中船壳：概率破口，尺寸按装药立方根
-                if (this.random.nextDouble() < 0.32D) {
+                // 高爆/半穿命中船壳：只有接近水线的命中才可能进水
+                double entryH = shell.getEntryHeight();
+                if (entryH <= 1.5D && this.random.nextDouble() < 0.32D) {
                     double armorFactor = armorMm < 25.0D ? 1.0D : 0.6D;
                     double w = Math.max(0.5D, hitProfile.explosiveMass());
                     double diameter = 0.35D * Math.cbrt(w) * armorFactor;
                     double area = Math.PI * diameter * diameter / 4.0D;
                     double cap = target.breachCapacity() * 0.5D;
-                    target.addBreach(area, 1.0D, cap, this.ticks);
+                    double depth = Math.max(0.2D, 1.0D - entryH * 0.5D);
+                    target.addBreach(area, depth, cap, this.ticks);
                     this.logTo(shell.getOwnerId(), "[损管] " + target.getDisplayName()
-                            + " 船壳破口，直径约 " + String.format("%.2f", diameter) + " m");
+                            + " 水线附近破口，直径约 " + String.format("%.2f", diameter) + " m");
                 }
             }
             if (pen.penetrated() && isApShell
