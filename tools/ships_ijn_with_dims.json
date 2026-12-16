@@ -181,10 +181,10 @@
                        "stern":  "cruiser",
                        "deckArmor":  10,
                        "beltArmor":  12,
-                       "turretArmor":  3.175,
+                       "turretArmor":  3.2,
                        "armorFactor":  1,
                        "crewCount":  219,
-                       "deckHeight":  3.2,
+                       "deckHeight":  3.05,
                        "turretPositions":  [
                                                0.13,
                                                0.28,
@@ -216,7 +216,7 @@
                        "torpedoBulgeCap":  0,
                        "torpedoBulgeHp":  0,
                        "torpedoBulgeTons":  0,
-                       "waterlineBeltTop":  1,
+                       "waterlineBeltTop":  0,
                        "ctHeight":  3,
                        "upperBeltArmor":  0,
                        "upperBeltStart":  0,
@@ -249,14 +249,14 @@
                        "bow":  "straight",
                        "stern":  "cruiser",
                        "deckArmor":  28.6,
-                       "beltArmor":  38.1,
+                       "beltArmor":  63.5,
                        "turretArmor":  7.62,
                        "citadelStart":  0.3,
                        "citadelEnd":  0.86,
                        "ctArmor":  51,
                        "armorFactor":  1,
-                       "crewCount":  439,
-                       "deckHeight":  4.5,
+                       "crewCount":  450,
+                       "deckHeight":  4.04,
                        "turretPositions":  [
                                                0.13,
                                                0.27,
@@ -289,7 +289,7 @@
                        "torpedoBulgeCap":  0,
                        "torpedoBulgeHp":  0,
                        "torpedoBulgeTons":  0,
-                       "waterlineBeltTop":  1,
+                       "waterlineBeltTop":  4.04,
                        "ctHeight":  4,
                        "upperBeltArmor":  0,
                        "upperBeltStart":  0,
@@ -322,13 +322,13 @@
                        "bow":  "clipper",
                        "stern":  "cruiser",
                        "deckArmor":  25.4,
-                       "beltArmor":  38,
-                       "turretArmor":  20,
-                       "citadelStart":  0.34,
-                       "citadelEnd":  0.78,
+                       "beltArmor":  57.15,
+                       "turretArmor":  25,
+                       "citadelStart":  0.29,
+                       "citadelEnd":  0.71,
                        "armorFactor":  1,
-                       "crewCount":  313,
-                       "deckHeight":  4,
+                       "crewCount":  328,
+                       "deckHeight":  3.66,
                        "turretPositions":  [
                                                0.14,
                                                0.8
@@ -355,16 +355,26 @@
                        "floodResistance":  1,
                        "torpedoBulge":  0,
                        "reserveBuoyancy":  2890,
-                       "resistanceLevel":  "较高",
+                       "resistanceLevel":  "普通",
                        "torpedoBulgeCap":  0,
                        "torpedoBulgeHp":  0,
                        "torpedoBulgeTons":  0,
-                       "waterlineBeltTop":  1,
+                       "waterlineBeltTop":  3.66,
                        "ctHeight":  4,
                        "upperBeltArmor":  0,
                        "upperBeltStart":  0,
                        "upperBeltEnd":  0,
-                       "upperBeltIncline":  0
+                       "upperBeltIncline":  0,
+                       "beltZones":  [
+                                         {
+                                             "from":  0.29,
+                                             "to":  0.71,
+                                             "armor":  57.15,
+                                             "incline":  10,
+                                             "height":  4.15
+                                         }
+                                     ],
+                       "beltIncline":  10
                    },
                    {
                        "modelId":  "takao",
@@ -398,41 +408,18 @@
                        "draft":  6.3,
                        "bow":  "clipper",
                        "stern":  "cruiser",
-                       "deckArmor":  35,
-                       "beltArmor":  127,
-                       "beltIncline":  11,
-                       "citadelStart":  0.18,
-                       "citadelEnd":  0.88,
+                       "deckArmor":  37,
+                       "beltArmor":  102,
+                       "beltIncline":  12,
+                       "citadelStart":  0.21,
+                       "citadelEnd":  0.79,
                        "beltForwardArmor":  76.2,
                        "beltSplit":  0.47,
-                       "beltZones":  [
-                                         {
-                                             "from":  0.18,
-                                             "to":  0.28,
-                                             "armor":  127,
-                                             "incline":  11,
-                                             "height":  2
-                                         },
-                                         {
-                                             "from":  0.28,
-                                             "to":  0.38,
-                                             "armor":  76.2,
-                                             "incline":  12,
-                                             "height":  2
-                                         },
-                                         {
-                                             "from":  0.38,
-                                             "to":  0.88,
-                                             "armor":  101.6,
-                                             "incline":  12,
-                                             "height":  2
-                                         }
-                                     ],
-                       "turretArmor":  25.4,
+                       "turretArmor":  25,
                        "deckIncline":  1,
-                       "ctArmor":  12,
+                       "ctArmor":  16,
                        "armorFactor":  1.05,
-                       "crewCount":  773,
+                       "crewCount":  760,
                        "deckHeight":  6,
                        "turretPositions":  [
                                                0.16,
@@ -467,12 +454,21 @@
                        "torpedoBulgeCap":  0,
                        "torpedoBulgeHp":  0,
                        "torpedoBulgeTons":  0,
-                       "waterlineBeltTop":  1,
+                       "waterlineBeltTop":  1.3,
                        "ctHeight":  7,
                        "upperBeltArmor":  0,
                        "upperBeltStart":  0,
                        "upperBeltEnd":  0,
-                       "upperBeltIncline":  0
+                       "upperBeltIncline":  0,
+                       "beltZones":  [
+                                         {
+                                             "from":  0.21,
+                                             "to":  0.79,
+                                             "armor":  102,
+                                             "incline":  12,
+                                             "height":  3.5
+                                         }
+                                     ]
                    },
                    {
                        "modelId":  "kingo",
@@ -493,7 +489,7 @@
                        "draft":  9.7,
                        "bow":  "straight",
                        "stern":  "cruiser",
-                       "deckArmor":  102,
+                       "deckArmor":  28,
                        "beltArmor":  203,
                        "beltIncline":  3,
                        "beltForwardArmor":  76,
@@ -502,27 +498,10 @@
                        "citadelEnd":  0.85,
                        "turretArmor":  254,
                        "turretIncline":  13,
-                       "deckLayers":  [
-                                          {
-                                              "thickness":  35,
-                                              "height":  6,
-                                              "incline":  0
-                                          },
-                                          {
-                                              "thickness":  83,
-                                              "height":  4,
-                                              "incline":  0
-                                          },
-                                          {
-                                              "thickness":  102,
-                                              "height":  1,
-                                              "incline":  0
-                                          }
-                                      ],
                        "ctArmor":  254,
                        "armorFactor":  1.1,
-                       "crewCount":  1360,
-                       "deckHeight":  6,
+                       "crewCount":  1437,
+                       "deckHeight":  3.56,
                        "turretPositions":  [
                                                0.16,
                                                0.28,
@@ -551,7 +530,7 @@
                        "floodResistance":  1,
                        "torpedoBulge":  0,
                        "reserveBuoyancy":  22000,
-                       "resistanceLevel":  "很高",
+                       "resistanceLevel":  "高",
                        "torpedoBulgeCap":  0,
                        "torpedoBulgeHp":  0,
                        "torpedoBulgeTons":  0,
@@ -583,7 +562,24 @@
                                              "incline":  6,
                                              "height":  4
                                          }
-                                     ]
+                                     ],
+                       "deckLayers":  [
+                                          {
+                                              "thickness":  28,
+                                              "height":  3.56,
+                                              "incline":  0
+                                          },
+                                          {
+                                              "thickness":  83,
+                                              "height":  2.5,
+                                              "incline":  0
+                                          },
+                                          {
+                                              "thickness":  102,
+                                              "height":  1,
+                                              "incline":  0
+                                          }
+                                      ]
                    }
                ]
 }
