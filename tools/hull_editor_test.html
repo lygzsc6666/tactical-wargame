@@ -465,6 +465,69 @@ function saveCurrentShip() {
   };
 }
 
+function buildFromModel(m) {
+  var len = Number(document.getElementById('hLen').value) || 100;
+  var beam = Number(document.getElementById('hBeam').value) || 10;
+  var half = (beam / 2) / len;
+  plates = [];
+  modules = [];
+  nextModId = 1;
+  var citS = (m.citadelStart !== undefined && m.citadelStart > 0) ? m.citadelStart : 0.05;
+  var citE = (m.citadelEnd !== undefined && m.citadelEnd > 0) ? m.citadelEnd : 0.95;
+  function addBelt(from, to, armor, incline, yScale) {
+    if (!(to > from) || !(armor > 0)) return;
+    var y = half * yScale;
+    plates.push({ type: 'belt', thickness: armor, angle: incline || 0, x1: from, y1: y, x2: to, y2: y });
+    plates.push({ type: 'belt', thickness: armor, angle: incline || 0, x1: from, y1: -y, x2: to, y2: -y });
+  }
+  if (Array.isArray(m.beltZones) && m.beltZones.length) {
+    for (var zi = 0; zi < m.beltZones.length; zi++) {
+      var z = m.beltZones[zi];
+      addBelt(z.from, z.to, Number(z.armor) || 0, z.incline, 1.0);
+    }
+  } else if (m.beltArmor > 0) {
+    addBelt(citS, citE, m.beltArmor, m.beltIncline, 1.0);
+  }
+  if (m.upperBeltArmor > 0) {
+    addBelt(m.upperBeltStart, m.upperBeltEnd, m.upperBeltArmor, m.upperBeltIncline, 0.94);
+  }
+  if (Array.isArray(m.deckLayers) && m.deckLayers.length) {
+    for (var di = 0; di < m.deckLayers.length; di++) {
+      var dl = m.deckLayers[di];
+      var off = (di - (m.deckLayers.length - 1) / 2) * half * 0.28;
+      plates.push({ type: 'deck', thickness: Number(dl.thickness) || 0, angle: 0,
+        x1: citS, y1: off, x2: citE, y2: off });
+    }
+  } else if (m.deckArmor > 0) {
+    plates.push({ type: 'deck', thickness: m.deckArmor, angle: m.deckIncline || 0,
+      x1: citS, y1: 0, x2: citE, y2: 0 });
+  }
+  if (m.citadelEnd > m.citadelStart) {
+    plates.push({ type: 'bulkhead', thickness: m.beltArmor || 0, angle: 0,
+      x1: citS, y1: -half, x2: citS, y2: half });
+    plates.push({ type: 'bulkhead', thickness: m.beltArmor || 0, angle: 0,
+      x1: citE, y1: -half, x2: citE, y2: half });
+  }
+  if (Array.isArray(m.internalModules)) {
+    for (var ii = 0; ii < m.internalModules.length; ii++) {
+      var im = m.internalModules[ii];
+      var it = im.type === 'boiler' ? 'engine' : im.type;
+      modules.push({ id: nextModId++, type: it, x: im.from, y: -half * 0.55,
+        w: im.to - im.from, h: half * 1.1, hp: 100 });
+    }
+  }
+  if (Array.isArray(m.turretPositions)) {
+    for (var ti = 0; ti < m.turretPositions.length; ti++) {
+      var tp = Number(m.turretPositions[ti]);
+      modules.push({ id: nextModId++, type: 'turret', x: tp - 0.012, y: -half * 0.35,
+        w: 0.024, h: half * 0.7, hp: 100 });
+    }
+  }
+  if (m.ctPosition > 0) {
+    modules.push({ id: nextModId++, type: 'bridge', x: m.ctPosition - 0.01, y: -half * 0.3,
+      w: 0.02, h: half * 0.6, hp: 100 });
+  }
+}
 function applyImportedModel(index) {
   var m = importedModels[index];
   if (!m) return;
@@ -503,8 +566,16 @@ function applyImportedModel(index) {
   document.getElementById('hBow').value = bow;
   document.getElementById('hStern').value = stern;
   genHull();
+  if (m.beltZones || m.beltArmor || m.upperBeltArmor || m.deckArmor
+      || m.internalModules || m.turretPositions || m.deckLayers) {
+    buildFromModel(m);
+    saveCurrentShip();
+    setStatus('已从军舰数据载入：' + (m.displayName || key)
+      + '（装甲线 ' + plates.length + ' 条，模块 ' + modules.length + ' 个）');
+  } else {
+    setStatus('已载入：' + (m.displayName || key) + (saved ? '（已恢复装甲/模块）' : '（空白）'));
+  }
   draw();
-  setStatus('已载入：' + (m.displayName || key) + (saved ? '（已恢复装甲/模块）' : '（空白）'));
 }
 document.getElementById('modelPick').addEventListener('change', function () {
   if (this.value === '') return;
