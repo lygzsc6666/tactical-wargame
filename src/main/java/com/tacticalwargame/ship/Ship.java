@@ -45,6 +45,12 @@ public class Ship {
     private double beamWidth = 0.0D;
     private double deckHeight = 4.0D;
     private double turretHeight = 2.5D;
+    private double ctHeight = 3.0D;
+    private double waterlineBeltTop = 1.0D;
+    private double upperBeltArmor = 0.0D;
+    private double upperBeltStart = 0.0D;
+    private double upperBeltEnd = 0.0D;
+    private double upperBeltIncline = 0.0D;
     private double floodResistance = 1.0D;
     private double torpedoBulge = 0.0D;
     private double torpedoBulgeCap = 0.0D;
@@ -458,6 +464,45 @@ public class Ship {
         this.buoyancy = Math.max(0.0D, this.buoyancy - buoyLoss);
         this.reserveBuoyancy = Math.max(1.0D, this.reserveBuoyancy - buoyLoss);
         return new double[]{reduction, hpLoss, buoyLoss};
+    }
+
+    public void setCtHeight(double height) {
+        this.ctHeight = height;
+    }
+
+    public double getCtHeight() {
+        return this.ctHeight;
+    }
+
+    public void setWaterlineBeltTop(double top) {
+        this.waterlineBeltTop = top;
+    }
+
+    public double getWaterlineBeltTop() {
+        return this.waterlineBeltTop;
+    }
+
+    public void setUpperBelt(double armor, double start, double end, double incline) {
+        this.upperBeltArmor = armor;
+        this.upperBeltStart = start;
+        this.upperBeltEnd = end;
+        this.upperBeltIncline = incline;
+    }
+
+    public double getUpperBeltArmor() {
+        return this.upperBeltArmor;
+    }
+
+    public double getUpperBeltStart() {
+        return this.upperBeltStart;
+    }
+
+    public double getUpperBeltEnd() {
+        return this.upperBeltEnd;
+    }
+
+    public double getUpperBeltIncline() {
+        return this.upperBeltIncline;
     }
 
     public void setTurretHeight(double height) {

@@ -60,6 +60,25 @@ public class ShipModelDef {
         return this.internalModules;
     }
 
+    /** 水线装甲带顶高（水线以上，米）。 */
+    private double waterlineBeltTop = 1.0D;
+    /** 上层装甲带倾角（度）。 */
+    private double upperBeltIncline = 0.0D;
+    /** 指挥塔高度（甲板以上，米）。 */
+    private double ctHeight = 3.0D;
+
+    public double getWaterlineBeltTop() {
+        return this.waterlineBeltTop;
+    }
+
+    public double getUpperBeltIncline() {
+        return this.upperBeltIncline;
+    }
+
+    public double getCtHeight() {
+        return this.ctHeight;
+    }
+
     /** 炮塔高度（甲板以上，米）。 */
     private double turretHeight = 2.5D;
 

@@ -367,6 +367,10 @@ public class BattleInstance {
         ship.setBeamWidth(model.getBeam());
         ship.setDeckHeight(model.getDeckHeight());
         ship.setTurretHeight(model.getTurretHeight());
+        ship.setCtHeight(model.getCtHeight());
+        ship.setWaterlineBeltTop(model.getWaterlineBeltTop());
+        ship.setUpperBelt(model.getUpperBeltArmor(), model.getUpperBeltStart(),
+                model.getUpperBeltEnd(), model.getUpperBeltIncline());
         ship.setReserveBuoyancy(model.getReserveBuoyancy());
         ship.setResistanceLevel(model.getResistanceLevel());
         ship.setFloodResistance(model.getFloodResistance());
@@ -803,43 +807,66 @@ public class BattleInstance {
                 Math.max(0.0D, Math.min(1.0D, cosFall * lateralCos))));
         String aspect;
         double armorMm;
+        double beltIncline = 0.0D;
         if (deckHit) {
             aspect = "甲板";
             armorMm = insideCitadelForHit ? target.getDeckArmor() : 12.0D;
-        } else if (along > 0.86D) {
-            aspect = "舰艏";
-            armorMm = Math.max(10.0D, target.getBeltArmor() * 0.4D);
-        } else if (along < -0.86D) {
-            aspect = "舰艉";
-            armorMm = Math.max(10.0D, target.getBeltArmor() * 0.4D);
         } else {
-            aspect = "舷侧";
-            armorMm = target.getBeltArmor();
+            aspect = along > 0.86D ? "舰艏" : (along < -0.86D ? "舰艉" : "舷侧");
+            double entryHeight = shell.getEntryHeight();
+            boolean upperZone = target.getUpperBeltArmor() > 0.0D
+                    && entryHeight > target.getWaterlineBeltTop()
+                    && entryHeight <= target.getDeckHeight() + 0.01D
+                    && alongForHit >= target.getUpperBeltStart()
+                    && alongForHit <= target.getUpperBeltEnd();
+            if (upperZone) {
+                armorMm = target.getUpperBeltArmor();
+                beltIncline = target.getUpperBeltIncline();
+            } else if (!target.getBeltZones().isEmpty()) {
+                armorMm = 12.0D;
+                if (insideCitadelForHit) {
+                    for (double[] zone : target.getBeltZones()) {
+                        if (alongForHit >= zone[0] && alongForHit <= zone[1]) {
+                            armorMm = zone[2];
+                            beltIncline = zone[3];
+                            break;
+                        }
+                    }
+                }
+            } else {
+                armorMm = along > 0.86D || along < -0.86D
+                        ? Math.max(10.0D, target.getBeltArmor() * 0.4D)
+                        : target.getBeltArmor();
+                beltIncline = target.getBeltIncline();
+            }
+            armorMm = armorMm / Math.cos(Math.toRadians(
+                    Math.min(85.0D, sideIncidence + beltIncline)));
         }
-        // 模块命中：炮塔 / 指挥塔
+        // 模块命中：炮塔 / 指挥塔（按高度区分）
         String moduleName = null;
         int turretIndex = -1;
-        boolean aboveDeck = shell.getEntryHeight() > target.getDeckHeight()
-                && shell.getEntryHeight() <= target.getDeckHeight() + target.getTurretHeight();
-        if (!deckHit && aboveDeck && !target.getTurretPositions().isEmpty()) {
+        boolean aboveDeck = shell.getEntryHeight() > target.getDeckHeight();
+        if (!deckHit && aboveDeck) {
             double len = Math.max(1.0D, target.getHullLength());
             double axial = (alongForHit - 0.5D) * len;
-            double beamX2 = -fwdY;
-            double beamY2 = fwdX;
-            double lateral = Math.abs((shell.getImpactX() - target.getPosX()) * beamX2
-                    + (shell.getImpactY() - target.getPosY()) * beamY2);
+            double lateral = Math.abs((shell.getImpactX() - target.getPosX()) * beamX
+                    + (shell.getImpactY() - target.getPosY()) * beamY);
             double halfBeam = target.getBeamWidth() * 0.35D;
-            for (int ti = 0; ti < target.getTurretPositions().size(); ti++) {
-                double tp = target.getTurretPositions().get(ti);
-                if (Math.abs(axial - (tp - 0.5D) * len) < 7.0D && lateral < halfBeam) {
-                    moduleName = "炮塔";
-                    turretIndex = ti;
-                    armorMm = target.getTurretArmor() / Math.cos(Math.toRadians(
-                            Math.min(85.0D, sideIncidence)));
-                    break;
+            if (shell.getEntryHeight() <= target.getDeckHeight() + target.getTurretHeight()
+                    && !target.getTurretPositions().isEmpty()) {
+                for (int ti = 0; ti < target.getTurretPositions().size(); ti++) {
+                    double tp = target.getTurretPositions().get(ti);
+                    if (Math.abs(axial - (tp - 0.5D) * len) < 7.0D && lateral < halfBeam) {
+                        moduleName = "炮塔";
+                        turretIndex = ti;
+                        armorMm = target.getTurretArmor() / Math.cos(Math.toRadians(
+                                Math.min(85.0D, sideIncidence)));
+                        break;
+                    }
                 }
             }
             if (moduleName == null && target.getCtPosition() > 0.0D
+                    && shell.getEntryHeight() <= target.getDeckHeight() + target.getCtHeight()
                     && Math.abs(axial - (target.getCtPosition() - 0.5D) * len) < 5.0D
                     && lateral < Math.min(6.0D, halfBeam)) {
                 moduleName = "指挥塔";
@@ -847,8 +874,7 @@ public class BattleInstance {
                         Math.min(85.0D, sideIncidence)));
             }
         }
-        armorMm *= target.getArmorFactor();
-        CombatMath.Penetration pen = CombatMath.penetration(hitProfile, shell.getImpactSpeed(),
+        armorMm *= target.getArmorFactor();        CombatMath.Penetration pen = CombatMath.penetration(hitProfile, shell.getImpactSpeed(),
                 fallAngle, deckHit, armorMm);
         // 有实测穿深表时优先查表
         double tableDistance = Math.hypot(target.getPosX() - shell.getStartX(),

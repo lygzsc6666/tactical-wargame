@@ -215,7 +215,13 @@
                        "resistanceLevel":  "普通",
                        "torpedoBulgeCap":  0,
                        "torpedoBulgeHp":  0,
-                       "torpedoBulgeTons":  0
+                       "torpedoBulgeTons":  0,
+                       "waterlineBeltTop":  1,
+                       "ctHeight":  3,
+                       "upperBeltArmor":  0,
+                       "upperBeltStart":  0,
+                       "upperBeltEnd":  0,
+                       "upperBeltIncline":  0
                    },
                    {
                        "modelId":  "kitakami",
@@ -282,7 +288,13 @@
                        "resistanceLevel":  "普通",
                        "torpedoBulgeCap":  0,
                        "torpedoBulgeHp":  0,
-                       "torpedoBulgeTons":  0
+                       "torpedoBulgeTons":  0,
+                       "waterlineBeltTop":  1,
+                       "ctHeight":  4,
+                       "upperBeltArmor":  0,
+                       "upperBeltStart":  0,
+                       "upperBeltEnd":  0,
+                       "upperBeltIncline":  0
                    },
                    {
                        "modelId":  "夕张",
@@ -346,7 +358,13 @@
                        "resistanceLevel":  "较高",
                        "torpedoBulgeCap":  0,
                        "torpedoBulgeHp":  0,
-                       "torpedoBulgeTons":  0
+                       "torpedoBulgeTons":  0,
+                       "waterlineBeltTop":  1,
+                       "ctHeight":  4,
+                       "upperBeltArmor":  0,
+                       "upperBeltStart":  0,
+                       "upperBeltEnd":  0,
+                       "upperBeltIncline":  0
                    },
                    {
                        "modelId":  "takao",
@@ -448,7 +466,13 @@
                        "resistanceLevel":  "高",
                        "torpedoBulgeCap":  0,
                        "torpedoBulgeHp":  0,
-                       "torpedoBulgeTons":  0
+                       "torpedoBulgeTons":  0,
+                       "waterlineBeltTop":  1,
+                       "ctHeight":  7,
+                       "upperBeltArmor":  0,
+                       "upperBeltStart":  0,
+                       "upperBeltEnd":  0,
+                       "upperBeltIncline":  0
                    },
                    {
                        "modelId":  "kingo",
@@ -476,9 +500,6 @@
                        "beltSplit":  0.2,
                        "citadelStart":  0.2,
                        "citadelEnd":  0.85,
-                       "upperBeltArmor":  152,
-                       "upperBeltStart":  0.2,
-                       "upperBeltEnd":  0.78,
                        "turretArmor":  254,
                        "turretIncline":  13,
                        "deckLayers":  [
@@ -499,36 +520,6 @@
                                           }
                                       ],
                        "ctArmor":  254,
-                       "beltZones":  [
-                                         {
-                                             "from":  0,
-                                             "to":  0.2,
-                                             "armor":  76,
-                                             "incline":  17,
-                                             "height":  2
-                                         },
-                                         {
-                                             "from":  0.2,
-                                             "to":  0.85,
-                                             "armor":  203,
-                                             "incline":  3,
-                                             "height":  2
-                                         },
-                                         {
-                                             "from":  0.85,
-                                             "to":  1,
-                                             "armor":  76,
-                                             "incline":  17,
-                                             "height":  2
-                                         },
-                                         {
-                                             "from":  0.2,
-                                             "to":  0.78,
-                                             "armor":  152,
-                                             "incline":  6,
-                                             "height":  4
-                                         }
-                                     ],
                        "armorFactor":  1.1,
                        "crewCount":  1360,
                        "deckHeight":  6,
@@ -563,7 +554,36 @@
                        "resistanceLevel":  "很高",
                        "torpedoBulgeCap":  0,
                        "torpedoBulgeHp":  0,
-                       "torpedoBulgeTons":  0
+                       "torpedoBulgeTons":  0,
+                       "waterlineBeltTop":  1,
+                       "ctHeight":  8,
+                       "upperBeltArmor":  152,
+                       "upperBeltStart":  0.2,
+                       "upperBeltEnd":  0.78,
+                       "upperBeltIncline":  6,
+                       "beltZones":  [
+                                         {
+                                             "from":  0,
+                                             "to":  0.2,
+                                             "armor":  76,
+                                             "incline":  17,
+                                             "height":  2
+                                         },
+                                         {
+                                             "from":  0.85,
+                                             "to":  1,
+                                             "armor":  76,
+                                             "incline":  17,
+                                             "height":  2
+                                         },
+                                         {
+                                             "from":  0.2,
+                                             "to":  0.78,
+                                             "armor":  152,
+                                             "incline":  6,
+                                             "height":  4
+                                         }
+                                     ]
                    }
                ]
 }
