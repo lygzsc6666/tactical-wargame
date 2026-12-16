@@ -90,6 +90,8 @@ public class Ship {
     private String resistanceLevel = "普通";
     /** 当前漏水速度（% 每秒）。 */
     private double floodRate = 0.0D;
+    /** 破口列表：{面积 m², 深度 m, 隔舱剩余容量 t, 漏水系数, 开始 tick}。 */
+    private final java.util.List<double[]> leaks = new java.util.ArrayList<>();
     /** 开始漏水的时间（tick），-1 表示没有漏水。 */
     private long leakStartTicks = -1L;
     /** 损管力度（% 每秒），后续可配置。 */
@@ -698,12 +700,50 @@ public class Ship {
         }
     }
 
+    /** 按舰型与抗沉性等级给单次破口的隔舱容量（吨）。 */
+    public double breachCapacity() {
+        double base;
+        String cls = this.classId == null ? "" : this.classId;
+        switch (cls) {
+            case "destroyer": base = 200.0D; break;
+            case "light_cruiser": base = 500.0D; break;
+            case "torpedo_cruiser": base = 500.0D; break;
+            case "heavy_cruiser": base = 800.0D; break;
+            case "fast_battleship": base = 1200.0D; break;
+            case "battleship": base = 1400.0D; break;
+            case "carrier": base = 1500.0D; break;
+            case "transport": base = 600.0D; break;
+            default: base = 400.0D; break;
+        }
+        double mult;
+        switch (this.resistanceLevel) {
+            case "特高": mult = 1.8D; break;
+            case "很高": mult = 1.6D; break;
+            case "高": mult = 1.4D; break;
+            case "较高": mult = 1.2D; break;
+            default: mult = 1.0D; break;
+        }
+        return Math.min(base * mult, Math.max(50.0D, this.reserveBuoyancy * 0.5D));
+    }
+
+    /** 添加一个破口（托里拆利流量 + 隔舱容量）。 */
+    public void addBreach(double areaM2, double depthM, double capacityTons, long ticks) {
+        if (areaM2 <= 0.0D || depthM <= 0.0D || capacityTons <= 0.0D) {
+            return;
+        }
+        this.leaks.add(new double[]{areaM2, depthM, capacityTons, 1.0D, (double) ticks});
+    }
+
+    public int getLeakCount() {
+        return this.leaks.size();
+    }
+
     /** 每 tick 更新漏水/损管/浮力。 */
     public void tickFlooding(long ticks, double dt) {
         if (!this.alive) {
             return;
         }
-        if (this.floodRate > 0.0D) {
+        if (!this.leaks.isEmpty()) {
             double crewFrac = this.maxHp <= 0.0D ? 0.0D : this.hp / this.maxHp;
             double efficiency;
             if (crewFrac < 0.3D) {
@@ -715,15 +755,32 @@ public class Ship {
             } else {
                 efficiency = 1.0D;
             }
-            boolean dcStarted = this.leakStartTicks >= 0L && ticks - this.leakStartTicks >= 160L;
-            if (dcStarted && efficiency > 0.0D) {
-                this.floodRate = Math.max(0.0D, this.floodRate - this.dcPower * efficiency * dt);
+            double totalFlow = 0.0D;
+            for (int i = 0; i < this.leaks.size(); i++) {
+                double[] leak = this.leaks.get(i);
+                if (efficiency > 0.0D && ticks - (long) leak[4] >= 160L) {
+                    leak[3] = Math.max(0.0D, leak[3] - this.dcPower * 0.01D * efficiency * dt);
+                }
+                double flow = 0.62D * leak[0]
+                        * Math.sqrt(2.0D * 9.80665D * leak[1]) * 1.025D * leak[3];
+                if (flow <= 0.0D || leak[2] <= 0.0D) {
+                    this.leaks.remove(i);
+                    i--;
+                    continue;
+                }
+                double flooded = Math.min(leak[2], flow * dt);
+                leak[2] -= flooded;
+                this.buoyancy = Math.max(0.0D, this.buoyancy - flooded);
+                totalFlow += flow;
+                if (leak[2] <= 0.0D) {
+                    this.leaks.remove(i);
+                    i--;
+                }
             }
-            double frac = this.reserveBuoyancy <= 0.0D ? 0.0D : this.buoyancy / this.reserveBuoyancy;
-            double decay = 1.0D - this.resistanceDecay() * (1.0D - Math.max(0.0D, Math.min(1.0D, frac)));
-            double tonsPerSec = this.floodRate / 100.0D * this.reserveBuoyancy * decay;
-            this.buoyancy = Math.max(0.0D, this.buoyancy - tonsPerSec * dt);
-            if (this.floodRate <= 0.0D) {
+            this.floodRate = this.reserveBuoyancy <= 0.0D ? 0.0D
+                    : totalFlow / this.reserveBuoyancy * 100.0D;
+            if (this.leaks.isEmpty()) {
+                this.floodRate = 0.0D;
                 this.leakStartTicks = -1L;
             }
         }

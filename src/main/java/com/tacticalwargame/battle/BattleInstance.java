@@ -1007,45 +1007,35 @@ public class BattleInstance {
         }
         boolean isApShell = "AP".equalsIgnoreCase(hitProfile.shellType());
         if (torpedoShell && pen.penetrated()) {
-            double tFlood;
-            if (torpedoEffectiveWarhead <= 50.0D) {
-                tFlood = 0.0D;
-            } else if (torpedoEffectiveWarhead <= 200.0D) {
-                tFlood = 1.0D;
-            } else if (torpedoEffectiveWarhead <= 600.0D) {
-                tFlood = 5.0D;
-            } else {
-                tFlood = 9.0D;
-            }
-            if (tFlood > 0.0D) {
-                target.addFlood(tFlood, this.ticks);
-                this.logTo(shell.getOwnerId(), "[损管] " + target.getDisplayName() + " 中雷，"
-                        + (tFlood >= 9.0D ? "大" : (tFlood >= 5.0D ? "中" : "小"))
-                        + "漏水（" + Math.round(tFlood) + "%/秒）");
-            } else {
-                this.logTo(shell.getOwnerId(), "[损管] " + target.getDisplayName() + " 中雷，鼓包挡住了，未造成漏水");
-            }
+            double w = Math.max(1.0D, torpedoEffectiveWarhead);
+            double diameter = 0.35D * Math.cbrt(w);
+            double area = Math.PI * diameter * diameter / 4.0D;
+            target.addBreach(area, 4.0D, target.breachCapacity(), this.ticks);
+            this.logTo(shell.getOwnerId(), "[损管] " + target.getDisplayName()
+                    + " 中雷，破口直径约 " + String.format("%.1f", diameter) + " m");
         }
-        if (pen.penetrated() && !deckHit) {
+        if (!deckHit && (pen.penetrated() || blastPenetrated)) {
             if (!isApShell) {
-                // 高爆/半穿命中船壳：概率造成漏水
-                double roll = this.random.nextDouble();
-                if (roll < 0.02D) {
-                    target.addFlood(9.0D, this.ticks);
-                    this.logTo(shell.getOwnerId(), "[损管] " + target.getDisplayName() + " 大漏水（9%/秒）");
-                } else if (roll < 0.12D) {
-                    target.addFlood(5.0D, this.ticks);
-                    this.logTo(shell.getOwnerId(), "[损管] " + target.getDisplayName() + " 中漏水（5%/秒）");
-                } else if (roll < 0.32D) {
-                    target.addFlood(1.0D, this.ticks);
-                    this.logTo(shell.getOwnerId(), "[损管] " + target.getDisplayName() + " 小漏水（1%/秒）");
+                // 高爆/半穿命中船壳：概率破口，尺寸按装药立方根
+                if (this.random.nextDouble() < 0.32D) {
+                    double armorFactor = armorMm < 25.0D ? 1.0D : 0.6D;
+                    double w = Math.max(0.5D, hitProfile.explosiveMass());
+                    double diameter = 0.35D * Math.cbrt(w) * armorFactor;
+                    double area = Math.PI * diameter * diameter / 4.0D;
+                    double cap = target.breachCapacity() * 0.5D;
+                    target.addBreach(area, 1.0D, cap, this.ticks);
+                    this.logTo(shell.getOwnerId(), "[损管] " + target.getDisplayName()
+                            + " 船壳破口，直径约 " + String.format("%.2f", diameter) + " m");
                 }
             }
-            if (isApShell && ("engine".equals(internalType) || "boiler".equals(internalType))) {
-                double rate = hitProfile.caliber() >= 300.0D ? 9.0D : 5.0D;
-                target.addFlood(rate, this.ticks);
+            if (pen.penetrated() && isApShell
+                    && ("engine".equals(internalType) || "boiler".equals(internalType))) {
+                double w = Math.max(0.5D, hitProfile.explosiveMass());
+                double diameter = 0.5D * Math.cbrt(w);
+                double area = Math.PI * diameter * diameter / 4.0D;
+                target.addBreach(area, 2.0D, target.breachCapacity(), this.ticks);
                 this.logTo(shell.getOwnerId(), "[损管] " + target.getDisplayName()
-                        + " 动力舱被击穿，进水（" + (rate > 6.0D ? "大" : "中") + "漏水）");
+                        + " 动力舱被击穿，破口直径约 " + String.format("%.2f", diameter) + " m");
             }
         }
         // 过穿只算动能伤害：0.05 × 弹重 × 落速² / 1e6
