@@ -466,6 +466,30 @@ function saveCurrentShip() {
   };
 }
 
+function hullHalfAt(x) {
+  var ys = [];
+  for (var i = 0, j = hullPts.length - 1; i < hullPts.length; j = i++) {
+    var xi = hullPts[i][0], yi = hullPts[i][1];
+    var xj = hullPts[j][0], yj = hullPts[j][1];
+    if (xi === xj) continue;
+    if ((x >= xi && x <= xj) || (x >= xj && x <= xi)) {
+      var tt = (x - xi) / (xj - xi);
+      ys.push(yi + (yj - yi) * tt);
+    }
+  }
+  if (ys.length < 2) return 0;
+  return (Math.max.apply(null, ys) - Math.min.apply(null, ys)) / 2;
+}
+
+function minHalfIn(x1, x2) {
+  var m = 1e9;
+  for (var k = 0; k <= 10; k++) {
+    var x = x1 + (x2 - x1) * k / 10;
+    m = Math.min(m, hullHalfAt(x));
+  }
+  return Math.max(0, m);
+}
+
 function buildFromModel(m) {
   var len = Number(document.getElementById('hLen').value) || 100;
   var beam = Number(document.getElementById('hBeam').value) || 10;
@@ -477,9 +501,17 @@ function buildFromModel(m) {
   var citE = (m.citadelEnd !== undefined && m.citadelEnd > 0) ? m.citadelEnd : 0.95;
   function addBelt(from, to, armor, incline, yScale) {
     if (!(to > from) || !(armor > 0)) return;
-    var y = half * yScale;
-    plates.push({ type: 'belt', thickness: armor, angle: incline || 0, x1: from, y1: y, x2: to, y2: y });
-    plates.push({ type: 'belt', thickness: armor, angle: incline || 0, x1: from, y1: -y, x2: to, y2: -y });
+    var steps = Math.max(1, Math.ceil((to - from) / 0.02));
+    for (var si = 0; si < steps; si++) {
+      var xa = from + (to - from) * si / steps;
+      var xb = from + (to - from) * (si + 1) / steps;
+      var hw = hullHalfAt((xa + xb) / 2) * yScale;
+      if (hw <= 0.0004) continue;
+      plates.push({ type: 'belt', thickness: armor, angle: incline || 0,
+        x1: xa, y1: hw, x2: xb, y2: hw });
+      plates.push({ type: 'belt', thickness: armor, angle: incline || 0,
+        x1: xa, y1: -hw, x2: xb, y2: -hw });
+    }
   }
   if (Array.isArray(m.beltZones) && m.beltZones.length) {
     for (var zi = 0; zi < m.beltZones.length; zi++) {
@@ -504,31 +536,38 @@ function buildFromModel(m) {
       x1: citS, y1: 0, x2: citE, y2: 0 });
   }
   if (m.citadelEnd > m.citadelStart) {
+    var hs = hullHalfAt(citS), he = hullHalfAt(citE);
     plates.push({ type: 'bulkhead', thickness: m.beltArmor || 0, angle: 0,
-      x1: citS, y1: -half, x2: citS, y2: half });
+      x1: citS, y1: -hs, x2: citS, y2: hs });
     plates.push({ type: 'bulkhead', thickness: m.beltArmor || 0, angle: 0,
-      x1: citE, y1: -half, x2: citE, y2: half });
+      x1: citE, y1: -he, x2: citE, y2: he });
+  }
+  function addModule(type, x1, x2, widthFactor) {
+    if (!(x2 > x1)) return;
+    var minHalf = minHalfIn(x1, x2);
+    if (minHalf <= 0.0004) return;
+    var h = minHalf * 2 * widthFactor;
+    modules.push({ id: nextModId++, type: type, x: x1, y: -h / 2, w: x2 - x1, h: h, hp: 100 });
   }
   if (Array.isArray(m.internalModules)) {
     for (var ii = 0; ii < m.internalModules.length; ii++) {
       var im = m.internalModules[ii];
       var it = im.type === 'boiler' ? 'engine' : im.type;
-      modules.push({ id: nextModId++, type: it, x: im.from, y: -half * 0.55,
-        w: im.to - im.from, h: half * 1.1, hp: 100 });
+      addModule(it, im.from, im.to, 0.55);
     }
   }
   if (Array.isArray(m.turretPositions)) {
     for (var ti = 0; ti < m.turretPositions.length; ti++) {
       var tp = Number(m.turretPositions[ti]);
-      modules.push({ id: nextModId++, type: 'turret', x: tp - 0.012, y: -half * 0.35,
-        w: 0.024, h: half * 0.7, hp: 100 });
+      var ttype = (m.modelId === 'kitakami') ? 'gun' : 'turret';
+      addModule(ttype, tp - 0.012, tp + 0.012, 0.35);
     }
   }
   if (m.ctPosition > 0) {
-    modules.push({ id: nextModId++, type: 'bridge', x: m.ctPosition - 0.01, y: -half * 0.3,
-      w: 0.02, h: half * 0.6, hp: 100 });
+    addModule('bridge', m.ctPosition - 0.01, m.ctPosition + 0.01, 0.3);
   }
 }
+
 function applyImportedModel(index) {
   var m = importedModels[index];
   if (!m) return;
