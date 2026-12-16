@@ -264,23 +264,6 @@
                                                0.85
                                            ],
                        "ctPosition":  0.33,
-                       "internalModules":  [
-                                               {
-                                                   "type":  "magazine",
-                                                   "from":  0.08,
-                                                   "to":  0.22
-                                               },
-                                               {
-                                                   "type":  "engine",
-                                                   "from":  0.32,
-                                                   "to":  0.62
-                                               },
-                                               {
-                                                   "type":  "magazine",
-                                                   "from":  0.7,
-                                                   "to":  0.88
-                                               }
-                                           ],
                        "turretHeight":  2.5,
                        "floodResistance":  1,
                        "torpedoBulge":  0,
@@ -294,7 +277,24 @@
                        "upperBeltArmor":  0,
                        "upperBeltStart":  0,
                        "upperBeltEnd":  0,
-                       "upperBeltIncline":  0
+                       "upperBeltIncline":  0,
+                       "internalModules":  [
+                                               {
+                                                   "type":  "magazine",
+                                                   "from":  0.13,
+                                                   "to":  0.25
+                                               },
+                                               {
+                                                   "type":  "engine",
+                                                   "from":  0.3,
+                                                   "to":  0.66
+                                               },
+                                               {
+                                                   "type":  "magazine",
+                                                   "from":  0.7,
+                                                   "to":  0.86
+                                               }
+                                           ]
                    },
                    {
                        "modelId":  "夕张",
@@ -334,23 +334,6 @@
                                                0.8
                                            ],
                        "ctPosition":  0.34,
-                       "internalModules":  [
-                                               {
-                                                   "type":  "magazine",
-                                                   "from":  0.08,
-                                                   "to":  0.22
-                                               },
-                                               {
-                                                   "type":  "engine",
-                                                   "from":  0.34,
-                                                   "to":  0.62
-                                               },
-                                               {
-                                                   "type":  "magazine",
-                                                   "from":  0.72,
-                                                   "to":  0.86
-                                               }
-                                           ],
                        "turretHeight":  2.5,
                        "floodResistance":  1,
                        "torpedoBulge":  0,
@@ -374,7 +357,24 @@
                                              "height":  4.15
                                          }
                                      ],
-                       "beltIncline":  10
+                       "beltIncline":  10,
+                       "internalModules":  [
+                                               {
+                                                   "type":  "magazine",
+                                                   "from":  0.14,
+                                                   "to":  0.26
+                                               },
+                                               {
+                                                   "type":  "engine",
+                                                   "from":  0.34,
+                                                   "to":  0.62
+                                               },
+                                               {
+                                                   "type":  "magazine",
+                                                   "from":  0.7,
+                                                   "to":  0.82
+                                               }
+                                           ]
                    },
                    {
                        "modelId":  "takao",
@@ -429,23 +429,6 @@
                                                0.82
                                            ],
                        "ctPosition":  0,
-                       "internalModules":  [
-                                               {
-                                                   "type":  "magazine",
-                                                   "from":  0.18,
-                                                   "to":  0.28
-                                               },
-                                               {
-                                                   "type":  "engine",
-                                                   "from":  0.4,
-                                                   "to":  0.66
-                                               },
-                                               {
-                                                   "type":  "magazine",
-                                                   "from":  0.72,
-                                                   "to":  0.85
-                                               }
-                                           ],
                        "turretHeight":  3.5,
                        "floodResistance":  1,
                        "torpedoBulge":  0,
@@ -468,7 +451,24 @@
                                              "incline":  12,
                                              "height":  3.5
                                          }
-                                     ]
+                                     ],
+                       "internalModules":  [
+                                               {
+                                                   "type":  "magazine",
+                                                   "from":  0.22,
+                                                   "to":  0.32
+                                               },
+                                               {
+                                                   "type":  "engine",
+                                                   "from":  0.4,
+                                                   "to":  0.66
+                                               },
+                                               {
+                                                   "type":  "magazine",
+                                                   "from":  0.68,
+                                                   "to":  0.78
+                                               }
+                                           ]
                    },
                    {
                        "modelId":  "kingo",
