@@ -1692,7 +1692,7 @@ public class BattleInstance {
                     double dirLen0 = Math.hypot(dirX, dirY);
                     dirX = Math.sin(spreadRad) * dirLen0;
                     dirY = -Math.cos(spreadRad) * dirLen0;
-                    int delayTicks = i * 20;
+                    int delayTicks = (int) Math.round(tubeIdx) * 20;
                     TorpedoProjectile torp = new TorpedoProjectile(this.nextTorpedoId++, attacker.getId(),
                             owner, profile.id(), salvoId, startX, startY,
                             dirX, dirY, speedMps, torpRange, depth, profile.explosiveMass(), delayTicks);
