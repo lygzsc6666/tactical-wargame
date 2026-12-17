@@ -756,7 +756,7 @@ public class BattleInstance {
                 this.killsB++;
             }
         }
-        double diameter = 0.35D * Math.cbrt(Math.max(1.0D, warhead));
+        double diameter = 0.6D * Math.cbrt(Math.max(1.0D, warhead));
         double area = Math.PI * diameter * diameter / 4.0D;
         target.addBreach(area, Math.max(1.0D, torp.getDepthM()), target.breachCapacity(), this.ticks);
         this.impacts.add(new Impact(torp.getId(), target.getId(), torp.getX(), torp.getY(),
@@ -1121,7 +1121,7 @@ public class BattleInstance {
         boolean isApShell = "AP".equalsIgnoreCase(hitProfile.shellType());
         if (torpedoShell && pen.penetrated()) {
             double w = Math.max(1.0D, torpedoEffectiveWarhead);
-            double diameter = 0.35D * Math.cbrt(w);
+            double diameter = 0.6D * Math.cbrt(w);
             double area = Math.PI * diameter * diameter / 4.0D;
             target.addBreach(area, 4.0D, target.breachCapacity(), this.ticks);
             this.logTo(shell.getOwnerId(), "[损管] " + target.getDisplayName()
