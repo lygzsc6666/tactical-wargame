@@ -302,7 +302,7 @@
   var selected = [];
   var targetId = -1;
   var weaponMode = 'MAIN_GUN';
-var torpOpen = false, torpAimMode = false, torpAimX = 0, torpAimY = 0;
+var torpOpen = false, torpAimMode = false, torpAimX = 0, torpAimY = 0, torpDragActive = false;
 var torpDepth = 4, torpRange = 20000, torpTargetId = -1;
 var TORP_SPEEDS = { 20000: 48, 30000: 42, 40000: 36 };
   var aimMode = false;
@@ -802,7 +802,7 @@ var TORP_SPEEDS = { 20000: 48, 30000: 42, 40000: 36 };
       var reach = Math.min(worldToScreenX(cx + torpRange) - sx, 260);
       ctx.beginPath();
       ctx.moveTo(sx, sy);
-      ctx.arc(sx, sy, Math.max(40, Math.abs(reach)), base - 0.10, base + 0.10);
+      ctx.arc(sx, sy, Math.max(40, Math.abs(reach)), base - 0.05, base + 0.05);
       ctx.closePath();
       ctx.fillStyle = 'rgba(255,210,90,0.12)';
       ctx.fill();
@@ -812,14 +812,26 @@ var TORP_SPEEDS = { 20000: 48, 30000: 42, 40000: 36 };
       ctx.font = '11px Consolas';
       ctx.fillText('预估提前量', lx + 16, ly - 14);
     }
-    if (torpAimX || torpAimY) {
+    if ((torpAimX || torpAimY) && n > 0) {
+      var sx2 = worldToScreenX(cx), sy2 = worldToScreenY(cy);
       var ax = worldToScreenX(torpAimX), ay = worldToScreenY(torpAimY);
-      ctx.strokeStyle = 'rgba(110,231,135,0.9)';
+      var ang2 = Math.atan2(ay - sy2, ax - sx2);
+      ctx.strokeStyle = 'rgba(110,231,135,0.95)';
+      ctx.fillStyle = 'rgba(110,231,135,0.95)';
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(ax, ay, 8, 0, Math.PI * 2);
-      ctx.moveTo(ax - 14, ay); ctx.lineTo(ax + 14, ay);
-      ctx.moveTo(ax, ay - 14); ctx.lineTo(ax, ay + 14);
+      ctx.moveTo(sx2, sy2);
+      ctx.lineTo(ax, ay);
       ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(ax - 16 * Math.cos(ang2 - 0.5), ay - 16 * Math.sin(ang2 - 0.5));
+      ctx.lineTo(ax - 16 * Math.cos(ang2 + 0.5), ay - 16 * Math.sin(ang2 + 0.5));
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(ax, ay, 4, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
   function draw() {
@@ -963,11 +975,10 @@ var TORP_SPEEDS = { 20000: 48, 30000: 42, 40000: 36 };
       return;
     }
     if (torpAimMode) {
+      torpDragActive = true;
       torpAimX = screenToWorldX(e.clientX);
       torpAimY = screenToWorldY(e.clientY);
-      torpAimMode = false;
-      document.getElementById('torpStatus').textContent = '瞄准点 ('
-        + Math.round(torpAimX) + ', ' + Math.round(torpAimY) + ')';
+      document.getElementById('torpStatus').textContent = '拖动画出鱼雷方向，松开确定';
       needsRedraw = true;
       return;
     }
@@ -1032,6 +1043,16 @@ var TORP_SPEEDS = { 20000: 48, 30000: 42, 40000: 36 };
   });
 
   window.addEventListener('mouseup', function (e) {
+    if (e.button === 0 && torpDragActive) {
+      torpDragActive = false;
+      torpAimMode = false;
+      torpAimX = screenToWorldX(e.clientX);
+      torpAimY = screenToWorldY(e.clientY);
+      document.getElementById('torpStatus').textContent = '方向已设定 ('
+        + Math.round(torpAimX) + ', ' + Math.round(torpAimY) + ')';
+      needsRedraw = true;
+      return;
+    }
     if (e.button === 0 && steerStart && steerNow) {
       var center = fleetCenterScreen();
       if (center) {
@@ -1220,7 +1241,9 @@ var TORP_SPEEDS = { 20000: 48, 30000: 42, 40000: 36 };
       return;
     }
     torpAimMode = true;
-    document.getElementById('torpStatus').textContent = '点击海面选择方向';
+    torpDragActive = false;
+    torpAimX = 0; torpAimY = 0;
+    document.getElementById('torpStatus').textContent = '拖动画出鱼雷方向';
     needsRedraw = true;
   });
   document.getElementById('torpFire').addEventListener('click', function () {
@@ -1251,6 +1274,12 @@ var TORP_SPEEDS = { 20000: 48, 30000: 42, 40000: 36 };
   window.addEventListener('mousemove', function (e) {
     mouseX = e.clientX;
     mouseY = e.clientY;
+    if (torpDragActive) {
+      torpAimX = screenToWorldX(e.clientX);
+      torpAimY = screenToWorldY(e.clientY);
+      needsRedraw = true;
+      return;
+    }
     if (window.__nativeInput) {
       hudPos.textContent = '坐标: ' + Math.round(screenToWorldX(e.clientX)) + ', '
         + Math.round(screenToWorldY(e.clientY));

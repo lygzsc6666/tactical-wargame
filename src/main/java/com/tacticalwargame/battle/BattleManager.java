@@ -3,6 +3,7 @@ package com.tacticalwargame.battle;
 import com.tacticalwargame.network.NetworkHandler;
 import com.tacticalwargame.network.packet.S2C_BattleLogPacket;
 import com.tacticalwargame.network.packet.S2C_BattleEndPacket;
+import com.tacticalwargame.network.packet.S2C_ShellFiredPacket;
 import com.tacticalwargame.network.packet.S2C_ShellImpactPacket;
 import com.tacticalwargame.network.packet.S2CSyncShipPositionsPacket;
 import net.minecraft.server.MinecraftServer;
@@ -60,6 +61,7 @@ public final class BattleManager {
             instance.tick(dt);
             drainLogs(server, instance);
             drainImpacts(server, instance);
+            drainTorpedoLaunches(server, instance);
             sendEndIfNeeded(server, instance);
         }
 
@@ -91,6 +93,18 @@ public final class BattleManager {
             S2C_ShellImpactPacket packet = new S2C_ShellImpactPacket(impact.shellId(),
                     impact.x(), impact.y(), impact.hit(), impact.targetId(),
                     impact.damage(), impact.sunk());
+            sendTo(server, instance.getPlayerA(), packet);
+            sendTo(server, instance.getPlayerB(), packet);
+        }
+    }
+
+    private static void drainTorpedoLaunches(MinecraftServer server, BattleInstance instance) {
+        for (BattleInstance.TorpedoLaunch launch : instance.drainTorpedoLaunches()) {
+            double endX = launch.startX() + launch.dirX() * launch.rangeM();
+            double endY = launch.startY() + launch.dirY() * launch.rangeM();
+            int ticks = (int) Math.ceil(launch.rangeM() / Math.max(0.5D, launch.speedMps()) * 20.0D);
+            S2C_ShellFiredPacket packet = new S2C_ShellFiredPacket(launch.id(), launch.attackerId(),
+                    launch.startX(), launch.startY(), endX, endY, Math.max(1, ticks), true, null);
             sendTo(server, instance.getPlayerA(), packet);
             sendTo(server, instance.getPlayerB(), packet);
         }

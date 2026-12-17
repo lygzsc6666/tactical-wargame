@@ -22,11 +22,12 @@ public class TorpedoProjectile {
     private final double warheadKg;
     private double traveledM;
     private boolean expired;
+    private int delayTicks;
 
     public TorpedoProjectile(long id, int attackerId, java.util.UUID ownerId, String weaponId,
                              long salvoId, double startX, double startY,
                              double dirX, double dirY, double speedMps, double maxRangeM,
-                             double depthM, double warheadKg) {
+                             double depthM, double warheadKg, int delayTicks) {
         this.id = id;
         this.attackerId = attackerId;
         this.ownerId = ownerId;
@@ -41,6 +42,17 @@ public class TorpedoProjectile {
         this.maxRangeM = Math.max(1.0D, maxRangeM);
         this.depthM = Math.max(0.0D, depthM);
         this.warheadKg = Math.max(1.0D, warheadKg);
+        this.delayTicks = Math.max(0, delayTicks);
+    }
+
+    public int getDelayTicks() {
+        return this.delayTicks;
+    }
+
+    public void decrementDelay() {
+        if (this.delayTicks > 0) {
+            this.delayTicks--;
+        }
     }
 
     /** @return true 表示到达最大航程，应移除 */

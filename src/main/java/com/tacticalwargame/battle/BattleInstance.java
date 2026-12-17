@@ -698,6 +698,13 @@ public class BattleInstance {
     private void tickTorpedoes(double dt) {
         for (int i = this.torpedoes.size() - 1; i >= 0; i--) {
             TorpedoProjectile torp = this.torpedoes.get(i);
+            if (torp.getDelayTicks() > 0) {
+                torp.decrementDelay();
+                if (torp.getDelayTicks() == 0) {
+                    this.addTorpedoLaunchEvent(torp);
+                }
+                continue;
+            }
             boolean expired = torp.tick(dt);
             Ship hit = null;
             for (Ship ship : this.ships) {
@@ -1581,6 +1588,20 @@ public class BattleInstance {
             double distanceToCenter = Math.hypot(centerX - attacker.getPosX(), centerY - attacker.getPosY());
             double radius = CombatMath.spreadRadius(profile, distanceToCenter,
                     mode == FireWeaponMode.MANUAL);
+            double torpBaseX = 0.0D, torpBaseY = 0.0D;
+            int torpBaseN = 0;
+            for (Integer aid : attackers) {
+                Ship aship = this.shipById(aid);
+                if (aship != null) {
+                    torpBaseX += aship.getPosX();
+                    torpBaseY += aship.getPosY();
+                    torpBaseN++;
+                }
+            }
+            if (torpBaseN > 0) {
+                torpBaseX /= torpBaseN;
+                torpBaseY /= torpBaseN;
+            }
 
             int salvo = Math.max(1, profile.salvoCount());
             if (!profile.isTorpedo()) {
@@ -1609,7 +1630,7 @@ public class BattleInstance {
                     int tubes = Math.max(1, (int) Math.round(mount[2]));
                     for (int ti = 0; ti < tubes; ti++) {
                         double off = (ti - (tubes - 1) / 2.0D) * 1.2D;
-                        tubeStarts.add(new double[]{mx + torpBX * off, my + torpBY * off});
+                        tubeStarts.add(new double[]{mx + torpBX * off, my + torpBY * off, ti, tubes});
                     }
                 }
                 if (tubeStarts.isEmpty()) {
@@ -1650,36 +1671,35 @@ public class BattleInstance {
                     }
                     double speedMps = speedKnots * 0.514444D;
                     double depth = torpedoDepthM > 0.0D ? torpedoDepthM : TorpedoSpecs.defaultDepth(profile.id());
-                    double dirX = centerX - attacker.getPosX();
-                    double dirY = centerY - attacker.getPosY();
+                    double dirX = centerX - (torpBaseN > 0 ? torpBaseX : attacker.getPosX());
+                    double dirY = centerY - (torpBaseN > 0 ? torpBaseY : attacker.getPosY());
                     if (Math.hypot(dirX, dirY) < 1.0D) {
                         dirX = 1.0D;
                         dirY = 0.0D;
                     }
+                    double startX = attacker.getPosX();
+                    double startY = attacker.getPosY();
+                    double tubeIdx = 0.0D, tubeCnt = 1.0D;
+                    if (i < tubeStarts.size()) {
+                        startX = tubeStarts.get(i)[0];
+                        startY = tubeStarts.get(i)[1];
+                        tubeIdx = tubeStarts.get(i)[2];
+                        tubeCnt = tubeStarts.get(i)[3];
+                    }
                     double baseAng = Math.toDegrees(Math.atan2(dirX, -dirY));
-                    double torpSpreadDeg = (i - (salvo - 1) * 0.5D) * 0.4D;
+                    double torpSpreadDeg = (tubeIdx - (tubeCnt - 1.0D) * 0.5D) * 0.4D;
                     double spreadRad = Math.toRadians(baseAng + torpSpreadDeg);
                     double dirLen0 = Math.hypot(dirX, dirY);
                     dirX = Math.sin(spreadRad) * dirLen0;
                     dirY = -Math.cos(spreadRad) * dirLen0;
-                    double nrm = dirLen0;
-                    double startX = attacker.getPosX();
-                    double startY = attacker.getPosY();
-                    if (i < tubeStarts.size()) {
-                        startX = tubeStarts.get(i)[0];
-                        startY = tubeStarts.get(i)[1];
-                    }
+                    int delayTicks = i * 20;
                     TorpedoProjectile torp = new TorpedoProjectile(this.nextTorpedoId++, attacker.getId(),
                             owner, profile.id(), salvoId, startX, startY,
-                            dirX, dirY, speedMps, torpRange, depth, profile.explosiveMass());
+                            dirX, dirY, speedMps, torpRange, depth, profile.explosiveMass(), delayTicks);
                     this.torpedoes.add(torp);
-                    int vTicks = (int) Math.ceil(torpRange / speedMps * 20.0D);
-                    ShellProjectile visual = new ShellProjectile(this.nextShellId++, attacker.getId(), owner,
-                            assignedTargetId, weapon, profile.id(), startX, startY,
-                            startX + dirX / nrm * torpRange,
-                            startY + dirY / nrm * torpRange, Math.max(1, vTicks));
-                    visual.setSalvoId(salvoId);
-                    spawned.add(visual);
+                    if (delayTicks == 0) {
+                        this.addTorpedoLaunchEvent(torp);
+                    }
                     if (i == 0) {
                         this.logTo(owner, "[鱼雷] " + attacker.getDisplayName() + " 发射 " + profile.name()
                                 + "，航速 " + Math.round(speedKnots) + " 节，射程 " + Math.round(torpRange)
@@ -1959,6 +1979,24 @@ public class BattleInstance {
     }
 
     /** 取走本 tick 结算完的命中事件。 */
+    public record TorpedoLaunch(long id, int attackerId, double startX, double startY,
+                                double dirX, double dirY, double rangeM, double speedMps) {
+    }
+
+    private final List<TorpedoLaunch> pendingTorpedoLaunches = new ArrayList<>();
+
+    private void addTorpedoLaunchEvent(TorpedoProjectile torp) {
+        this.pendingTorpedoLaunches.add(new TorpedoLaunch(torp.getId(), torp.getAttackerId(),
+                torp.getX(), torp.getY(), torp.getDirX(), torp.getDirY(),
+                torp.getMaxRangeM(), torp.getSpeedMps()));
+    }
+
+    public List<TorpedoLaunch> drainTorpedoLaunches() {
+        List<TorpedoLaunch> out = new ArrayList<>(this.pendingTorpedoLaunches);
+        this.pendingTorpedoLaunches.clear();
+        return out;
+    }
+
     public List<Impact> drainImpacts() {
         List<Impact> out = new ArrayList<>(this.impacts);
         this.impacts.clear();
