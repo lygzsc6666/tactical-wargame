@@ -1656,7 +1656,13 @@ public class BattleInstance {
                         dirX = 1.0D;
                         dirY = 0.0D;
                     }
-                    double nrm = Math.hypot(dirX, dirY);
+                    double baseAng = Math.toDegrees(Math.atan2(dirX, -dirY));
+                    double torpSpreadDeg = (i - (salvo - 1) * 0.5D) * 0.4D;
+                    double spreadRad = Math.toRadians(baseAng + torpSpreadDeg);
+                    double dirLen0 = Math.hypot(dirX, dirY);
+                    dirX = Math.sin(spreadRad) * dirLen0;
+                    dirY = -Math.cos(spreadRad) * dirLen0;
+                    double nrm = dirLen0;
                     double startX = attacker.getPosX();
                     double startY = attacker.getPosY();
                     if (i < tubeStarts.size()) {
