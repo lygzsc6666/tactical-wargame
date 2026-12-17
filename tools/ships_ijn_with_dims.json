@@ -221,7 +221,30 @@
                        "upperBeltArmor":  0,
                        "upperBeltStart":  0,
                        "upperBeltEnd":  0,
-                       "upperBeltIncline":  0
+                       "upperBeltIncline":  0,
+                       "torpedoMounts":  [
+                                             {
+                                                 "x":  0.38,
+                                                 "y":  0,
+                                                 "tubes":  3,
+                                                 "arcFrom":  -150,
+                                                 "arcTo":  150
+                                             },
+                                             {
+                                                 "x":  0.55,
+                                                 "y":  0,
+                                                 "tubes":  3,
+                                                 "arcFrom":  -150,
+                                                 "arcTo":  150
+                                             },
+                                             {
+                                                 "x":  0.72,
+                                                 "y":  0,
+                                                 "tubes":  3,
+                                                 "arcFrom":  -150,
+                                                 "arcTo":  150
+                                             }
+                                         ]
                    },
                    {
                        "modelId":  "kitakami",
@@ -294,7 +317,79 @@
                                                    "from":  0.7,
                                                    "to":  0.86
                                                }
-                                           ]
+                                           ],
+                       "torpedoMounts":  [
+                                             {
+                                                 "x":  0.2,
+                                                 "y":  0.95,
+                                                 "tubes":  4,
+                                                 "arcFrom":  15,
+                                                 "arcTo":  165
+                                             },
+                                             {
+                                                 "x":  0.2,
+                                                 "y":  -0.95,
+                                                 "tubes":  4,
+                                                 "arcFrom":  -165,
+                                                 "arcTo":  -15
+                                             },
+                                             {
+                                                 "x":  0.28,
+                                                 "y":  0.95,
+                                                 "tubes":  4,
+                                                 "arcFrom":  15,
+                                                 "arcTo":  165
+                                             },
+                                             {
+                                                 "x":  0.28,
+                                                 "y":  -0.95,
+                                                 "tubes":  4,
+                                                 "arcFrom":  -165,
+                                                 "arcTo":  -15
+                                             },
+                                             {
+                                                 "x":  0.36,
+                                                 "y":  0.95,
+                                                 "tubes":  4,
+                                                 "arcFrom":  15,
+                                                 "arcTo":  165
+                                             },
+                                             {
+                                                 "x":  0.36,
+                                                 "y":  -0.95,
+                                                 "tubes":  4,
+                                                 "arcFrom":  -165,
+                                                 "arcTo":  -15
+                                             },
+                                             {
+                                                 "x":  0.44,
+                                                 "y":  0.95,
+                                                 "tubes":  4,
+                                                 "arcFrom":  15,
+                                                 "arcTo":  165
+                                             },
+                                             {
+                                                 "x":  0.44,
+                                                 "y":  -0.95,
+                                                 "tubes":  4,
+                                                 "arcFrom":  -165,
+                                                 "arcTo":  -15
+                                             },
+                                             {
+                                                 "x":  0.52,
+                                                 "y":  0.95,
+                                                 "tubes":  4,
+                                                 "arcFrom":  15,
+                                                 "arcTo":  165
+                                             },
+                                             {
+                                                 "x":  0.52,
+                                                 "y":  -0.95,
+                                                 "tubes":  4,
+                                                 "arcFrom":  -165,
+                                                 "arcTo":  -15
+                                             }
+                                         ]
                    },
                    {
                        "modelId":  "夕张",
@@ -374,7 +469,16 @@
                                                    "from":  0.7,
                                                    "to":  0.82
                                                }
-                                           ]
+                                           ],
+                       "torpedoMounts":  [
+                                             {
+                                                 "x":  0.52,
+                                                 "y":  0,
+                                                 "tubes":  4,
+                                                 "arcFrom":  -150,
+                                                 "arcTo":  150
+                                             }
+                                         ]
                    },
                    {
                        "modelId":  "takao",
@@ -468,7 +572,37 @@
                                                    "from":  0.68,
                                                    "to":  0.78
                                                }
-                                           ]
+                                           ],
+                       "torpedoMounts":  [
+                                             {
+                                                 "x":  0.36,
+                                                 "y":  0.92,
+                                                 "tubes":  4,
+                                                 "arcFrom":  15,
+                                                 "arcTo":  165
+                                             },
+                                             {
+                                                 "x":  0.36,
+                                                 "y":  -0.92,
+                                                 "tubes":  4,
+                                                 "arcFrom":  -165,
+                                                 "arcTo":  -15
+                                             },
+                                             {
+                                                 "x":  0.6,
+                                                 "y":  0.92,
+                                                 "tubes":  4,
+                                                 "arcFrom":  15,
+                                                 "arcTo":  165
+                                             },
+                                             {
+                                                 "x":  0.6,
+                                                 "y":  -0.92,
+                                                 "tubes":  4,
+                                                 "arcFrom":  -165,
+                                                 "arcTo":  -15
+                                             }
+                                         ]
                    },
                    {
                        "modelId":  "kingo",
@@ -579,7 +713,10 @@
                                               "height":  1,
                                               "incline":  0
                                           }
-                                      ]
+                                      ],
+                       "torpedoMounts":  [
+
+                                         ]
                    }
                ]
 }

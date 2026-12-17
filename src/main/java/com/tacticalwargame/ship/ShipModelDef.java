@@ -60,6 +60,27 @@ public class ShipModelDef {
         return this.internalModules;
     }
 
+    /** 鱼雷发射管/发射架：位置（舰长比例 x、半宽比例 y）、管数、射界（相对舰艏角度）。 */
+    public static class TorpedoMount {
+        private double x = 0.5D;
+        private double y = 0.0D;
+        private int tubes = 1;
+        private double arcFrom = -180.0D;
+        private double arcTo = 180.0D;
+
+        public double getX() { return this.x; }
+        public double getY() { return this.y; }
+        public int getTubes() { return this.tubes; }
+        public double getArcFrom() { return this.arcFrom; }
+        public double getArcTo() { return this.arcTo; }
+    }
+
+    private java.util.List<TorpedoMount> torpedoMounts = new java.util.ArrayList<>();
+
+    public java.util.List<TorpedoMount> getTorpedoMounts() {
+        return this.torpedoMounts;
+    }
+
     /** 水线装甲带顶高（水线以上，米）。 */
     private double waterlineBeltTop = 1.0D;
     /** 上层装甲带倾角（度）。 */

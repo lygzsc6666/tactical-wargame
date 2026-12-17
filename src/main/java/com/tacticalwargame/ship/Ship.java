@@ -44,6 +44,7 @@ public class Ship {
     private final double hullLength;
     private double beamWidth = 0.0D;
     private double draft = 4.0D;
+    private java.util.List<double[]> torpedoMounts = new java.util.ArrayList<>();
     private double deckHeight = 4.0D;
     private double turretHeight = 2.5D;
     private double ctHeight = 3.0D;
@@ -512,6 +513,15 @@ public class Ship {
 
     public double getTurretHeight() {
         return this.turretHeight;
+    }
+
+    public void setTorpedoMounts(java.util.List<double[]> mounts) {
+        this.torpedoMounts = mounts == null ? new java.util.ArrayList<>() : mounts;
+    }
+
+    /** 每项：{x 比例, y 半宽比例, 管数, arcFrom, arcTo}。 */
+    public java.util.List<double[]> getTorpedoMounts() {
+        return this.torpedoMounts;
     }
 
     public void setDraft(double draft) {

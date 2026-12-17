@@ -370,6 +370,12 @@ public class BattleInstance {
                 LoadoutResolver.resolve(modelId), spawnX, spawnY, heading);
         ship.setBeamWidth(model.getBeam());
         ship.setDraft(model.getDraft());
+        java.util.List<double[]> torpMounts = new java.util.ArrayList<>();
+        for (com.tacticalwargame.ship.ShipModelDef.TorpedoMount em : model.getTorpedoMounts()) {
+            torpMounts.add(new double[]{em.getX(), em.getY(), em.getTubes(),
+                    em.getArcFrom(), em.getArcTo()});
+        }
+        ship.setTorpedoMounts(torpMounts);
         ship.setDeckHeight(model.getDeckHeight());
         ship.setTurretHeight(model.getTurretHeight());
         ship.setCtHeight(model.getCtHeight());
@@ -1577,7 +1583,42 @@ public class BattleInstance {
                     mode == FireWeaponMode.MANUAL);
 
             int salvo = Math.max(1, profile.salvoCount());
-            salvo = Math.max(1, (int) Math.round(salvo * attacker.getTurretCombatFactor()));
+            if (!profile.isTorpedo()) {
+                salvo = Math.max(1, (int) Math.round(salvo * attacker.getTurretCombatFactor()));
+            }
+            java.util.List<double[]> tubeStarts = new java.util.ArrayList<>();
+            if (profile.isTorpedo()) {
+                double torpH = Math.toRadians(attacker.getHeading());
+                double torpFX = Math.sin(torpH), torpFY = -Math.cos(torpH);
+                double torpBX = Math.cos(torpH), torpBY = Math.sin(torpH);
+                double aimDeg = Math.toDegrees(Math.atan2(centerX - attacker.getPosX(),
+                        -(centerY - attacker.getPosY())));
+                double rel = ((aimDeg - attacker.getHeading()) % 360.0D + 540.0D) % 360.0D - 180.0D;
+                for (double[] mount : attacker.getTorpedoMounts()) {
+                    double arcFrom = mount[3], arcTo = mount[4];
+                    boolean inArc = arcFrom <= arcTo
+                            ? (rel >= arcFrom && rel <= arcTo)
+                            : (rel >= arcFrom || rel <= arcTo);
+                    if (!inArc) {
+                        continue;
+                    }
+                    double along = (mount[0] - 0.5D) * attacker.getHullLength();
+                    double lat = mount[1] * attacker.getBeamWidth() * 0.5D;
+                    double mx = attacker.getPosX() + torpFX * along + torpBX * lat;
+                    double my = attacker.getPosY() + torpFY * along + torpBY * lat;
+                    int tubes = Math.max(1, (int) Math.round(mount[2]));
+                    for (int ti = 0; ti < tubes; ti++) {
+                        double off = (ti - (tubes - 1) / 2.0D) * 1.2D;
+                        tubeStarts.add(new double[]{mx + torpBX * off, my + torpBY * off});
+                    }
+                }
+                if (tubeStarts.isEmpty()) {
+                    failures.add(attacker.getDisplayName() + "：鱼雷射界不支持（方位 "
+                            + Math.round(rel) + "°）");
+                    continue;
+                }
+                salvo = Math.min(salvo, tubeStarts.size());
+            }
             salvo = Math.min(salvo, Math.max(1, attacker.ammoOf(profile.id())));
             attacker.consumeWeapon(profile.id(), salvo);
 
@@ -1609,28 +1650,34 @@ public class BattleInstance {
                     }
                     double speedMps = speedKnots * 0.514444D;
                     double depth = torpedoDepthM > 0.0D ? torpedoDepthM : TorpedoSpecs.defaultDepth(profile.id());
-                    double dirX = impactX - attacker.getPosX();
-                    double dirY = impactY - attacker.getPosY();
+                    double dirX = centerX - attacker.getPosX();
+                    double dirY = centerY - attacker.getPosY();
                     if (Math.hypot(dirX, dirY) < 1.0D) {
                         dirX = 1.0D;
                         dirY = 0.0D;
                     }
                     double nrm = Math.hypot(dirX, dirY);
+                    double startX = attacker.getPosX();
+                    double startY = attacker.getPosY();
+                    if (i < tubeStarts.size()) {
+                        startX = tubeStarts.get(i)[0];
+                        startY = tubeStarts.get(i)[1];
+                    }
                     TorpedoProjectile torp = new TorpedoProjectile(this.nextTorpedoId++, attacker.getId(),
-                            owner, profile.id(), salvoId, attacker.getPosX(), attacker.getPosY(),
+                            owner, profile.id(), salvoId, startX, startY,
                             dirX, dirY, speedMps, torpRange, depth, profile.explosiveMass());
                     this.torpedoes.add(torp);
                     int vTicks = (int) Math.ceil(torpRange / speedMps * 20.0D);
                     ShellProjectile visual = new ShellProjectile(this.nextShellId++, attacker.getId(), owner,
-                            assignedTargetId, weapon, profile.id(), attacker.getPosX(), attacker.getPosY(),
-                            attacker.getPosX() + dirX / nrm * torpRange,
-                            attacker.getPosY() + dirY / nrm * torpRange, Math.max(1, vTicks));
+                            assignedTargetId, weapon, profile.id(), startX, startY,
+                            startX + dirX / nrm * torpRange,
+                            startY + dirY / nrm * torpRange, Math.max(1, vTicks));
                     visual.setSalvoId(salvoId);
                     spawned.add(visual);
                     if (i == 0) {
                         this.logTo(owner, "[鱼雷] " + attacker.getDisplayName() + " 发射 " + profile.name()
                                 + "，航速 " + Math.round(speedKnots) + " 节，射程 " + Math.round(torpRange)
-                                + " m，定深 " + Math.round(depth) + " m。");
+                                + " m，定深 " + Math.round(depth) + " m，出雷 " + salvo + " 枚。");
                     }
                     continue;
                 }                int flightTicks = CombatMath.ballisticFlightTicks(profile,
