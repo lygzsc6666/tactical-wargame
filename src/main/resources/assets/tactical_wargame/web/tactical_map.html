@@ -802,7 +802,7 @@ var TORP_SPEEDS = { 20000: 48, 30000: 42, 40000: 36 };
       var reach = Math.min(worldToScreenX(cx + torpRange) - sx, 260);
       ctx.beginPath();
       ctx.moveTo(sx, sy);
-      ctx.arc(sx, sy, Math.max(40, Math.abs(reach)), base - 0.18, base + 0.18);
+      ctx.arc(sx, sy, Math.max(40, Math.abs(reach)), base - 0.10, base + 0.10);
       ctx.closePath();
       ctx.fillStyle = 'rgba(255,210,90,0.12)';
       ctx.fill();
