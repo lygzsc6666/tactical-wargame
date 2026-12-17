@@ -358,7 +358,8 @@ public final class PrepManager {
         }
         FireWeaponType weapon = msg.weapon();
         BattleInstance.FireResult result = instance.fire(player.getUUID(), msg.attackers(),
-                msg.targets(), msg.mode(), msg.strategy(), weapon, msg.aimX(), msg.aimY());
+                msg.targets(), msg.mode(), msg.strategy(), weapon, msg.aimX(), msg.aimY(),
+                msg.torpedoDepth(), msg.torpedoRange());
 
         NetworkHandler.sendToPlayer(player,
                 new S2C_FireResultPacket(result.fired(), result.failures()));

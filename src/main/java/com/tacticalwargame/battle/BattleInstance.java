@@ -5,6 +5,8 @@ import com.tacticalwargame.combat.FireWeaponMode;
 import com.tacticalwargame.combat.FireWeaponType;
 import com.tacticalwargame.combat.LoadoutResolver;
 import com.tacticalwargame.combat.ShellProjectile;
+import com.tacticalwargame.combat.TorpedoProjectile;
+import com.tacticalwargame.core.combat.TorpedoSpecs;
 import com.tacticalwargame.combat.WeaponCatalog;
 import com.tacticalwargame.core.combat.CombatMath;
 import com.tacticalwargame.core.combat.WeaponProfile;
@@ -91,6 +93,8 @@ public class BattleInstance {
     private final List<String> warnings = new ArrayList<>();
 
     private final List<ShellProjectile> shells = new ArrayList<>();
+    private final List<TorpedoProjectile> torpedoes = new ArrayList<>();
+    private long nextTorpedoId = 1L;
     private final List<Impact> impacts = new ArrayList<>();
     private final List<BattleLog> pendingLogs = new ArrayList<>();
     private final Map<Long, FormationOrder> formationOrders = new LinkedHashMap<>();
@@ -365,6 +369,7 @@ public class BattleInstance {
                 model.getDisplayName(), stats, hullLength, hitRadius, salvo,
                 LoadoutResolver.resolve(modelId), spawnX, spawnY, heading);
         ship.setBeamWidth(model.getBeam());
+        ship.setDraft(model.getDraft());
         ship.setDeckHeight(model.getDeckHeight());
         ship.setTurretHeight(model.getTurretHeight());
         ship.setCtHeight(model.getCtHeight());
@@ -478,6 +483,7 @@ public class BattleInstance {
             ShipPhysics.step(ship, this.map, dt, this.ticks);
         }
         this.tickShells();
+        this.tickTorpedoes(dt);
         this.checkBattleEnd();
     }
 
@@ -681,6 +687,80 @@ public class BattleInstance {
                 this.logTo(order.owner, "[阵型] 编队完成。");
             }
         }
+    }
+
+    private void tickTorpedoes(double dt) {
+        for (int i = this.torpedoes.size() - 1; i >= 0; i--) {
+            TorpedoProjectile torp = this.torpedoes.get(i);
+            boolean expired = torp.tick(dt);
+            Ship hit = null;
+            for (Ship ship : this.ships) {
+                if (!ship.isAlive() || ship.getOwnerId().equals(torp.getOwnerId())) {
+                    continue;
+                }
+                if (torp.getDepthM() > ship.getDraft() + 0.2D) {
+                    continue;
+                }
+                if (MapGeometry.isPointInHull(torp.getX(), torp.getY(), ship)) {
+                    hit = ship;
+                    break;
+                }
+            }
+            if (hit != null) {
+                Ship attacker = this.shipById(torp.getAttackerId());
+                WeaponProfile profile = attacker == null ? null : attacker.findWeapon(torp.getWeaponId());
+                if (profile == null) {
+                    profile = WeaponCatalog.get(torp.getWeaponId());
+                }
+                if (profile != null) {
+                    this.resolveTorpedoHit(hit, torp, profile);
+                }
+                this.torpedoes.remove(i);
+                continue;
+            }
+            if (expired) {
+                this.torpedoes.remove(i);
+            }
+        }
+    }
+
+    private void resolveTorpedoHit(Ship target, TorpedoProjectile torp, WeaponProfile profile) {
+        double warhead = Math.max(1.0D, torp.getWarheadKg());
+        double[] bulge = target.hitTorpedoBulge(warhead);
+        if (bulge != null) {
+            warhead = warhead * (1.0D - bulge[0]);
+            this.logTo(torp.getOwnerId(), "[防雷鼓包] " + target.getDisplayName()
+                    + " 鼓包削减鱼雷当量 " + Math.round(bulge[0] * 100.0D) + "%，耐久 -"
+                    + Math.round(bulge[1]) + "，浮力 -" + Math.round(bulge[2]) + " t");
+        }
+        double damage = Math.min(target.getMaxHp() * 0.35D, warhead * 0.4D);
+        boolean sunkBefore = target.isAlive();
+        target.damage(damage);
+        boolean sunk = sunkBefore && !target.isAlive();
+        boolean attackerIsA = torp.getOwnerId().equals(this.playerA);
+        if (attackerIsA) {
+            this.damageA += damage;
+        } else {
+            this.damageB += damage;
+        }
+        if (sunk) {
+            if (attackerIsA) {
+                this.killsA++;
+            } else {
+                this.killsB++;
+            }
+        }
+        double diameter = 0.35D * Math.cbrt(Math.max(1.0D, warhead));
+        double area = Math.PI * diameter * diameter / 4.0D;
+        target.addBreach(area, Math.max(1.0D, torp.getDepthM()), target.breachCapacity(), this.ticks);
+        this.impacts.add(new Impact(torp.getId(), target.getId(), torp.getX(), torp.getY(),
+                true, damage, sunk));
+        this.logTo(torp.getOwnerId(), "[鱼雷] 命中敌舰 " + target.getDisplayName() + "，定深 "
+                + Math.round(torp.getDepthM()) + " m，伤害 " + Math.round(damage)
+                + "，破口直径约 " + String.format("%.1f", diameter) + " m，"
+                + (sunk ? "击沉。" : "造成进水。"));
+        this.logTo(target.getOwnerId(), "[战损] 我方 " + target.getDisplayName() + " 被鱼雷命中，损失 "
+                + Math.round(damage) + " 人。");
     }
 
     private void tickShells() {
@@ -1388,6 +1468,12 @@ public class BattleInstance {
     public FireResult fire(UUID owner, List<Integer> attackers, List<Integer> targets,
                            FireWeaponMode mode, FireStrategy strategy, FireWeaponType weapon,
                            double aimX, double aimY) {
+        return this.fire(owner, attackers, targets, mode, strategy, weapon, aimX, aimY, 0.0D, 0.0D);
+    }
+
+    public FireResult fire(UUID owner, List<Integer> attackers, List<Integer> targets,
+                           FireWeaponMode mode, FireStrategy strategy, FireWeaponType weapon,
+                           double aimX, double aimY, double torpedoDepthM, double torpedoRangeM) {
         List<Integer> fired = new ArrayList<>();
         List<String> failures = new ArrayList<>();
         List<ShellProjectile> spawned = new ArrayList<>();
@@ -1427,6 +1513,14 @@ public class BattleInstance {
             }
 
             double range = profile.range();
+            if (profile.isTorpedo()) {
+                if (profile.torpedoMaxRange() > range) {
+                    range = profile.torpedoMaxRange();
+                }
+                if (torpedoRangeM > range) {
+                    range = torpedoRangeM;
+                }
+            }
             double weaponSpeed = profile.projectileSpeed();
 
             double centerX;
@@ -1501,7 +1595,45 @@ public class BattleInstance {
                 double impactX = centerX + Math.cos(theta) * r;
                 double impactY = centerY + Math.sin(theta) * r;
 
-                int flightTicks = CombatMath.ballisticFlightTicks(profile,
+                if (profile.isTorpedo()) {
+                    double torpRange = torpedoRangeM > 0.0D
+                            ? Math.min(torpedoRangeM, profile.torpedoMaxRange() > 0.0D
+                                    ? profile.torpedoMaxRange() : profile.range())
+                            : (profile.torpedoMaxRange() > 0.0D ? Math.min(profile.range(), profile.torpedoMaxRange()) : profile.range());
+                    if (torpRange <= 0.0D) {
+                        torpRange = profile.range();
+                    }
+                    double speedKnots = profile.torpedoSpeedKnots(torpRange);
+                    if (speedKnots <= 0.0D) {
+                        speedKnots = 48.0D;
+                    }
+                    double speedMps = speedKnots * 0.514444D;
+                    double depth = torpedoDepthM > 0.0D ? torpedoDepthM : TorpedoSpecs.defaultDepth(profile.id());
+                    double dirX = impactX - attacker.getPosX();
+                    double dirY = impactY - attacker.getPosY();
+                    if (Math.hypot(dirX, dirY) < 1.0D) {
+                        dirX = 1.0D;
+                        dirY = 0.0D;
+                    }
+                    double nrm = Math.hypot(dirX, dirY);
+                    TorpedoProjectile torp = new TorpedoProjectile(this.nextTorpedoId++, attacker.getId(),
+                            owner, profile.id(), salvoId, attacker.getPosX(), attacker.getPosY(),
+                            dirX, dirY, speedMps, torpRange, depth, profile.explosiveMass());
+                    this.torpedoes.add(torp);
+                    int vTicks = (int) Math.ceil(torpRange / speedMps * 20.0D);
+                    ShellProjectile visual = new ShellProjectile(this.nextShellId++, attacker.getId(), owner,
+                            assignedTargetId, weapon, profile.id(), attacker.getPosX(), attacker.getPosY(),
+                            attacker.getPosX() + dirX / nrm * torpRange,
+                            attacker.getPosY() + dirY / nrm * torpRange, Math.max(1, vTicks));
+                    visual.setSalvoId(salvoId);
+                    spawned.add(visual);
+                    if (i == 0) {
+                        this.logTo(owner, "[鱼雷] " + attacker.getDisplayName() + " 发射 " + profile.name()
+                                + "，航速 " + Math.round(speedKnots) + " 节，射程 " + Math.round(torpRange)
+                                + " m，定深 " + Math.round(depth) + " m。");
+                    }
+                    continue;
+                }                int flightTicks = CombatMath.ballisticFlightTicks(profile,
                         Math.hypot(impactX - attacker.getPosX(), impactY - attacker.getPosY()));
                 ShellProjectile shell = new ShellProjectile(this.nextShellId++, attacker.getId(), owner,
                         assignedTargetId, weapon, profile.id(),

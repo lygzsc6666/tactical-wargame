@@ -152,7 +152,7 @@
     <button id="formBtn">阵列</button>
     <button id="plane">水侦</button>
     <button id="planeHigh">高空水侦</button>
-    <button id="weapon">主炮</button>
+    <button id="torpBtn">鱼雷</button>
     <button id="fire">开火 (F)</button>
   </div>
   <div id="formation">
@@ -212,7 +212,23 @@
   </div>
   <div id="fps">-- FPS</div>
   <div id="mission">任务：歼灭敌方全部舰船</div>
-  <div id="hint">[F] 开火 | [A] 手动瞄准 | [C] 视角居中 | [右键拖拽] 平移 | [ESC] 退出</div>
+  <div id="torpPanel" style="display:none; position:fixed; left:50%; top:64px; transform:translateX(-50%); z-index:20; background:rgba(8,14,18,0.94); border:1px solid #3a6c4a; padding:10px 12px; color:#cfe3d4; font-size:12px; line-height:1.7; width:290px;">
+    <div style="font-size:13px; color:#ffd770; margin-bottom:4px;">鱼雷攻击</div>
+    <div>① 目标舰 <select id="torpTarget" style="width:150px;"></select></div>
+    <div>② 射程/航速 <select id="torpRange" style="width:150px;">
+      <option value="20000">20 km / 48 节</option>
+      <option value="30000">30 km / 42 节</option>
+      <option value="40000">40 km / 36 节</option>
+    </select></div>
+    <div>定深 <select id="torpDepth" style="width:150px;">
+      <option value="2">2 m</option><option value="4" selected>4 m</option><option value="6">6 m</option>
+      <option value="8">8 m</option><option value="10">10 m</option><option value="12">12 m</option>
+      <option value="16">16 m</option>
+    </select></div>
+    <div>③ <button id="torpArm">选择瞄准点</button> <span id="torpStatus" style="color:#9fb3a4;"></span></div>
+    <div style="margin-top:6px;"><button id="torpFire" style="border-color:#ffc24b;color:#ffc24b;">发射鱼雷</button> <button id="torpClose">取消</button></div>
+    <div style="color:#8b949e;font-size:11px;margin-top:4px;">金色扇面为预估提前量范围，点击海面自行选择撒雷方向。</div>
+  </div>  <div id="hint">[F] 开火 | [A] 手动瞄准 | [C] 视角居中 | [右键拖拽] 平移 | [ESC] 退出</div>
   <div id="log"></div>
   <canvas id="mini" width="200" height="200"></canvas>
 
@@ -235,7 +251,7 @@
   var hudPos = document.getElementById('posText');
   var hudIslands = document.getElementById('islandText');
   var hudSel = document.getElementById('selText');
-  var weaponBtn = document.getElementById('weapon');
+  var torpBtn = document.getElementById('torpBtn');
   var fireBtn = document.getElementById('fire');
   var steerBtn = document.getElementById('steerBtn');
   var formBtn = document.getElementById('formBtn');
@@ -286,6 +302,9 @@
   var selected = [];
   var targetId = -1;
   var weaponMode = 'MAIN_GUN';
+var torpOpen = false, torpAimMode = false, torpAimX = 0, torpAimY = 0;
+var torpDepth = 4, torpRange = 20000, torpTargetId = -1;
+var TORP_SPEEDS = { 20000: 48, 30000: 42, 40000: 36 };
   var aimMode = false;
   var mouseX = 0, mouseY = 0;
   var camAnim = null;
@@ -748,6 +767,61 @@
     });
   })();
 
+  function drawTorpedoLead() {
+    if (!torpOpen) return;
+    var tgt = null;
+    var cx = 0, cy = 0, n = 0;
+    for (var i = 0; i < world.ships.length; i++) {
+      var s = world.ships[i];
+      if (s.id === torpTargetId) tgt = s;
+      if (s.mine && selected.indexOf(s.id) >= 0) { cx += s.x; cy += s.y; n++; }
+    }
+    if (tgt && n > 0) {
+      cx /= n; cy /= n;
+      var speedKts = TORP_SPEEDS[torpRange] || 48;
+      var speedMps = speedKts * 0.514444;
+      var dist = Math.hypot(tgt.x - cx, tgt.y - cy);
+      var t = dist / Math.max(1, speedMps);
+      var hr = (tgt.heading || 0) * Math.PI / 180;
+      var vx = Math.sin(hr) * (tgt.speed || 0);
+      var vy = -Math.cos(hr) * (tgt.speed || 0);
+      var leadX = tgt.x + vx * t;
+      var leadY = tgt.y + vy * t;
+      var lx = worldToScreenX(leadX), ly = worldToScreenY(leadY);
+      ctx.strokeStyle = 'rgba(255,210,90,0.9)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(lx, ly, 14, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(lx - 20, ly); ctx.lineTo(lx + 20, ly);
+      ctx.moveTo(lx, ly - 20); ctx.lineTo(lx, ly + 20);
+      ctx.stroke();
+      var sx = worldToScreenX(cx), sy = worldToScreenY(cy);
+      var base = Math.atan2(ly - sy, lx - sx);
+      var reach = Math.min(worldToScreenX(cx + torpRange) - sx, 260);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.arc(sx, sy, Math.max(40, Math.abs(reach)), base - 0.18, base + 0.18);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(255,210,90,0.12)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,210,90,0.6)';
+      ctx.stroke();
+      ctx.fillStyle = '#ffd770';
+      ctx.font = '11px Consolas';
+      ctx.fillText('预估提前量', lx + 16, ly - 14);
+    }
+    if (torpAimX || torpAimY) {
+      var ax = worldToScreenX(torpAimX), ay = worldToScreenY(torpAimY);
+      ctx.strokeStyle = 'rgba(110,231,135,0.9)';
+      ctx.beginPath();
+      ctx.arc(ax, ay, 8, 0, Math.PI * 2);
+      ctx.moveTo(ax - 14, ay); ctx.lineTo(ax + 14, ay);
+      ctx.moveTo(ax, ay - 14); ctx.lineTo(ax, ay + 14);
+      ctx.stroke();
+    }
+  }
   function draw() {
     var now = performance.now();
     if (pendingFit && canvas.width > 16 && canvas.height > 16) {
@@ -765,6 +839,7 @@
     drawFlagship();
     drawSteer();
     drawAim();
+    drawTorpedoLead();
     try { updatePanel(); } catch (e2) { }
     if (rosterVisible && now - (window.__rosterTick || 0) > 500) {
       window.__rosterTick = now;
@@ -885,6 +960,15 @@
       });
       planeAim = 0;
       hudSel.textContent = '水侦指令已发送';
+      return;
+    }
+    if (torpAimMode) {
+      torpAimX = screenToWorldX(e.clientX);
+      torpAimY = screenToWorldY(e.clientY);
+      torpAimMode = false;
+      document.getElementById('torpStatus').textContent = '瞄准点 ('
+        + Math.round(torpAimX) + ', ' + Math.round(torpAimY) + ')';
+      needsRedraw = true;
       return;
     }
     if (aimMode) {
@@ -1056,9 +1140,69 @@
     send({ action: 'FIRE', attackers: selected.slice(), targetId: targetId, weapon: weaponMode });
   };
 
-  weaponBtn.addEventListener('click', function () {
-    weaponMode = weaponMode === 'MAIN_GUN' ? 'TORPEDO' : 'MAIN_GUN';
-    weaponBtn.textContent = weaponMode === 'MAIN_GUN' ? '主炮' : '鱼雷';
+  torpBtn.addEventListener('click', function () {
+    var panel = document.getElementById('torpPanel');
+    torpOpen = panel.style.display !== 'block';
+    panel.style.display = torpOpen ? 'block' : 'none';
+    if (torpOpen) {
+      var sel = document.getElementById('torpTarget');
+      sel.innerHTML = '';
+      for (var i = 0; i < world.ships.length; i++) {
+        var s = world.ships[i];
+        if (s.mine || s.wreck) continue;
+        var o = document.createElement('option');
+        o.value = String(s.id);
+        o.textContent = s.name || ('#' + s.id);
+        sel.appendChild(o);
+      }
+      torpTargetId = sel.value ? Number(sel.value) : -1;
+      torpAimX = 0; torpAimY = 0;
+      torpAimMode = false;
+      document.getElementById('torpStatus').textContent = selected.length
+        ? ('出雷舰 ' + selected.length + ' 艘') : '先选择己方舰船';
+    }
+    needsRedraw = true;
+  });
+  document.getElementById('torpTarget').addEventListener('change', function () {
+    torpTargetId = Number(this.value);
+    needsRedraw = true;
+  });
+  document.getElementById('torpRange').addEventListener('change', function () {
+    torpRange = Number(this.value);
+    needsRedraw = true;
+  });
+  document.getElementById('torpDepth').addEventListener('change', function () {
+    torpDepth = Number(this.value);
+    needsRedraw = true;
+  });
+  document.getElementById('torpArm').addEventListener('click', function () {
+    if (!selected.length) {
+      document.getElementById('torpStatus').textContent = '先选择己方舰船';
+      return;
+    }
+    torpAimMode = true;
+    document.getElementById('torpStatus').textContent = '点击海面选择方向';
+    needsRedraw = true;
+  });
+  document.getElementById('torpFire').addEventListener('click', function () {
+    if (!selected.length) {
+      document.getElementById('torpStatus').textContent = '先选择己方舰船';
+      return;
+    }
+    if (!torpAimX && !torpAimY) {
+      document.getElementById('torpStatus').textContent = '先点击“选择瞄准点”并在海面点选方向';
+      return;
+    }
+    send({ action: 'TORPEDO_FIRE', ships: selected.slice(),
+      targetX: torpAimX, targetY: torpAimY, depth: torpDepth, range: torpRange });
+    document.getElementById('torpStatus').textContent = '鱼雷已发射';
+    needsRedraw = true;
+  });
+  document.getElementById('torpClose').addEventListener('click', function () {
+    torpOpen = false;
+    torpAimMode = false;
+    document.getElementById('torpPanel').style.display = 'none';
+    needsRedraw = true;
   });
 
   fireBtn.addEventListener('click', function () {

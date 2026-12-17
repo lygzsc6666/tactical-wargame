@@ -43,6 +43,7 @@ public class Ship {
     private double citadelEnd = 0.0D;
     private final double hullLength;
     private double beamWidth = 0.0D;
+    private double draft = 4.0D;
     private double deckHeight = 4.0D;
     private double turretHeight = 2.5D;
     private double ctHeight = 3.0D;
@@ -511,6 +512,14 @@ public class Ship {
 
     public double getTurretHeight() {
         return this.turretHeight;
+    }
+
+    public void setDraft(double draft) {
+        this.draft = Math.max(0.5D, draft);
+    }
+
+    public double getDraft() {
+        return this.draft;
     }
 
     public void setDeckHeight(double height) {

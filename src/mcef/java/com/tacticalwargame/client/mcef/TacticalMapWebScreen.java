@@ -694,6 +694,25 @@ public class TacticalMapWebScreen extends Screen implements CefMessageRouterHand
                         callback.failure(400, "no selection");
                     }
                 }
+                case "TORPEDO_FIRE" -> {
+                    List<Integer> ships = new ArrayList<>();
+                    JsonArray shipArr = json.has("ships") ? json.getAsJsonArray("ships") : new JsonArray();
+                    for (com.google.gson.JsonElement el : shipArr) {
+                        ships.add(el.getAsInt());
+                    }
+                    double tx = json.has("targetX") ? json.get("targetX").getAsDouble() : 0.0D;
+                    double ty = json.has("targetY") ? json.get("targetY").getAsDouble() : 0.0D;
+                    double depth = json.has("depth") ? json.get("depth").getAsDouble() : 4.0D;
+                    double trange = json.has("range") ? json.get("range").getAsDouble() : 20000.0D;
+                    if (!ships.isEmpty()) {
+                        NetworkHandler.sendToServer(new C2S_FireWeaponPacket(
+                                ships, new ArrayList<>(), FireWeaponMode.MANUAL,
+                                FireStrategy.NEAREST, FireWeaponType.TORPEDO, tx, ty, depth, trange));
+                        callback.success("OK");
+                    } else {
+                        callback.failure(400, "no ships");
+                    }
+                }
                 case "MANUAL_FIRE" -> {
                     List<Integer> ids = new ArrayList<>();
                     JsonArray arr = json.has("ships") ? json.getAsJsonArray("ships") : new JsonArray();

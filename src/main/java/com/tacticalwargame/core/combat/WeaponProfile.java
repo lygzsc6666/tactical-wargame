@@ -69,6 +69,23 @@ public record WeaponProfile(String id,
     public static final String TYPE_MAIN_GUN = "MAIN_GUN";
     public static final String TYPE_TORPEDO = "TORPEDO";
 
+    /** 鱼雷航速-航程设定档位（按射程升序）。 */
+    public java.util.List<TorpedoSpecs.Setting> torpedoSettings() {
+        return TorpedoSpecs.settings(this.id);
+    }
+
+    public java.util.List<Double> depthSettings() {
+        return TorpedoSpecs.depths(this.id);
+    }
+
+    public double torpedoSpeedKnots(double rangeM) {
+        return TorpedoSpecs.speedKnotsForRange(this.id, rangeM);
+    }
+
+    public double torpedoMaxRange() {
+        return TorpedoSpecs.maxRange(this.id);
+    }
+
     public boolean isTorpedo() {
         return TYPE_TORPEDO.equalsIgnoreCase(this.type);
     }

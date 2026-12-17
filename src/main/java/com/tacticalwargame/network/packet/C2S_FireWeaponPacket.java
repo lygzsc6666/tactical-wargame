@@ -27,10 +27,18 @@ public class C2S_FireWeaponPacket {
     private final FireWeaponType weapon;
     private final double aimX;
     private final double aimY;
+    private final double torpedoDepth;
+    private final double torpedoRange;
 
     public C2S_FireWeaponPacket(List<Integer> attackers, List<Integer> targets,
                                 FireWeaponMode mode, FireStrategy strategy, FireWeaponType weapon,
                                 double aimX, double aimY) {
+        this(attackers, targets, mode, strategy, weapon, aimX, aimY, 0.0D, 0.0D);
+    }
+
+    public C2S_FireWeaponPacket(List<Integer> attackers, List<Integer> targets,
+                                FireWeaponMode mode, FireStrategy strategy, FireWeaponType weapon,
+                                double aimX, double aimY, double torpedoDepth, double torpedoRange) {
         this.attackers = attackers == null ? new ArrayList<>() : attackers;
         this.targets = targets == null ? new ArrayList<>() : targets;
         this.mode = mode == null ? FireWeaponMode.AUTO : mode;
@@ -38,6 +46,8 @@ public class C2S_FireWeaponPacket {
         this.weapon = weapon == null ? FireWeaponType.MAIN_GUN : weapon;
         this.aimX = aimX;
         this.aimY = aimY;
+        this.torpedoDepth = torpedoDepth;
+        this.torpedoRange = torpedoRange;
     }
 
     public C2S_FireWeaponPacket(FriendlyByteBuf buf) {
@@ -48,6 +58,8 @@ public class C2S_FireWeaponPacket {
         this.weapon = FireWeaponType.byId(buf.readUtf(16));
         this.aimX = buf.readDouble();
         this.aimY = buf.readDouble();
+        this.torpedoDepth = buf.readDouble();
+        this.torpedoRange = buf.readDouble();
     }
 
     private static List<Integer> readIds(FriendlyByteBuf buf) {
@@ -74,6 +86,8 @@ public class C2S_FireWeaponPacket {
         buf.writeUtf(this.weapon.getId(), 16);
         buf.writeDouble(this.aimX);
         buf.writeDouble(this.aimY);
+        buf.writeDouble(this.torpedoDepth);
+        buf.writeDouble(this.torpedoRange);
     }
 
     public List<Integer> attackers() {
@@ -102,6 +116,14 @@ public class C2S_FireWeaponPacket {
 
     public double aimY() {
         return this.aimY;
+    }
+
+    public double torpedoDepth() {
+        return this.torpedoDepth;
+    }
+
+    public double torpedoRange() {
+        return this.torpedoRange;
     }
 
     public static void handle(C2S_FireWeaponPacket msg, Supplier<NetworkEvent.Context> ctxSupplier) {
