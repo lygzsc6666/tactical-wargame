@@ -896,8 +896,8 @@ public class BattleInstance {
                         kinetic *= Math.pow(shell.getImpactSpeed() / atMax[2], 1.2D);
                     }
                 }
-                boolean apShell = "AP".equalsIgnoreCase(hitProfile.shellType());
-                double total = kinetic + (apShell ? 0.0D : penTable.blast);
+                // 动能击穿只看动能；爆炸穿甲另由 blastPenetrated 判定
+                double total = kinetic;
                 double ricochetChance = deckHit ? 0.0D
                         : com.tacticalwargame.combat.PenetrationTables
                         .ricochetChance(penTable, fallAngle);
@@ -982,6 +982,7 @@ public class BattleInstance {
                 ? target.getInternalModules().get(internalIndex)[0] : null;
         boolean isApShellRaw = "AP".equalsIgnoreCase(hitProfile.shellType());
         boolean isSapShell = "SAP".equalsIgnoreCase(hitProfile.shellType());
+        boolean isHeShell = "HE".equalsIgnoreCase(hitProfile.shellType());
         // SAP 动能穿透后按 APHE 结算
         boolean isApShellForDamage = isApShellRaw || (isSapShell && pen.penetrated());
         // 成员损伤：APHE 按口径分档；SAP/HE 看装药
@@ -999,7 +1000,7 @@ public class BattleInstance {
         } else {
             baseCrew = 150.0D;
         }
-        boolean blastPenetrated = isSapShell && !pen.penetrated() && !pen.bounced()
+        boolean blastPenetrated = (isSapShell || isHeShell) && !pen.penetrated() && !pen.bounced()
                 && (penTable != null ? penTable.blast : hitProfile.explosiveMass() * 10.0D) >= armorMm;
         boolean coreModule = "engine".equals(internalType) || "boiler".equals(internalType)
                 || "magazine".equals(internalType);
@@ -1065,6 +1066,9 @@ public class BattleInstance {
                 this.logTo(shell.getOwnerId(), "[损管] " + target.getDisplayName()
                         + " 动力舱被击穿，破口直径约 " + String.format("%.2f", diameter) + " m");
             }
+        }
+        if (blastPenetrated) {
+            penText = "炸穿" + (deckHit ? "甲板" : "船壳");
         }
         // 过穿只算动能伤害：0.05 × 弹重 × 落速² / 1e6
         double kineticOverpen = 0.05D * hitProfile.shellMass()
