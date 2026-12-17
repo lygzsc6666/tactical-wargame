@@ -1012,6 +1012,7 @@ var TORP_SPEEDS = { 20000: 48, 30000: 42, 40000: 36 };
       needsRedraw = true;
       } else {
         targetId = best.id;
+        if (torpOpen) syncTorpTarget(best.id);
       }
       updateSelText();
       needsRedraw = true;
@@ -1081,6 +1082,7 @@ var TORP_SPEEDS = { 20000: 48, 30000: 42, 40000: 36 };
       needsRedraw = true;
         } else {
           targetId = best.id;
+          if (torpOpen) syncTorpTarget(best.id);
         }
       } else {
         // 点空白海面：清空选择，便于查看单舰详情
@@ -1092,6 +1094,26 @@ var TORP_SPEEDS = { 20000: 48, 30000: 42, 40000: 36 };
     selNow = null;
     needsRedraw = true;
   });
+
+  function syncTorpTarget(id) {
+    torpTargetId = id;
+    var sel = document.getElementById('torpTarget');
+    var name = '';
+    for (var i = 0; i < world.ships.length; i++) {
+      if (world.ships[i].id === id) name = world.ships[i].name;
+    }
+    if (sel) {
+      if (!sel.querySelector('option[value="' + id + '"]')) {
+        var o = document.createElement('option');
+        o.value = String(id); o.textContent = name || ('#' + id);
+        sel.appendChild(o);
+      }
+      sel.value = String(id);
+    }
+    var st = document.getElementById('torpStatus');
+    if (st) st.textContent = '目标：' + (name || ('#' + id));
+    needsRedraw = true;
+  }
 
   function updateSelText() {
     var name = '-';
@@ -1154,6 +1176,23 @@ var TORP_SPEEDS = { 20000: 48, 30000: 42, 40000: 36 };
         o.value = String(s.id);
         o.textContent = s.name || ('#' + s.id);
         sel.appendChild(o);
+      }
+      if (targetId >= 0) {
+        var found = false;
+        for (var oi = 0; oi < sel.options.length; oi++) {
+          if (Number(sel.options[oi].value) === targetId) { sel.value = String(targetId); found = true; break; }
+        }
+        if (!found && targetId >= 0) {
+          var o2 = document.createElement('option');
+          o2.value = String(targetId);
+          var nm = '';
+          for (var si = 0; si < world.ships.length; si++) {
+            if (world.ships[si].id === targetId) nm = world.ships[si].name;
+          }
+          o2.textContent = nm || ('#' + targetId);
+          sel.appendChild(o2);
+          sel.value = String(targetId);
+        }
       }
       torpTargetId = sel.value ? Number(sel.value) : -1;
       torpAimX = 0; torpAimY = 0;
