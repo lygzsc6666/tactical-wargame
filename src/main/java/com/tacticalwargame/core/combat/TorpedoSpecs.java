@@ -112,13 +112,21 @@ public final class TorpedoSpecs {
     /** 弱发现距离（看到尾流）米。 */
     public static double weakDetectM(String id, double concealment) {
         Double v = id == null ? null : WEAK.get(id);
-        return v != null ? v : 8000.0D - 6000.0D * concealment;
+        if (v != null) {
+            return v;
+        }
+        // 校准：隐蔽度 0.85 → 1300 m；隐蔽度越高发现距离越近
+        return 8666.6666667D * (1.0D - concealment);
     }
 
     /** 强制发现距离（直接看到鱼雷本身）米。 */
     public static double strongDetectM(String id, double concealment) {
         Double v = id == null ? null : STRONG.get(id);
-        return v != null ? v : weakDetectM(id, concealment) * 0.17D;
+        if (v != null) {
+            return v;
+        }
+        // 校准：九三式弱发现 1300 m 时强制发现 500 m
+        return weakDetectM(id, concealment) * 0.3846153846D;
     }
 
     /** 尾流大小倍率。 */
