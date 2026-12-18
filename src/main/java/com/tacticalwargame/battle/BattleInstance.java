@@ -1693,6 +1693,7 @@ public class BattleInstance {
 
             int predictedTicks = CombatMath.ballisticFlightTicks(profile, distanceToCenter);
             java.util.Set<Integer> usedTorpMounts = new java.util.HashSet<>();
+            int shipFireDelay = profile.isTorpedo() ? this.random.nextInt(30) : 0;
 
             for (int i = 0; i < salvo; i++) {
                 double u = this.random.nextDouble();
@@ -1738,7 +1739,7 @@ public class BattleInstance {
                     double dirLen0 = Math.hypot(dirX, dirY);
                     dirX = Math.sin(spreadRad) * dirLen0;
                     dirY = -Math.cos(spreadRad) * dirLen0;
-                    int delayTicks = (int) Math.round(tubeIdx) * 20;
+                    int delayTicks = shipFireDelay + (int) Math.round(tubeIdx) * 20;
                     TorpedoProjectile torp = new TorpedoProjectile(this.nextTorpedoId++, attacker.getId(),
                             owner, profile.id(), salvoId, startX, startY,
                             dirX, dirY, speedMps, torpRange, depth, profile.explosiveMass(), delayTicks);
