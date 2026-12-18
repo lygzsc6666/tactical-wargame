@@ -949,8 +949,13 @@ public class BattleInstance {
                 armorMm = target.getUpperBeltArmor();
                 beltIncline = target.getUpperBeltIncline();
             } else if (!target.getBeltZones().isEmpty()) {
-                armorMm = 12.0D;
-                if (insideCitadelForHit) {
+                if (insideCitadelForHit && target.getBeltArmor() > 0.0D) {
+                    // 装甲盒内、水线带以下：用主带 beltArmor（金刚 203 mm）
+                    armorMm = target.getBeltArmor();
+                    beltIncline = target.getBeltIncline();
+                } else {
+                    // 盒外（艏艉端）也允许匹配 beltZones 中的端部装甲带，例如金刚艏艉 76 mm
+                    armorMm = 12.0D;
                     for (double[] zone : target.getBeltZones()) {
                         if (alongForHit >= zone[0] && alongForHit <= zone[1]) {
                             armorMm = zone[2];
