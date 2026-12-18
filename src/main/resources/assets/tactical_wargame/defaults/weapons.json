@@ -56,7 +56,9 @@
                               12,
                               16
                           ],
-        "torpedoConcealment":  0.85
+        "torpedoConcealment":  0.85,
+        "torpedoWeakDetectM":  1300,
+        "torpedoStrongDetectM":  500
     },
     {
         "id":  "type3_gun",
@@ -229,7 +231,9 @@
                               8,
                               10
                           ],
-        "torpedoConcealment":  0.35
+        "torpedoConcealment":  0.35,
+        "torpedoWeakDetectM":  5900,
+        "torpedoStrongDetectM":  1000
     },
     {
         "id":  "type93_torpedo3",
@@ -268,7 +272,9 @@
                               12,
                               16
                           ],
-        "torpedoConcealment":  0.85
+        "torpedoConcealment":  0.85,
+        "torpedoWeakDetectM":  1300,
+        "torpedoStrongDetectM":  500
     },
     {
         "id":  "mk6_406gun",

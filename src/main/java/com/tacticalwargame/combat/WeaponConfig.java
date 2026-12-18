@@ -36,13 +36,15 @@ public class WeaponConfig {
     public java.util.List<com.tacticalwargame.core.combat.TorpedoSpecs.Setting> torpedoSettings = new java.util.ArrayList<>();
     public java.util.List<Double> depthSettings = new java.util.ArrayList<>();
     public double torpedoConcealment = 0.5D;
+    public double torpedoWeakDetectM = 0.0D;
+    public double torpedoStrongDetectM = 0.0D;
 
     public WeaponProfile toProfile() {
         int ticks = this.reloadTime > 1000.0D
                 ? (int) Math.round(this.reloadTime)
                 : (int) Math.round(this.reloadTime * 20.0D);
         com.tacticalwargame.core.combat.ShellSpecs.put(this.id, this.shellMass, this.shellType, this.dragScale, this.explosiveMass, this.fuzeSensitivity, this.fuzeDelay);
-        com.tacticalwargame.core.combat.TorpedoSpecs.put(this.id, this.torpedoSettings, this.depthSettings, this.torpedoConcealment);
+        com.tacticalwargame.core.combat.TorpedoSpecs.put(this.id, this.torpedoSettings, this.depthSettings, this.torpedoConcealment, this.torpedoWeakDetectM, this.torpedoStrongDetectM);
         double caliber = this.caliber > 0 ? this.caliber : inferCaliber(this.name);
         return new WeaponProfile(this.id, this.name, this.type, this.damage, this.range,
                 this.dispersion, Math.max(1, ticks), this.projectileSpeed,

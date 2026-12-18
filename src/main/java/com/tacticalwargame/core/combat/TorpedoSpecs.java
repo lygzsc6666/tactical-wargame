@@ -20,11 +20,14 @@ public final class TorpedoSpecs {
     private static final Map<String, List<Setting>> SETTINGS = new ConcurrentHashMap<>();
     private static final Map<String, List<Double>> DEPTHS = new ConcurrentHashMap<>();
     private static final Map<String, Double> CONCEAL = new ConcurrentHashMap<>();
+    private static final Map<String, Double> WEAK = new ConcurrentHashMap<>();
+    private static final Map<String, Double> STRONG = new ConcurrentHashMap<>();
 
     private TorpedoSpecs() {
     }
 
-    public static void put(String id, List<Setting> settings, List<Double> depths, double concealment) {
+    public static void put(String id, List<Setting> settings, List<Double> depths, double concealment,
+                           double weakM, double strongM) {
         if (id == null) {
             return;
         }
@@ -52,6 +55,12 @@ public final class TorpedoSpecs {
         d.sort(Double::compareTo);
         DEPTHS.put(id, d);
         CONCEAL.put(id, Math.max(0.0D, Math.min(1.0D, concealment)));
+        if (weakM > 0.0D) {
+            WEAK.put(id, weakM);
+        }
+        if (strongM > 0.0D) {
+            STRONG.put(id, strongM);
+        }
     }
 
     /** 隐蔽度 0~1：越大越隐蔽、发现距离越近、尾流越小。 */
@@ -102,12 +111,14 @@ public final class TorpedoSpecs {
 
     /** 弱发现距离（看到尾流）米。 */
     public static double weakDetectM(String id, double concealment) {
-        return 8000.0D - 6000.0D * concealment;
+        Double v = id == null ? null : WEAK.get(id);
+        return v != null ? v : 8000.0D - 6000.0D * concealment;
     }
 
     /** 强制发现距离（直接看到鱼雷本身）米。 */
     public static double strongDetectM(String id, double concealment) {
-        return weakDetectM(id, concealment) * 0.17D;
+        Double v = id == null ? null : STRONG.get(id);
+        return v != null ? v : weakDetectM(id, concealment) * 0.17D;
     }
 
     /** 尾流大小倍率。 */
