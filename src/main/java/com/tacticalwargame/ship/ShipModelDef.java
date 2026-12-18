@@ -69,6 +69,27 @@ public class ShipModelDef {
     public java.util.List<InternalModule> getInternalModules() {
         return this.internalModules;
     }
+
+    /** 甲板以上上层建筑轮廓：x=沿舰长 0~1，y=以舰长归一化的横向偏移。 */
+    public static class Superstructure {
+        private String name = "上层建筑";
+        /** 甲板以上的高度（米）。 */
+        private double height = 3.0D;
+        /** 结构装甲（mm）。 */
+        private double armor = 12.0D;
+        private double[][] points = new double[0][];
+
+        public String getName() { return this.name; }
+        public double getHeight() { return this.height; }
+        public double getArmor() { return this.armor; }
+        public double[][] getPoints() { return this.points; }
+    }
+
+    private java.util.List<Superstructure> superstructures = new java.util.ArrayList<>();
+
+    public java.util.List<Superstructure> getSuperstructures() {
+        return this.superstructures;
+    }
     /** 舰体多边形（与编辑器 hull.points 相同：x 0艏→1艉，y 以舰长归一化的横向偏移）。 */
     private double[][] hullPoints = new double[0][];
 

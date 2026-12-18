@@ -429,6 +429,7 @@ public class BattleInstance {
         }
         ship.setInternalModules(internalModules);
         ship.setHullPolygon(model.getHullPoints());
+        ship.setSuperstructures(model.getSuperstructures());
         if (model.getCitadelEnd() > model.getCitadelStart()) {
             ship.setCitadel(model.getCitadelStart(), model.getCitadelEnd());
         }
@@ -1038,7 +1039,11 @@ public class BattleInstance {
             if (backLen > 1.0D) {
                 backDx /= backLen;
                 backDy /= backLen;
-                double maxBoxH = Math.max(target.getTurretHeight(), target.getCtHeight());
+                double maxSuperH = 0.0D;
+                for (com.tacticalwargame.ship.ShipModelDef.Superstructure st : target.getSuperstructures()) {
+                    maxSuperH = Math.max(maxSuperH, st.getHeight());
+                }
+                double maxBoxH = Math.max(Math.max(target.getTurretHeight(), target.getCtHeight()), maxSuperH);
                 double sMax = (target.getDeckHeight() + maxBoxH) / scanTan;
                 sMax = Math.min(sMax, 3000.0D);
                 for (double s = sMax; s >= 0.0D; s -= 0.5D) {
@@ -1081,6 +1086,37 @@ public class BattleInstance {
                         superstructureHit = true;
                         structAspect = "指挥塔";
                         structArmor = target.getCtArmor();
+                        break;
+                    }
+                    if (!superstructureHit) {
+                        for (com.tacticalwargame.ship.ShipModelDef.Superstructure st
+                                : target.getSuperstructures()) {
+                            if (h > target.getDeckHeight() + st.getHeight() + 0.01D) {
+                                continue;
+                            }
+                            double[][] pts = st.getPoints();
+                            if (pts == null || pts.length < 3) {
+                                continue;
+                            }
+                            double yNorm = latM / target.getHullLength();
+                            boolean inside = false;
+                            for (int pi = 0, pj = pts.length - 1; pi < pts.length; pj = pi++) {
+                                double xi = pts[pi][0], yi = pts[pi][1];
+                                double xj = pts[pj][0], yj = pts[pj][1];
+                                if (((yi > yNorm) != (yj > yNorm))
+                                        && (aF < (xj - xi) * (yNorm - yi) / (yj - yi) + xi)) {
+                                    inside = !inside;
+                                }
+                            }
+                            if (inside) {
+                                superstructureHit = true;
+                                structAspect = st.getName();
+                                structArmor = st.getArmor();
+                                break;
+                            }
+                        }
+                    }
+                    if (superstructureHit) {
                         break;
                     }
                 }

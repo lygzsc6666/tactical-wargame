@@ -42,6 +42,7 @@ public class Ship {
     private double armorObliquityBonus = 0.0D;
     private java.util.List<String[]> internalModules = new java.util.ArrayList<>();
     private double[][] hullPolygon = new double[0][];
+    private java.util.List<ShipModelDef.Superstructure> superstructures = new java.util.ArrayList<>();
     private java.util.List<double[]> moduleHp = new java.util.ArrayList<>();
     private java.util.List<double[]> turretHp = new java.util.ArrayList<>();
     private double citadelStart = 0.0D;
@@ -229,6 +230,14 @@ public class Ship {
 
     public double[][] getHullPolygon() {
         return this.hullPolygon;
+    }
+
+    public void setSuperstructures(java.util.List<ShipModelDef.Superstructure> list) {
+        this.superstructures = list == null ? new java.util.ArrayList<>() : list;
+    }
+
+    public java.util.List<ShipModelDef.Superstructure> getSuperstructures() {
+        return this.superstructures;
     }
     /** 每项：{type, from, to, heightFrom, heightTo, lateralFrom, lateralTo}（旧数据可只有前三项）。 */
     public java.util.List<String[]> getInternalModules() {
