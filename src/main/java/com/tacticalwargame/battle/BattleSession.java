@@ -93,6 +93,8 @@ public class BattleSession {
     private String selectedMapIdB;
     private final List<String> fleetA = new ArrayList<>();
     private final List<String> fleetB = new ArrayList<>();
+    private final List<Double> ammoLoadsA = new ArrayList<>();
+    private final List<Double> ammoLoadsB = new ArrayList<>();
     private boolean readyA;
     private boolean readyB;
     private boolean started;
@@ -193,6 +195,28 @@ public class BattleSession {
 
     public List<String> getFleetB() {
         return this.fleetB;
+    }
+
+    public void setAmmoLoads(UUID playerId, List<Double> loads) {
+        if (this.playerA.equals(playerId)) {
+            this.ammoLoadsA.clear();
+            if (loads != null) {
+                this.ammoLoadsA.addAll(loads);
+            }
+        } else if (this.playerB.equals(playerId)) {
+            this.ammoLoadsB.clear();
+            if (loads != null) {
+                this.ammoLoadsB.addAll(loads);
+            }
+        }
+    }
+
+    public List<Double> getAmmoLoadsA() {
+        return this.ammoLoadsA;
+    }
+
+    public List<Double> getAmmoLoadsB() {
+        return this.ammoLoadsB;
     }
 
     public boolean isStarted() {

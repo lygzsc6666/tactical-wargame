@@ -428,8 +428,9 @@ public class FleetSelectWebScreen extends Screen
                         JsonObject item = element.getAsJsonObject();
                         String modelId = item.get("modelId").getAsString();
                         int count = item.has("count") ? item.get("count").getAsInt() : 1;
+                        double ammoLoad = item.has("ammoLoad") ? item.get("ammoLoad").getAsDouble() : 1.0D;
                         if (count > 0) {
-                            selected.add(new SelectedShip(modelId, count));
+                            selected.add(new SelectedShip(modelId, count, ammoLoad));
                         }
                     }
                     if (selected.isEmpty()) {

@@ -23,7 +23,7 @@ public class C2S_FleetCompositionPacket {
         int count = buf.readVarInt();
         List<SelectedShip> list = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
-            list.add(new SelectedShip(buf.readUtf(64), buf.readVarInt()));
+            list.add(new SelectedShip(buf.readUtf(64), buf.readVarInt(), buf.readDouble()));
         }
         this.ships = list;
     }
@@ -33,6 +33,7 @@ public class C2S_FleetCompositionPacket {
         for (SelectedShip ship : this.ships) {
             buf.writeUtf(ship.getModelId(), 64);
             buf.writeVarInt(ship.getCount());
+            buf.writeDouble(ship.getAmmoLoad());
         }
     }
 

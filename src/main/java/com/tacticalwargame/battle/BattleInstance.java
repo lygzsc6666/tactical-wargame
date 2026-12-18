@@ -437,6 +437,23 @@ public class BattleInstance {
         return createShip(modelId, ownerId, spawnX, spawnY, 0.0D);
     }
 
+    /** 按配兵选择的带弹量为某方舰船设置初始备弹（顺序与出生编队一致）。 */
+    public void applyAmmoLoads(UUID ownerId, java.util.List<Double> loads) {
+        if (loads == null || loads.isEmpty()) {
+            return;
+        }
+        int idx = 0;
+        for (Ship ship : this.ships) {
+            if (!ship.getOwnerId().equals(ownerId)) {
+                continue;
+            }
+            if (idx < loads.size() && loads.get(idx) != null) {
+                ship.applyAmmoLoad(loads.get(idx));
+            }
+            idx++;
+        }
+    }
+
     private void spawnFleet(UUID owner, List<String> fleet, Point2D.Double anchor, double heading) {
         if (fleet == null) {
             return;

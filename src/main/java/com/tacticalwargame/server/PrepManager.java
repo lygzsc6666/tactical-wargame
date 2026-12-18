@@ -141,6 +141,7 @@ public final class PrepManager {
 
         String nationId = session.getNationOf(player.getUUID());
         List<String> fleet = new ArrayList<>();
+        List<Double> ammoLoads = new ArrayList<>();
         int cost = 0;
         for (SelectedShip entry : selection) {
             if (entry.getCount() <= 0) {
@@ -169,6 +170,7 @@ public final class PrepManager {
             }
             for (int i = 0; i < entry.getCount(); i++) {
                 fleet.add(model.getModelId());
+                ammoLoads.add(entry.getAmmoLoad());
             }
         }
 
@@ -178,6 +180,7 @@ public final class PrepManager {
         }
 
         session.setFleet(player.getUUID(), fleet);
+        session.setAmmoLoads(player.getUUID(), ammoLoads);
         session.setReady(player.getUUID(), false);
         sendAck(player, true, "配兵已确认");
     }
@@ -260,6 +263,9 @@ public final class PrepManager {
             send(b, new S2C_FleetCompositionAckPacket(false, e.getMessage()));
             return;
         }
+
+        instance.applyAmmoLoads(a, session.getAmmoLoadsA());
+        instance.applyAmmoLoads(b, session.getAmmoLoadsB());
 
         for (String warning : instance.getWarnings()) {
             LOGGER.warn("[战术兵棋] {}", warning);

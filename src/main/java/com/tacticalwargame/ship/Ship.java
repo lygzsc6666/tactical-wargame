@@ -310,6 +310,20 @@ public class Ship {
         return initial <= 0 ? 1.0D : Math.max(0.0D, Math.min(1.0D, (double) current / initial));
     }
 
+    /** 开局配兵选择的带弹量：按满载比例缩放该舰初始备弹与当前备弹。 */
+    public void applyAmmoLoad(double fraction) {
+        double f = Math.max(0.1D, Math.min(1.0D, fraction));
+        for (Map.Entry<String, Integer> e : this.ammoInitialMap.entrySet()) {
+            int full = e.getValue() == null ? 0 : e.getValue();
+            if (full <= 0) {
+                continue;
+            }
+            int loaded = Math.max(1, (int) Math.round(full * f));
+            e.setValue(loaded);
+            this.ammoMap.put(e.getKey(), loaded);
+        }
+    }
+
     public void forceMagazineExplosion(int index, long ticks) {
         if (index < 0 || index >= this.moduleHp.size()) {
             return;

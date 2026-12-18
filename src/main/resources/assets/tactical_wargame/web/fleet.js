@@ -6,6 +6,7 @@
     nation: '',
     ships: [],
     selected: {},      // modelId -> count
+    ammo: {},          // modelId -> 带弹量百分比 (10~100)
     submitting: false,
     selfReady: false,
     opponentReady: false
@@ -154,10 +155,33 @@
       count.className = 'count';
       count.textContent = 'x' + state.selected[id];
 
+      var ammoSel = document.createElement('select');
+      ammoSel.title = '带弹量（占满载比例）';
+      ammoSel.style.cssText = 'width:58px;font-size:11px;margin-left:4px;';
+      for (var pct = 10; pct <= 100; pct += 10) {
+        var opt = document.createElement('option');
+        opt.value = String(pct); opt.textContent = pct + '%';
+        if (pct === (state.ammo[id] || 100)) opt.selected = true;
+        ammoSel.appendChild(opt);
+      }
+      ammoSel.addEventListener('click', function (ev) { ev.stopPropagation(); });
+      ammoSel.addEventListener('change', function (ev) {
+        state.ammo[id] = Number(this.value) || 100;
+        ev.stopPropagation();
+      });
+      var ammoLbl = document.createElement('span');
+      ammoLbl.textContent = '弹';
+      ammoLbl.style.cssText = 'font-size:11px;color:#9fb8c5;margin-left:4px;';
+
       row.appendChild(name);
       row.appendChild(cost);
       row.appendChild(count);
-      row.addEventListener('click', function () { removeShip(id); });
+      row.appendChild(ammoLbl);
+      row.appendChild(ammoSel);
+      row.addEventListener('click', function (ev) {
+        if (ev.target === ammoSel || ammoSel.contains(ev.target)) return;
+        removeShip(id);
+      });
       selectedEl.appendChild(row);
     }
     if (!any) {
@@ -188,6 +212,7 @@
       setStatus('容量不足：需要 ' + ship.pointCost + ' pt，剩余 ' + (state.capacity - usedCapacity()) + ' pt');
       return;
     }
+    if (!state.selected[modelId]) state.ammo[modelId] = 100;
     state.selected[modelId] = (state.selected[modelId] || 0) + 1;
     setStatus('已加入 ' + ship.name);
   
@@ -208,7 +233,7 @@
     var list = [];
     for (var id in state.selected) {
       if (state.selected.hasOwnProperty(id)) {
-        list.push({ modelId: id, count: state.selected[id] });
+        list.push({ modelId: id, count: state.selected[id], ammoLoad: (state.ammo[id] || 100) / 100 });
       }
     }
     if (list.length === 0) {
@@ -264,6 +289,7 @@
       if (state.nationLocked) return;
       var id = btn.getAttribute('data-nation');
       state.selected = {};
+      state.ammo = {};
       send({ action: 'REQUEST_DATA', nation: id });
       setStatus('正在切换国家: ' + id.toUpperCase());
     });
@@ -280,6 +306,7 @@
       var id = btn.getAttribute('data-nation');
       state.nation = id;
       state.selected = {};
+      state.ammo = {};
       gateEl.classList.add('hidden');
       state.nationLocked = true;
       var nav = document.getElementById('nations');
