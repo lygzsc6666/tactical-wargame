@@ -617,6 +617,42 @@ var TORP_SPEEDS = { 20000: 48, 30000: 42, 40000: 36 };
       var sx = worldToScreenX(x);
       var sy = worldToScreenY(y);
 
+      if (sh.torpedo) {
+        // 鱼雷：水面尾流，不发光的浅色航迹
+        var wakeLen = 0.035;
+        var wp = Math.max(0, p - wakeLen);
+        var wx = sh.sx + (sh.tx - sh.sx) * wp;
+        var wy = sh.sy + (sh.ty - sh.sy) * wp;
+        var wsx = worldToScreenX(wx), wsy = worldToScreenY(wy);
+        var tScale = Math.max(0.4, Math.min(2.0, zoom / 0.2));
+        var wg = ctx.createLinearGradient(wsx, wsy, sx, sy);
+        wg.addColorStop(0, 'rgba(190, 225, 240, 0)');
+        wg.addColorStop(0.6, 'rgba(210, 235, 245, 0.35)');
+        wg.addColorStop(1, 'rgba(240, 250, 255, 0.85)');
+        ctx.strokeStyle = wg;
+        ctx.lineWidth = Math.max(1.2, 2.2 * tScale);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(wsx, wsy);
+        ctx.lineTo(sx, sy);
+        ctx.stroke();
+        // 两侧泡沫线
+        ctx.strokeStyle = 'rgba(230, 245, 255, 0.35)';
+        ctx.lineWidth = Math.max(0.6, 1.0 * tScale);
+        ctx.beginPath();
+        ctx.moveTo(wsx - 2 * tScale, wsy - 2 * tScale);
+        ctx.lineTo(sx - 2 * tScale, sy - 2 * tScale);
+        ctx.moveTo(wsx + 2 * tScale, wsy + 2 * tScale);
+        ctx.lineTo(sx + 2 * tScale, sy + 2 * tScale);
+        ctx.stroke();
+        // 弹头：小亮点，无光晕
+        ctx.fillStyle = 'rgba(240, 250, 255, 0.95)';
+        ctx.beginPath();
+        ctx.arc(sx, sy, Math.max(0.8, 1.4 * tScale), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineCap = 'butt';
+        continue;
+      }
       // 曳光：连续渐隐线段（尾 → 头）
       var tail = Math.max(0, p - 0.008);
       var tailF = tail;
