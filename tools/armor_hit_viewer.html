@@ -754,7 +754,11 @@ function renderSteps(r) {
   lines.push(`<div><b>③ 动能穿深</b>：穿深表 <b>${fmt(r.total)} mm</b> vs 等效 ${fmt(r.effective)} mm → <span class="${r.penetrated ? 'ok' : r.bounced ? 'warn' : 'bad'}">${r.bounced ? '跳弹' : r.penetrated ? '击穿' : r.partial ? '半穿（未击穿）' : '未击穿'}</span>${r.ricochetChancePct > 0 && r.ricochetChancePct < 100 ? '（跳弹概率 ' + r.ricochetChancePct.toFixed(1) + '%，本显示按未跳弹）' : ''}</div>`);
   if (r.deckLayerInfo) lines.push(`<div><b>③b 多层甲板逐层</b>：${r.deckLayerInfo.map(x => x.replace(/→/g, ' → ')).join('；')}</div>`);
   if (r.bulkhit) lines.push(`<div><b>③c 横向舱壁</b>：${r.bulkhit.label} ${r.bulkhit.armor} mm → 端面等效 ${fmt(r.bulkhit.effective)} mm（倾斜 ${fmt(90 - Math.acos(Math.abs(r.dirX)) * 180 / Math.PI)}° 折算）→ <span class="${r.bulkhit.penetrates ? 'ok' : 'bad'}">${r.bulkhit.penetrates ? '可穿过舱壁' : '被舱壁挡住'}</span></div>`);
-  lines.push(`<div><b>④ 引信 / 内部行程</b>：击穿后剩余速度 ${fmt(r.internalSpeed)} m/s（速度系数 ${fmt(r.internalSpeed / Math.max(1, r.impactSpeed), 2)}）；引信灵敏度 ${r.fuzeSens} mm → ${r.fuzeArmed ? '起爆' : '未起爆'}；延时 ${r.fuzeDelay}s → 起爆前行程 ${fmt(r.travelBurst)} m；舰内弦长 ${fmt(r.chord)} m ${r.pathInside > r.travelBurst ? '（在舰内起爆）' : '（行程超过舰内）'} </div>`);
+  if (r.penetrated) {
+    lines.push(`<div><b>④ 引信 / 内部行程</b>：击穿后剩余速度 ${fmt(r.internalSpeed)} m/s（速度系数 ${fmt(r.internalSpeed / Math.max(1, r.impactSpeed), 2)}）；引信灵敏度 ${r.fuzeSens} mm → ${r.fuzeArmed ? '达到起爆阈值' : '未达到（未起爆）'}；延时 ${r.fuzeDelay}s → 起爆前行程 ${fmt(r.travelBurst)} m；舰内弦长 ${fmt(r.chord)} m ${r.pathInside > r.travelBurst ? '（在舰内起爆）' : '（行程超过舰内）'} </div>`);
+  } else {
+    lines.push(`<div><b>④ 引信</b>：<span class="dim">未击穿 → 弹头停在装甲处，不进入舰内，引信起爆 / 过穿判定不适用</span></div>`);
+  }
   if (!r.penetrated && !r.bounced) {
     lines.push(`<div><b>⑤ 爆炸穿甲</b>：${r.isSap || r.isHe ? r.blastText + ' → <span class="' + (r.blastPen ? 'ok' : 'bad') + '">' + (r.blastPen ? '炸穿！' : '爆炸未炸穿') + '</span>' : 'AP 弹：不爆炸，停在装甲处'}</div>`);
   } else if (r.bounced) {
@@ -777,7 +781,7 @@ function renderResult() {
     ['装甲', `${r.armorCat} ${fmt(r.armorBase)} mm`, r.armorBase],
     ['等效装甲', `${fmt(r.effective)} mm`, r.effective],
     ['穿深表', `${fmt(r.total)} mm`, r.total],
-    ['引信', r.fuzeArmed ? '起爆' : '未起爆（过穿）', 0],
+    ['引信条件', r.penetrated ? (r.fuzeArmed ? '满足，舰内起爆' : '未满足，未起爆') : '未击穿，不适用', 0],
     ['起爆前行程 / 弦长', `${fmt(r.travelBurst)} / ${fmt(r.chord)} m`, 0]
   ].map(c => `<div class="card"><div class="k">${c[0]}</div><div class="v">${c[1]}</div></div>`).join('');
   drawSideCanvas(r); drawTopCanvas(r, null); renderSteps(r);
