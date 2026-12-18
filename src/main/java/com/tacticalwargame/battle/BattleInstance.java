@@ -960,13 +960,13 @@ public class BattleInstance {
                     && entryHeight <= target.getDeckHeight() + 0.01D
                     && alongForHit >= target.getUpperBeltStart()
                     && alongForHit <= target.getUpperBeltEnd();
-            if (upperZone) {
-                armorMm = target.getUpperBeltArmor();
-                beltIncline = target.getUpperBeltIncline();
-            } else if (inMagazineArmor) {
-                // 弹药库专用装甲区：优先于普通舷侧装甲
+            if (inMagazineArmor) {
+                // 弹药库专用装甲区优先于普通舷侧装甲/上层带
                 armorMm = magazineZoneForHit[2];
                 beltIncline = magazineZoneForHit[3];
+            } else if (upperZone) {
+                armorMm = target.getUpperBeltArmor();
+                beltIncline = target.getUpperBeltIncline();
             } else if (!target.getBeltZones().isEmpty()) {
                 if (insideCitadelForHit && target.getBeltArmor() > 0.0D) {
                     // 装甲盒内、水线带以下：用主带 beltArmor（金刚 203 mm）
