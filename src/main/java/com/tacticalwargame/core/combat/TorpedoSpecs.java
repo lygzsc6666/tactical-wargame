@@ -107,7 +107,7 @@ public final class TorpedoSpecs {
 
     /** 强制发现距离（直接看到鱼雷本身）米。 */
     public static double strongDetectM(String id, double concealment) {
-        return weakDetectM(id, concealment) * 0.35D;
+        return weakDetectM(id, concealment) * 0.17D;
     }
 
     /** 尾流大小倍率。 */
