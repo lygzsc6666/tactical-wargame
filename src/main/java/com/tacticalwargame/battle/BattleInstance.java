@@ -538,9 +538,13 @@ public class BattleInstance {
             ship.clearArrivedFlag();
             ship.tickCombatTimers();
             ship.tickFlooding(this.ticks, dt);
-            if (ship.tickFires(dt)) {
+            int fireEvent = ship.tickFires(this.ticks, dt);
+            if (fireEvent == 2) {
                 this.logTo(ship.getOwnerId(), "[起火] " + ship.getDisplayName()
                         + " 的火势烧到弹药库，弹药库殉爆！");
+            } else if (fireEvent == 1) {
+                this.logTo(ship.getOwnerId(), "[损管] " + ship.getDisplayName()
+                        + " 扑灭了一处起火。");
             }
         }
         for (ReconPlane plane : this.planes) {
@@ -2379,7 +2383,8 @@ public class BattleInstance {
     }
 
     /** 取走本 tick 结算完的命中事件。 */
-    public record TorpedoLaunch(long id, int attackerId, double startX, double startY,
+    public record TorpedoLaunch(java.util.UUID ownerId, long id, int attackerId,
+                                double startX, double startY,
                                 double dirX, double dirY, double rangeM, double speedMps,
                                 String weaponId) {
     }
@@ -2387,14 +2392,53 @@ public class BattleInstance {
     private final List<TorpedoLaunch> pendingTorpedoLaunches = new ArrayList<>();
 
     private void addTorpedoLaunchEvent(TorpedoProjectile torp) {
-        this.pendingTorpedoLaunches.add(new TorpedoLaunch(torp.getId(), torp.getAttackerId(),
-                torp.getX(), torp.getY(), torp.getDirX(), torp.getDirY(),
+        this.pendingTorpedoLaunches.add(new TorpedoLaunch(torp.getOwnerId(), torp.getId(),
+                torp.getAttackerId(), torp.getX(), torp.getY(), torp.getDirX(), torp.getDirY(),
                 torp.getMaxRangeM(), torp.getSpeedMps(), torp.getWeaponId()));
     }
 
     public List<TorpedoLaunch> drainTorpedoLaunches() {
         List<TorpedoLaunch> out = new ArrayList<>(this.pendingTorpedoLaunches);
         this.pendingTorpedoLaunches.clear();
+        return out;
+    }
+
+    private final java.util.Set<Long> revealedTorpedoesA = new java.util.HashSet<>();
+    private final java.util.Set<Long> revealedTorpedoesB = new java.util.HashSet<>();
+
+    /** 敌方视角：鱼雷第一次进入该玩家的弱发现距离时返回揭示事件。 */
+    public List<TorpedoLaunch> drainEnemyTorpedoReveals(UUID viewer) {
+        List<TorpedoLaunch> out = new ArrayList<>();
+        java.util.Set<Long> revealed = viewer.equals(this.playerA)
+                ? this.revealedTorpedoesA : this.revealedTorpedoesB;
+        for (TorpedoProjectile torp : this.torpedoes) {
+            if (torp.getDelayTicks() > 0 || torp.getOwnerId().equals(viewer)
+                    || revealed.contains(torp.getId())) {
+                continue;
+            }
+            WeaponProfile profile = WeaponCatalog.get(torp.getWeaponId());
+            double weak = profile == null ? 2900.0D : profile.torpedoWeakDetectM();
+            double minDist = Double.MAX_VALUE;
+            for (Ship ship : this.ships) {
+                if (ship.isAlive() && ship.getOwnerId().equals(viewer)) {
+                    double d = Math.hypot(ship.getPosX() - torp.getX(),
+                            ship.getPosY() - torp.getY());
+                    if (d < minDist) {
+                        minDist = d;
+                    }
+                }
+            }
+            if (minDist <= weak) {
+                revealed.add(torp.getId());
+                double remaining = torp.getMaxRangeM() - torp.getTraveledM();
+                if (remaining > 1.0D) {
+                    out.add(new TorpedoLaunch(torp.getOwnerId(), torp.getId(),
+                            torp.getAttackerId(), torp.getX(), torp.getY(),
+                            torp.getDirX(), torp.getDirY(), remaining,
+                            torp.getSpeedMps(), torp.getWeaponId()));
+                }
+            }
+        }
         return out;
     }
 

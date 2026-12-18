@@ -370,25 +370,37 @@ public class Ship {
         return this.fires.size();
     }
 
-    /** 每 tick 更新起火；返回 true 表示烧到弹药库、已经殉爆沉没。 */
-    public boolean tickFires(double dt) {
+    /** 每 tick 更新起火；返回 0=无事件，1=有火被扑灭，2=烧到弹药库殉爆。 */
+    public int tickFires(long ticks, double dt) {
         if (!this.alive || this.fires.isEmpty()) {
-            return false;
+            return 0;
         }
-        boolean detonated = false;
+        int event = 0;
+        double crewFrac = this.maxHp <= 0.0D ? 0.0D : this.hp / this.maxHp;
+        double eff = crewFrac < 0.3D ? 0.0D : (crewFrac < 0.5D ? 0.4D : (crewFrac < 0.7D ? 0.7D : 1.0D));
         for (int i = this.fires.size() - 1; i >= 0; i--) {
             double[] f = this.fires.get(i);
             f[2] -= dt * 20.0D;
             this.damage(this.maxHp * 0.0005D * dt);
+            boolean extinguished = eff > 0.0D && ticks - (long) f[1] >= 160L
+                    && this.shipRandom.nextDouble() < this.dcPower * eff * dt * 0.015D;
+            if (extinguished) {
+                this.fires.remove(i);
+                if (event == 0) {
+                    event = 1;
+                }
+                continue;
+            }
             if (f[2] <= 0.0D) {
                 this.fires.remove(i);
                 if (f[0] > 0.5D && this.alive) {
                     this.sink();
-                    detonated = true;
+                    event = 2;
+                    break;
                 }
             }
         }
-        return detonated;
+        return event;
     }
 
     public double getModuleHp(int index) {

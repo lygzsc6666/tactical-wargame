@@ -834,13 +834,22 @@ var TORP_SPEEDS = { 20000: 48, 30000: 42, 40000: 36 };
       cx /= n; cy /= n;
       var speedKts = TORP_SPEEDS[torpRange] || 48;
       var speedMps = speedKts * 0.514444;
-      var dist = Math.hypot(tgt.x - cx, tgt.y - cy);
-      var t = dist / Math.max(1, speedMps);
       var hr = (tgt.heading || 0) * Math.PI / 180;
       var vx = Math.sin(hr) * (tgt.speed || 0);
       var vy = -Math.cos(hr) * (tgt.speed || 0);
-      var leadX = tgt.x + vx * t;
-      var leadY = tgt.y + vy * t;
+      // 逐舰提前量：每艘舰按自己的位置、到目标的距离、+平均 0.75 秒出雷延迟计算
+      var leadX = 0, leadY = 0, leadCount = 0;
+      var shipLeads = [];
+      for (var li = 0; li < world.ships.length; li++) {
+        var ls = world.ships[li];
+        if (!ls.mine || selected.indexOf(ls.id) < 0) continue;
+        var ldist = Math.hypot(tgt.x - ls.x, tgt.y - ls.y);
+        var lt = ldist / Math.max(1, speedMps) + 0.75;
+        var lpx = tgt.x + vx * lt, lpy = tgt.y + vy * lt;
+        leadX += lpx; leadY += lpy; leadCount++;
+        shipLeads.push([lpx, lpy]);
+      }
+      if (leadCount > 0) { leadX /= leadCount; leadY /= leadCount; } else { leadX = tgt.x; leadY = tgt.y; }
       var lx = worldToScreenX(leadX), ly = worldToScreenY(leadY);
       ctx.strokeStyle = 'rgba(255,210,90,0.9)';
       ctx.lineWidth = 1.2;
@@ -851,6 +860,14 @@ var TORP_SPEEDS = { 20000: 48, 30000: 42, 40000: 36 };
       ctx.moveTo(lx - 20, ly); ctx.lineTo(lx + 20, ly);
       ctx.moveTo(lx, ly - 20); ctx.lineTo(lx, ly + 20);
       ctx.stroke();
+      // 每艘舰的预计提前点（小圈）
+      ctx.strokeStyle = 'rgba(255,225,130,0.55)';
+      for (var lj = 0; lj < shipLeads.length; lj++) {
+        var slx = worldToScreenX(shipLeads[lj][0]), sly = worldToScreenY(shipLeads[lj][1]);
+        ctx.beginPath();
+        ctx.arc(slx, sly, 3, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       var sx = worldToScreenX(cx), sy = worldToScreenY(cy);
       var base = Math.atan2(ly - sy, lx - sx);
       var reach = Math.min(worldToScreenX(cx + torpRange) - sx, 260);
@@ -864,7 +881,7 @@ var TORP_SPEEDS = { 20000: 48, 30000: 42, 40000: 36 };
       ctx.stroke();
       ctx.fillStyle = '#ffd770';
       ctx.font = '11px Consolas';
-      ctx.fillText('预估提前量', lx + 16, ly - 14);
+      ctx.fillText('逐舰预估提前量（平均）', lx + 16, ly - 14);
     }
     if ((torpAimX || torpAimY) && n > 0) {
       var sx2 = worldToScreenX(cx), sy2 = worldToScreenY(cy);

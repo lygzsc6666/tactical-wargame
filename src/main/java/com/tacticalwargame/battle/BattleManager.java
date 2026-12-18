@@ -98,21 +98,35 @@ public final class BattleManager {
         }
     }
 
+    private static S2C_ShellFiredPacket buildTorpedoPacket(BattleInstance.TorpedoLaunch launch) {
+        double endX = launch.startX() + launch.dirX() * launch.rangeM();
+        double endY = launch.startY() + launch.dirY() * launch.rangeM();
+        int ticks = (int) Math.ceil(launch.rangeM() / Math.max(0.5D, launch.speedMps()) * 20.0D);
+        com.tacticalwargame.core.combat.WeaponProfile tp =
+                com.tacticalwargame.combat.WeaponCatalog.get(launch.weaponId());
+        double weak = tp == null ? 2900.0D : tp.torpedoWeakDetectM();
+        double strong = tp == null ? 1015.0D : tp.torpedoStrongDetectM();
+        double wake = tp == null ? 1.0D : tp.torpedoWakeScale();
+        return new S2C_ShellFiredPacket(launch.id(), launch.attackerId(),
+                launch.startX(), launch.startY(), endX, endY, Math.max(1, ticks), true, null,
+                weak, strong, wake);
+    }
+
     private static void drainTorpedoLaunches(MinecraftServer server, BattleInstance instance) {
+        // 发射包只发给发射方；敌方在鱼雷进入弱发现距离时才收到揭示包
         for (BattleInstance.TorpedoLaunch launch : instance.drainTorpedoLaunches()) {
-            double endX = launch.startX() + launch.dirX() * launch.rangeM();
-            double endY = launch.startY() + launch.dirY() * launch.rangeM();
-            int ticks = (int) Math.ceil(launch.rangeM() / Math.max(0.5D, launch.speedMps()) * 20.0D);
-            com.tacticalwargame.core.combat.WeaponProfile tp =
-                    com.tacticalwargame.combat.WeaponCatalog.get(launch.weaponId());
-            double weak = tp == null ? 2900.0D : tp.torpedoWeakDetectM();
-            double strong = tp == null ? 1015.0D : tp.torpedoStrongDetectM();
-            double wake = tp == null ? 1.0D : tp.torpedoWakeScale();
-            S2C_ShellFiredPacket packet = new S2C_ShellFiredPacket(launch.id(), launch.attackerId(),
-                    launch.startX(), launch.startY(), endX, endY, Math.max(1, ticks), true, null,
-                    weak, strong, wake);
-            sendTo(server, instance.getPlayerA(), packet);
-            sendTo(server, instance.getPlayerB(), packet);
+            S2C_ShellFiredPacket packet = buildTorpedoPacket(launch);
+            if (launch.ownerId().equals(instance.getPlayerA())) {
+                sendTo(server, instance.getPlayerA(), packet);
+            } else if (launch.ownerId().equals(instance.getPlayerB())) {
+                sendTo(server, instance.getPlayerB(), packet);
+            }
+        }
+        for (BattleInstance.TorpedoLaunch reveal : instance.drainEnemyTorpedoReveals(instance.getPlayerA())) {
+            sendTo(server, instance.getPlayerA(), buildTorpedoPacket(reveal));
+        }
+        for (BattleInstance.TorpedoLaunch reveal : instance.drainEnemyTorpedoReveals(instance.getPlayerB())) {
+            sendTo(server, instance.getPlayerB(), buildTorpedoPacket(reveal));
         }
     }
 
