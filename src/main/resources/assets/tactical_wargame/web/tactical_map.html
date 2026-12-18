@@ -644,14 +644,25 @@ var TORP_SPEEDS = { 20000: 48, 30000: 42, 40000: 36 };
         var startSx = worldToScreenX(sh.sx), startSy = worldToScreenY(sh.sy);
         var pathDx = headSx - startSx, pathDy = headSy - startSy;
         var pathLen = Math.hypot(pathDx, pathDy) || 1;
-        var tailPx = Math.min(Math.max(30, viewH * 0.004) * zoom * (0.55 + 0.45 * wScale), pathLen);
+        var tailPx = Math.min(Math.max(30, viewH * 0.004) * zoom, pathLen);
         var tailSx = headSx - pathDx / pathLen * tailPx;
         var tailSy = headSy - pathDy / pathLen * tailPx;
         var zoomW = Math.max(0.75, Math.min(1.5, zoom * 0.6 + 0.4));
-        var mainWakeW = Math.max(1.2, 2.6 * Math.max(0.55, wScale) * zoomW);
+        var mainWakeW = Math.max(1.2, 2.4 * Math.max(0.55, wScale) * zoomW);
         ctx.lineCap = 'round';
-        // 参考项目的青白色尾迹；只用航迹表示鱼雷，不画白点
-        ctx.strokeStyle = wakeOnly ? 'rgba(153, 230, 230, 0.28)' : 'rgba(153, 230, 230, 0.95)';
+        // 柔光底
+        ctx.strokeStyle = wakeOnly ? 'rgba(120, 220, 225, 0.05)' : 'rgba(120, 220, 225, 0.14)';
+        ctx.lineWidth = mainWakeW * 3.0;
+        ctx.beginPath();
+        ctx.moveTo(tailSx, tailSy);
+        ctx.lineTo(headSx, headSy);
+        ctx.stroke();
+        // 参考项目的青白色尾迹：尾端渐隐、头部更亮；只用航迹表示鱼雷，不画白点
+        var wakeGrad = ctx.createLinearGradient(tailSx, tailSy, headSx, headSy);
+        wakeGrad.addColorStop(0, 'rgba(153, 230, 230, 0)');
+        wakeGrad.addColorStop(0.35, wakeOnly ? 'rgba(153, 230, 230, 0.10)' : 'rgba(153, 230, 230, 0.38)');
+        wakeGrad.addColorStop(1, wakeOnly ? 'rgba(170, 240, 242, 0.32)' : 'rgba(185, 248, 250, 0.98)');
+        ctx.strokeStyle = wakeGrad;
         ctx.lineWidth = mainWakeW;
         ctx.beginPath();
         ctx.moveTo(tailSx, tailSy);
@@ -1649,6 +1660,7 @@ var TORP_SPEEDS = { 20000: 48, 30000: 42, 40000: 36 };
     }
     shells.push({
       id: json.id || 0,
+      attackerId: json.attackerId || 0,
       torpedo: !!json.torpedo,
       weakM: json.weakM || 0,
       strongM: json.strongM || 0,
