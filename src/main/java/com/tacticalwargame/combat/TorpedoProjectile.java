@@ -14,8 +14,8 @@ public class TorpedoProjectile {
 
     private double x;
     private double y;
-    private final double dirX;
-    private final double dirY;
+    private double dirX;
+    private double dirY;
     private final double speedMps;
     private final double maxRangeM;
     private final double depthM;
@@ -23,6 +23,10 @@ public class TorpedoProjectile {
     private double traveledM;
     private boolean expired;
     private int delayTicks;
+    private double launchMountX = 0.5D;
+    private double launchMountY = 0.0D;
+    private double launchTubeOffsetM = 0.0D;
+    private double launchRelativeBearingDeg = 0.0D;
 
     public TorpedoProjectile(long id, int attackerId, java.util.UUID ownerId, String weaponId,
                              long salvoId, double startX, double startY,
@@ -53,6 +57,32 @@ public class TorpedoProjectile {
         if (this.delayTicks > 0) {
             this.delayTicks--;
         }
+    }
+
+    /** 记录发射管几何：到发射时按舰船当前位置/航向重新计算起点和方向。 */
+    public void setLaunchGeometry(double mountFracX, double mountFracY, double tubeOffsetM,
+                                  double relativeBearingDeg) {
+        this.launchMountX = mountFracX;
+        this.launchMountY = mountFracY;
+        this.launchTubeOffsetM = tubeOffsetM;
+        this.launchRelativeBearingDeg = relativeBearingDeg;
+    }
+
+    /** 按舰船当前姿态定位发射管并把角度转成世界方向。 */
+    public void launchFromShip(com.tacticalwargame.ship.Ship launcher) {
+        if (launcher == null) {
+            return;
+        }
+        double h = Math.toRadians(launcher.getHeading());
+        double fx = Math.sin(h), fy = -Math.cos(h);
+        double bx = Math.cos(h), by = Math.sin(h);
+        double along = (this.launchMountX - 0.5D) * launcher.getHullLength();
+        double lat = this.launchMountY * launcher.getBeamWidth() * 0.5D + this.launchTubeOffsetM;
+        this.x = launcher.getPosX() + fx * along + bx * lat;
+        this.y = launcher.getPosY() + fy * along + by * lat;
+        double a = Math.toRadians(launcher.getHeading() + this.launchRelativeBearingDeg);
+        this.dirX = Math.sin(a);
+        this.dirY = -Math.cos(a);
     }
 
     /** @return true 表示到达最大航程，应移除 */

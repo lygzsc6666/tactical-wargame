@@ -733,6 +733,7 @@ public class BattleInstance {
             if (torp.getDelayTicks() > 0) {
                 torp.decrementDelay();
                 if (torp.getDelayTicks() == 0) {
+                    torp.launchFromShip(this.shipById(torp.getAttackerId()));
                     this.addTorpedoLaunchEvent(torp);
                 }
                 continue;
@@ -1673,7 +1674,8 @@ public class BattleInstance {
                     for (int ti = 0; ti < tubes; ti++) {
                         double off = (ti - (tubes - 1) / 2.0D) * 2.4D;
                         tubeStarts.add(new double[]{mx + torpBX * off, my + torpBY * off,
-                                ti, tubes, em, eligibleCount, originalMount, mountAngle});
+                                ti, tubes, em, eligibleCount, originalMount, mountAngle,
+                                off, mount[0], mount[1]});
                     }
                 }
                 if (tubeStarts.isEmpty()) {
@@ -1740,9 +1742,18 @@ public class BattleInstance {
                     dirX = Math.sin(spreadRad) * dirLen0;
                     dirY = -Math.cos(spreadRad) * dirLen0;
                     int delayTicks = shipFireDelay + (int) Math.round(tubeIdx) * 20;
+                    double tubeOffM = 0.0D, mountFracX = 0.5D, mountFracY = 0.0D;
+                    if (i < tubeStarts.size()) {
+                        tubeOffM = tubeStarts.get(i)[8];
+                        mountFracX = tubeStarts.get(i)[9];
+                        mountFracY = tubeStarts.get(i)[10];
+                    }
                     TorpedoProjectile torp = new TorpedoProjectile(this.nextTorpedoId++, attacker.getId(),
                             owner, profile.id(), salvoId, startX, startY,
                             dirX, dirY, speedMps, torpRange, depth, profile.explosiveMass(), delayTicks);
+                    torp.setLaunchGeometry(mountFracX, mountFracY, tubeOffM,
+                            baseAng - attacker.getHeading() + torpSpreadDeg);
+                    torp.launchFromShip(attacker);
                     this.torpedoes.add(torp);
                     if (delayTicks == 0) {
                         this.addTorpedoLaunchEvent(torp);
