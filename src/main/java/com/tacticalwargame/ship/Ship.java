@@ -30,6 +30,7 @@ public class Ship {
     private double beltArmor;
     private java.util.List<double[]> deckLayers = new java.util.ArrayList<>();
     private java.util.List<double[]> beltZones = new java.util.ArrayList<>();
+    private java.util.List<double[]> magazineArmorZones = new java.util.ArrayList<>();
     private double beltIncline = 0.0D;
     private java.util.List<Double> turretPositions = new java.util.ArrayList<>();
     private double ctPosition = 0.0D;
@@ -194,6 +195,15 @@ public class Ship {
     /** 每段：{from, to, armor, incline}。 */
     public java.util.List<double[]> getBeltZones() {
         return this.beltZones;
+    }
+
+    public void setMagazineArmorZones(java.util.List<double[]> zones) {
+        this.magazineArmorZones = zones == null ? new java.util.ArrayList<>() : zones;
+    }
+
+    /** 弹药库装甲区，每段：{from, to, armor, incline}。 */
+    public java.util.List<double[]> getMagazineArmorZones() {
+        return this.magazineArmorZones;
     }
 
     public void setInternalModules(java.util.List<String[]> modules) {

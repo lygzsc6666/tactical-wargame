@@ -274,7 +274,7 @@
                        "deckArmor":  28.6,
                        "beltArmor":  63.5,
                        "turretArmor":  7.62,
-                       "citadelStart":  0.13,
+                       "citadelStart":  0.3,
                        "citadelEnd":  0.86,
                        "ctArmor":  51,
                        "armorFactor":  1,
@@ -419,8 +419,8 @@
                        "deckArmor":  25.4,
                        "beltArmor":  57.15,
                        "turretArmor":  25,
-                       "citadelStart":  0.14,
-                       "citadelEnd":  0.82,
+                       "citadelStart":  0.29,
+                       "citadelEnd":  0.71,
                        "armorFactor":  1,
                        "crewCount":  328,
                        "deckHeight":  3.66,
@@ -445,8 +445,8 @@
                        "upperBeltIncline":  0,
                        "beltZones":  [
                                          {
-                                             "from":  0.14,
-                                             "to":  0.82,
+                                             "from":  0.29,
+                                             "to":  0.71,
                                              "armor":  57.15,
                                              "incline":  10,
                                              "height":  4.15
@@ -478,7 +478,23 @@
                                                  "arcFrom":  -150,
                                                  "arcTo":  150
                                              }
-                                         ]
+                                         ],
+                       "magazineArmorZones":  [
+                                                  {
+                                                      "from":  0.14,
+                                                      "to":  0.26,
+                                                      "armor":  57.15,
+                                                      "incline":  10,
+                                                      "height":  4.15
+                                                  },
+                                                  {
+                                                      "from":  0.7,
+                                                      "to":  0.82,
+                                                      "armor":  57.15,
+                                                      "incline":  10,
+                                                      "height":  4.15
+                                                  }
+                                              ]
                    },
                    {
                        "modelId":  "takao",
@@ -602,7 +618,23 @@
                                                  "arcFrom":  -165,
                                                  "arcTo":  -15
                                              }
-                                         ]
+                                         ],
+                       "magazineArmorZones":  [
+                                                  {
+                                                      "from":  0.22,
+                                                      "to":  0.32,
+                                                      "armor":  102,
+                                                      "incline":  12,
+                                                      "height":  3.5
+                                                  },
+                                                  {
+                                                      "from":  0.68,
+                                                      "to":  0.78,
+                                                      "armor":  102,
+                                                      "incline":  12,
+                                                      "height":  3.5
+                                                  }
+                                              ]
                    },
                    {
                        "modelId":  "kingo",
@@ -716,7 +748,23 @@
                                       ],
                        "torpedoMounts":  [
 
-                                         ]
+                                         ],
+                       "magazineArmorZones":  [
+                                                  {
+                                                      "from":  0.2,
+                                                      "to":  0.28,
+                                                      "armor":  203,
+                                                      "incline":  3,
+                                                      "height":  2
+                                                  },
+                                                  {
+                                                      "from":  0.68,
+                                                      "to":  0.84,
+                                                      "armor":  203,
+                                                      "incline":  3,
+                                                      "height":  2
+                                                  }
+                                              ]
                    }
                ]
 }

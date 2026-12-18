@@ -207,6 +207,13 @@ public class ShipModelDef {
         return this.beltZones;
     }
 
+    /** 弹药库专用装甲分段（单独类别，厚度沿用原装甲）。 */
+    private java.util.List<BeltZone> magazineArmorZones = new java.util.ArrayList<>();
+
+    public java.util.List<BeltZone> getMagazineArmorZones() {
+        return this.magazineArmorZones;
+    }
+
     /** 水平装甲层（从上到下）。 */
     public static class DeckLayer {
         private double thickness = 0.0D;

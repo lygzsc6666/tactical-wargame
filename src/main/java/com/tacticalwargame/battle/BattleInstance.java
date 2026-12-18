@@ -406,6 +406,12 @@ public class BattleInstance {
                     zone.getArmor(), zone.getIncline(), zone.getHeight()});
         }
         ship.setBeltZones(beltZones);
+        java.util.List<double[]> magazineArmorZones = new java.util.ArrayList<>();
+        for (com.tacticalwargame.ship.ShipModelDef.BeltZone zone : model.getMagazineArmorZones()) {
+            magazineArmorZones.add(new double[]{zone.getFrom(), zone.getTo(),
+                    zone.getArmor(), zone.getIncline(), zone.getHeight()});
+        }
+        ship.setMagazineArmorZones(magazineArmorZones);
         ship.setBeltIncline(model.getBeltIncline());
         ship.setModules(model.getTurretPositions(), model.getCtPosition(),
                 model.getTurretArmor(), model.getCtArmor());
@@ -912,6 +918,15 @@ public class BattleInstance {
         double alongForHit = target.alongFraction(shell.getImpactX(), shell.getImpactY());
         boolean insideCitadelForHit = target.getCitadelEnd() <= target.getCitadelStart()
                 || (alongForHit >= target.getCitadelStart() && alongForHit <= target.getCitadelEnd());
+        double[] magazineZoneForHit = null;
+        for (double[] mz : target.getMagazineArmorZones()) {
+            if (alongForHit >= mz[0] && alongForHit <= mz[1]) {
+                magazineZoneForHit = mz;
+                break;
+            }
+        }
+        boolean inMagazineArmor = magazineZoneForHit != null;
+        boolean protectedForDeck = insideCitadelForHit || inMagazineArmor;
 
         // 水平方向：判断命中舰艏 / 舰艉 / 舷侧
         double inDx = shell.getImpactX() - shell.getStartX();
@@ -936,7 +951,7 @@ public class BattleInstance {
         double beltIncline = 0.0D;
         if (deckHit) {
             aspect = "甲板";
-            armorMm = insideCitadelForHit ? target.getDeckArmor() : 12.0D;
+            armorMm = protectedForDeck ? target.getDeckArmor() : 12.0D;
         } else {
             aspect = along > 0.86D ? "舰艏" : (along < -0.86D ? "舰艉" : "舷侧");
             double entryHeight = shell.getEntryHeight();
@@ -948,6 +963,10 @@ public class BattleInstance {
             if (upperZone) {
                 armorMm = target.getUpperBeltArmor();
                 beltIncline = target.getUpperBeltIncline();
+            } else if (inMagazineArmor) {
+                // 弹药库专用装甲区：优先于普通舷侧装甲
+                armorMm = magazineZoneForHit[2];
+                beltIncline = magazineZoneForHit[3];
             } else if (!target.getBeltZones().isEmpty()) {
                 if (insideCitadelForHit && target.getBeltArmor() > 0.0D) {
                     // 装甲盒内、水线带以下：用主带 beltArmor（金刚 203 mm）
@@ -1041,7 +1060,7 @@ public class BattleInstance {
             }
         }
         // 多层水平装甲：逐层消耗穿深
-        if (deckHit && insideCitadelForHit && !target.getDeckLayers().isEmpty()) {
+        if (deckHit && protectedForDeck && !target.getDeckLayers().isEmpty()) {
             double remaining = pen.penMm();
             double cos = Math.cos(Math.toRadians(Math.min(85.0D, Math.max(0.0D, fallAngle))));
             double cumulative = 0.0D;
