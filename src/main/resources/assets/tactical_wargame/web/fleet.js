@@ -138,6 +138,7 @@
       if (!state.selected.hasOwnProperty(id)) continue;
       var ship = shipById(id);
       if (!ship) continue;
+      let rid = id;
       any = true;
 
       var row = document.createElement('div');
@@ -161,12 +162,12 @@
       for (var pct = 10; pct <= 100; pct += 10) {
         var opt = document.createElement('option');
         opt.value = String(pct); opt.textContent = pct + '%';
-        if (pct === (state.ammo[id] || 100)) opt.selected = true;
+        if (pct === (state.ammo[rid] || 100)) opt.selected = true;
         ammoSel.appendChild(opt);
       }
       ammoSel.addEventListener('click', function (ev) { ev.stopPropagation(); });
       ammoSel.addEventListener('change', function (ev) {
-        state.ammo[id] = Number(this.value) || 100;
+        state.ammo[rid] = Number(this.value) || 100;
         ev.stopPropagation();
       });
       var ammoLbl = document.createElement('span');
@@ -180,7 +181,7 @@
       row.appendChild(ammoSel);
       row.addEventListener('click', function (ev) {
         if (ev.target === ammoSel || ammoSel.contains(ev.target)) return;
-        removeShip(id);
+        removeShip(rid);
       });
       selectedEl.appendChild(row);
     }
