@@ -24,6 +24,16 @@ public interface TacticalMapView {
         onShellFiredFrom(attackerId, startX, startY, targetX, targetY, flightTicks, torpedo);
     }
 
+    default void onShellFiredCurve(long id, int attackerId, double startX, double startY,
+                                   double targetX, double targetY, int flightTicks,
+                                   boolean torpedo, float[] curve) {
+        onShellFiredCurve(attackerId, startX, startY, targetX, targetY, flightTicks, torpedo, curve);
+    }
+
+    default void onShellImpact(long id, double x, double y, boolean hit, double damage) {
+        onShellImpact(x, y, hit, damage);
+    }
+
     void onShellImpact(double x, double y, boolean hit, double damage);
 
     /** 战斗日志文本。 */

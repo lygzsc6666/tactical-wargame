@@ -1605,6 +1605,8 @@ var TORP_SPEEDS = { 20000: 48, 30000: 42, 40000: 36 };
       }
     }
     shells.push({
+      id: json.id || 0,
+      torpedo: !!json.torpedo,
       sx: json.startX, sy: json.startY,
       tx: json.targetX, ty: json.targetY,
       start: performance.now(),
@@ -1625,6 +1627,22 @@ var TORP_SPEEDS = { 20000: 48, 30000: 42, 40000: 36 };
 
   window.spawnImpact = function (json) {
     if (!json) return;
+    // 按 id 找对应弹体
+    if (json.id) {
+      for (var si = 0; si < shells.length; si++) {
+        var shId = shells[si];
+        if (shId.id === json.id) {
+          if (shId.torpedo) {
+            // 鱼雷命中/消失：立即移除可视弹体
+            shells.splice(si, 1);
+          } else {
+            shId.pendingImpact = json;
+            return;
+          }
+          break;
+        }
+      }
+    }
     // 落点到达：若对应炮弹还在飞，把水花挂到炮弹上，等它落地再显示
     for (var si = 0; si < shells.length; si++) {
       var sh0 = shells[si];

@@ -641,6 +641,52 @@ public class TacticalMapWebScreen extends Screen implements CefMessageRouterHand
     }
 
     @Override
+    public void onShellFiredCurve(long id, int attackerId, double startX, double startY,
+                                 double targetX, double targetY, int flightTicks, boolean torpedo,
+                                 float[] curve) {
+        if (this.browser == null) {
+            return;
+        }
+        JsonObject json = new JsonObject();
+        json.addProperty("id", id);
+        json.addProperty("attackerId", attackerId);
+        json.addProperty("startX", startX);
+        json.addProperty("startY", startY);
+        json.addProperty("targetX", targetX);
+        json.addProperty("targetY", targetY);
+        json.addProperty("flightTicks", flightTicks);
+        json.addProperty("torpedo", torpedo);
+        if (curve != null) {
+            com.google.gson.JsonArray curveArray = new com.google.gson.JsonArray();
+            for (float v : curve) {
+                curveArray.add(v);
+            }
+            json.add("curve", curveArray);
+        }
+        try {
+            this.browser.executeJavaScript("window.spawnShell(" + json + ");", "", 0);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    @Override
+    public void onShellImpact(long id, double x, double y, boolean hit, double damage) {
+        if (this.browser == null) {
+            return;
+        }
+        JsonObject json = new JsonObject();
+        json.addProperty("id", id);
+        json.addProperty("x", x);
+        json.addProperty("y", y);
+        json.addProperty("hit", hit);
+        json.addProperty("damage", damage);
+        try {
+            this.browser.executeJavaScript("window.spawnImpact(" + json + ");", "", 0);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    @Override
     public void onShellImpact(double x, double y, boolean hit, double damage) {
         if (this.browser == null) {
             return;

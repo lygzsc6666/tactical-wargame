@@ -150,7 +150,7 @@ public final class ClientPacketHandlers {
                 msg.startX(), msg.startY(), msg.targetX(), msg.targetY(),
                 msg.flightTicks(), gameTime, msg.torpedo()));
         if (Minecraft.getInstance().screen instanceof TacticalMapView view) {
-            view.onShellFiredCurve(msg.attackerId(), msg.startX(), msg.startY()
+            view.onShellFiredCurve(msg.shellId(), msg.attackerId(), msg.startX(), msg.startY()
                     , msg.targetX(), msg.targetY(), msg.flightTicks(), msg.torpedo(), msg.curve());
         }
     }
@@ -158,7 +158,7 @@ public final class ClientPacketHandlers {
     public static void handleShellImpact(S2C_ShellImpactPacket msg) {
         ClientBattleState.removeShell(msg.shellId());
         if (Minecraft.getInstance().screen instanceof TacticalMapView view) {
-            view.onShellImpactPacket(msg);
+            view.onShellImpact(msg.shellId(), msg.x(), msg.y(), msg.hit(), msg.damage());
         }
     }
 
