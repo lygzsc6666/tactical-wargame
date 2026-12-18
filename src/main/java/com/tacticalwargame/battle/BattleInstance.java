@@ -1647,14 +1647,19 @@ public class BattleInstance {
                 double aimDeg = Math.toDegrees(Math.atan2(centerX - attacker.getPosX(),
                         -(centerY - attacker.getPosY())));
                 double rel = ((aimDeg - attacker.getHeading()) % 360.0D + 540.0D) % 360.0D - 180.0D;
+                java.util.List<double[]> eligibleMounts = new java.util.ArrayList<>();
                 for (double[] mount : attacker.getTorpedoMounts()) {
                     double arcFrom = mount[3], arcTo = mount[4];
                     boolean inArc = arcFrom <= arcTo
                             ? (rel >= arcFrom && rel <= arcTo)
                             : (rel >= arcFrom || rel <= arcTo);
-                    if (!inArc) {
-                        continue;
+                    if (inArc) {
+                        eligibleMounts.add(mount);
                     }
+                }
+                int eligibleCount = eligibleMounts.size();
+                for (int em = 0; em < eligibleCount; em++) {
+                    double[] mount = eligibleMounts.get(em);
                     double along = (mount[0] - 0.5D) * attacker.getHullLength();
                     double lat = mount[1] * attacker.getBeamWidth() * 0.5D;
                     double mx = attacker.getPosX() + torpFX * along + torpBX * lat;
@@ -1662,7 +1667,8 @@ public class BattleInstance {
                     int tubes = Math.max(1, (int) Math.round(mount[2]));
                     for (int ti = 0; ti < tubes; ti++) {
                         double off = (ti - (tubes - 1) / 2.0D) * 1.2D;
-                        tubeStarts.add(new double[]{mx + torpBX * off, my + torpBY * off, ti, tubes});
+                        tubeStarts.add(new double[]{mx + torpBX * off, my + torpBY * off,
+                                ti, tubes, em, eligibleCount});
                     }
                 }
                 if (tubeStarts.isEmpty()) {
@@ -1711,15 +1717,18 @@ public class BattleInstance {
                     }
                     double startX = attacker.getPosX();
                     double startY = attacker.getPosY();
-                    double tubeIdx = 0.0D, tubeCnt = 1.0D;
+                    double tubeIdx = 0.0D, tubeCnt = 1.0D, mountIdx = 0.0D, mountCnt = 1.0D;
                     if (i < tubeStarts.size()) {
                         startX = tubeStarts.get(i)[0];
                         startY = tubeStarts.get(i)[1];
                         tubeIdx = tubeStarts.get(i)[2];
                         tubeCnt = tubeStarts.get(i)[3];
+                        mountIdx = tubeStarts.get(i)[4];
+                        mountCnt = tubeStarts.get(i)[5];
                     }
                     double baseAng = Math.toDegrees(Math.atan2(dirX, -dirY));
-                    double torpSpreadDeg = (tubeIdx - (tubeCnt - 1.0D) * 0.5D) * 0.4D;
+                    double torpSpreadDeg = (tubeIdx - (tubeCnt - 1.0D) * 0.5D) * 0.15D
+                            + (mountIdx - (mountCnt - 1.0D) * 0.5D) * 0.5D;
                     double spreadRad = Math.toRadians(baseAng + torpSpreadDeg);
                     double dirLen0 = Math.hypot(dirX, dirY);
                     dirX = Math.sin(spreadRad) * dirLen0;
