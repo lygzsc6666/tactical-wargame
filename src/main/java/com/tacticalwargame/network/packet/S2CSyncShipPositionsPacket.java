@@ -45,9 +45,12 @@ public class S2CSyncShipPositionsPacket {
             int torpedoAmmo = buf.readVarInt();
             boolean ai = buf.readBoolean();
             int vis = buf.readVarInt();
-            list.add(new ShipSnapshot(id, modelId, mine, x, y, heading, speed, grounded, hullLength,
+            ShipSnapshot snap = new ShipSnapshot(id, modelId, mine, x, y, heading, speed, grounded, hullLength,
                     hasTarget, targetX, targetY, hp, maxHp,
-                    mainGunCooldown, mainGunAmmo, torpedoAmmo, ai, vis, buoyancy, floodRate));
+                    mainGunCooldown, mainGunAmmo, torpedoAmmo, ai, vis, buoyancy, floodRate);
+            snap.setFireCount(buf.readVarInt());
+            snap.setTorpedoWeaponId(buf.readUtf(64));
+            list.add(snap);
         }
         this.ships = list;
     }
@@ -76,6 +79,8 @@ public class S2CSyncShipPositionsPacket {
             buf.writeVarInt(ship.getTorpedoAmmo());
             buf.writeBoolean(ship.isAi());
             buf.writeVarInt(ship.getVisibility());
+            buf.writeVarInt(ship.getFireCount());
+            buf.writeUtf(ship.getTorpedoWeaponId() == null ? "" : ship.getTorpedoWeaponId(), 64);
         }
     }
 

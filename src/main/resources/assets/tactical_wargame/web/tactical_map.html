@@ -304,7 +304,17 @@
   var weaponMode = 'MAIN_GUN';
 var torpOpen = false, torpAimMode = false, torpAimX = 0, torpAimY = 0, torpDragActive = false;
 var torpDepth = 4, torpRange = 20000, torpTargetId = -1;
-var TORP_SPEEDS = { 20000: 48, 30000: 42, 40000: 36 };
+var TORP_PROFILES = {
+  type93_torpedo: { name: '九三式', ranges: [[20000, 48], [30000, 42], [40000, 36]], depths: [2,4,6,8,10,12,16] },
+  type93_torpedo3: { name: '九三式', ranges: [[20000, 48], [30000, 42], [40000, 36]], depths: [2,4,6,8,10,12,16] },
+  mk15_torpedo: { name: 'Mk15', ranges: [[5500, 45], [12500, 33.5]], depths: [2,4,6,8,10] }
+};
+var torpCurrentProfile = 'type93_torpedo';
+function torpSpeedForRange(rangeM) {
+  var prof = TORP_PROFILES[torpCurrentProfile] || TORP_PROFILES.type93_torpedo;
+  for (var i = 0; i < prof.ranges.length; i++) if (prof.ranges[i][0] === rangeM) return prof.ranges[i][1];
+  return 48;
+}
   var aimMode = false;
   var mouseX = 0, mouseY = 0;
   var camAnim = null;
@@ -553,6 +563,27 @@ var TORP_SPEEDS = { 20000: 48, 30000: 42, 40000: 36 };
         ctx.fill();
       }
       ctx.restore();
+
+      // 起火火焰叠层
+      if (ship.fire > 0 && !ship.wreck) {
+        var flick = 0.75 + 0.25 * Math.sin(now / 80 + (ship.id || 0));
+        var fx = sx + len * 0.22, fy = sy - len * 0.28;
+        ctx.fillStyle = 'rgba(255,90,20,0.95)';
+        ctx.beginPath();
+        ctx.moveTo(fx - 5, fy + 4);
+        ctx.quadraticCurveTo(fx - 6, fy - 4 * flick, fx - 1, fy - 9 * flick);
+        ctx.quadraticCurveTo(fx + 2, fy - 2, fx + 5, fy - 6 * flick);
+        ctx.quadraticCurveTo(fx + 8, fy + 3, fx + 4, fy + 4);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(255,230,90,0.95)';
+        ctx.beginPath();
+        ctx.moveTo(fx - 2, fy + 3);
+        ctx.quadraticCurveTo(fx - 2, fy - 2 * flick, fx + 1, fy - 5 * flick);
+        ctx.quadraticCurveTo(fx + 4, fy + 1, fx + 2, fy + 3);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ffd770'; ctx.font = '11px Microsoft YaHei';
+        ctx.fillText('火' + ship.fire, sx + len * 0.35, sy - len * 0.45);
+      }
 
       // 选中 / 目标环
       if (selected.indexOf(ship.id) >= 0) {
@@ -832,7 +863,7 @@ var TORP_SPEEDS = { 20000: 48, 30000: 42, 40000: 36 };
     }
     if (tgt && n > 0) {
       cx /= n; cy /= n;
-      var speedKts = TORP_SPEEDS[torpRange] || 48;
+      var speedKts = torpSpeedForRange(torpRange);
       var speedMps = speedKts * 0.514444;
       var hr = (tgt.heading || 0) * Math.PI / 180;
       var vx = Math.sin(hr) * (tgt.speed || 0);
@@ -1287,10 +1318,39 @@ var TORP_SPEEDS = { 20000: 48, 30000: 42, 40000: 36 };
         }
       }
       torpTargetId = sel.value ? Number(sel.value) : -1;
+      // 按选中舰实际鱼雷型号切换射程/航速/定深选项
+      var detectedTorp = '';
+      for (var ti5 = 0; ti5 < world.ships.length; ti5++) {
+        var ss5 = world.ships[ti5];
+        if (ss5.mine && selected.indexOf(ss5.id) >= 0 && ss5.torpType) { detectedTorp = ss5.torpType; break; }
+      }
+      if (!detectedTorp || !TORP_PROFILES[detectedTorp]) {
+        detectedTorp = detectedTorp && detectedTorp.indexOf('mk15') >= 0 ? 'mk15_torpedo' : 'type93_torpedo';
+      }
+      torpCurrentProfile = detectedTorp;
+      var tprof = TORP_PROFILES[torpCurrentProfile];
+      var rsel = document.getElementById('torpRange');
+      rsel.innerHTML = '';
+      for (var ri = 0; ri < tprof.ranges.length; ri++) {
+        var ro = document.createElement('option');
+        ro.value = String(tprof.ranges[ri][0]);
+        ro.textContent = (tprof.ranges[ri][0] / 1000) + ' km / ' + tprof.ranges[ri][1] + ' 节';
+        rsel.appendChild(ro);
+      }
+      torpRange = Number(rsel.value);
+      var dsel = document.getElementById('torpDepth');
+      dsel.innerHTML = '';
+      for (var di = 0; di < tprof.depths.length; di++) {
+        var dop = document.createElement('option');
+        dop.value = String(tprof.depths[di]); dop.textContent = tprof.depths[di] + ' m';
+        dsel.appendChild(dop);
+      }
+      torpDepth = tprof.depths.indexOf(torpDepth) >= 0 ? torpDepth : (tprof.depths.indexOf(4) >= 0 ? 4 : tprof.depths[0]);
+      dsel.value = String(torpDepth);
       torpAimX = 0; torpAimY = 0;
       torpAimMode = false;
       document.getElementById('torpStatus').textContent = selected.length
-        ? ('出雷舰 ' + selected.length + ' 艘') : '先选择己方舰船';
+        ? ('出雷舰 ' + selected.length + ' 艘 · ' + tprof.name) : ('先选择己方舰船 · ' + tprof.name);
     }
     needsRedraw = true;
   });

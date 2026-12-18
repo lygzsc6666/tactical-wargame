@@ -418,6 +418,8 @@ public class BattleInstance {
         ship.setModules(model.getTurretPositions(), model.getCtPosition(),
                 model.getTurretArmor(), model.getCtArmor());
         ship.setArmorFactor(model.getArmorFactor());
+        ship.setArmorType(model.getArmorType());
+        ship.setArmorObliquityBonus(model.getArmorObliquityBonus());
         java.util.List<String[]> internalModules = new java.util.ArrayList<>();
         for (com.tacticalwargame.ship.ShipModelDef.InternalModule module : model.getInternalModules()) {
             internalModules.add(new String[]{module.getType(),
@@ -1175,7 +1177,10 @@ public class BattleInstance {
                         Math.min(85.0D, sideIncidence)));
             }
         }
-        armorMm *= target.getArmorFactor();        CombatMath.Penetration pen = CombatMath.penetration(hitProfile, shell.getImpactSpeed(),
+        double obliquityAngle = deckHit ? Math.min(85.0D, fallAngle + target.getDeckIncline())
+                : sideIncidence;
+        armorMm *= target.getArmorFactor() * target.obliquityArmorFactor(obliquityAngle);
+        CombatMath.Penetration pen = CombatMath.penetration(hitProfile, shell.getImpactSpeed(),
                 fallAngle, deckHit, armorMm);
         // 有实测穿深表时优先查表
         double tableDistance = Math.hypot(target.getPosX() - shell.getStartX(),
@@ -2579,7 +2584,7 @@ public class BattleInstance {
             double snapMaxHp = vis >= 4 ? ship.getMaxHp() : 0.0D;
             double snapBuoyancy = vis >= 4 ? ship.getBuoyancy() : 0.0D;
             double snapFlood = vis >= 4 ? ship.getFloodRate() : 0.0D;
-            out.add(new ShipSnapshot(ship.getId(), snapModel, mine,
+            ShipSnapshot snap = new ShipSnapshot(ship.getId(), snapModel, mine,
                     ship.getPosX(), ship.getPosY(), ship.getHeading(), ship.getSpeed(),
                     ship.isGrounded(this.ticks), ship.getHullLength(),
                     showTarget, showTarget ? ship.getFormationTargetX() : 0.0D,
@@ -2588,7 +2593,10 @@ public class BattleInstance {
                     vis >= 4 ? ship.getMainGunCooldown() : 0,
                     vis >= 4 ? ship.getMainGunAmmo() : 0,
                     vis >= 4 ? ship.getTorpedoAmmo() : 0,
-                    ship.isAi(), vis, snapBuoyancy, snapFlood));
+                    ship.isAi(), vis, snapBuoyancy, snapFlood);
+            snap.setFireCount(vis >= 4 ? ship.getFireCount() : 0);
+            snap.setTorpedoWeaponId(vis >= 4 ? ship.getTorpedoWeaponId() : "");
+            out.add(snap);
         }
         return out;
     }

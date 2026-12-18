@@ -29,6 +29,8 @@ public class ShipSnapshot {
     private final int torpedoAmmo;
     private final boolean ai;
     private final int visibility;
+    private int fireCount;
+    private String torpedoWeaponId = "";
 
     public ShipSnapshot(int id, String modelId, boolean mine, double x, double y,
                         double heading, double speed, boolean grounded, double hullLength,
@@ -149,6 +151,22 @@ public class ShipSnapshot {
 
     public int getVisibility() {
         return this.visibility;
+    }
+
+    public int getFireCount() {
+        return this.fireCount;
+    }
+
+    public void setFireCount(int fireCount) {
+        this.fireCount = Math.max(0, fireCount);
+    }
+
+    public String getTorpedoWeaponId() {
+        return this.torpedoWeaponId == null ? "" : this.torpedoWeaponId;
+    }
+
+    public void setTorpedoWeaponId(String torpedoWeaponId) {
+        this.torpedoWeaponId = torpedoWeaponId == null ? "" : torpedoWeaponId;
     }
 
     public boolean isAi() {

@@ -38,6 +38,8 @@ public class Ship {
     private double turretArmor = 0.0D;
     private double ctArmor = 0.0D;
     private double armorFactor = 1.0D;
+    private String armorType = "";
+    private double armorObliquityBonus = 0.0D;
     private java.util.List<String[]> internalModules = new java.util.ArrayList<>();
     private double[][] hullPolygon = new double[0][];
     private java.util.List<double[]> moduleHp = new java.util.ArrayList<>();
@@ -476,6 +478,28 @@ public class Ship {
         return this.armorFactor;
     }
 
+    public void setArmorType(String armorType) {
+        this.armorType = armorType == null ? "" : armorType;
+    }
+
+    public String getArmorType() {
+        return this.armorType;
+    }
+
+    public void setArmorObliquityBonus(double bonus) {
+        this.armorObliquityBonus = Math.max(0.0D, bonus);
+    }
+
+    public double getArmorObliquityBonus() {
+        return this.armorObliquityBonus;
+    }
+
+    /** 大倾角时表面硬化/均质装甲的细修正系数：30° 以下无修正，之后线性到 85° 的 +obliquityBonus。 */
+    public double obliquityArmorFactor(double incidenceDeg) {
+        double t = Math.max(0.0D, Math.min(1.0D, (incidenceDeg - 30.0D) / 55.0D));
+        return 1.0D + this.armorObliquityBonus * t;
+    }
+
     public void setModules(java.util.List<Double> turrets, double ctPos, double turretArmor, double ctArmor) {
         this.turretPositions = turrets == null ? new java.util.ArrayList<>() : turrets;
         this.turretHp = new java.util.ArrayList<>();
@@ -844,6 +868,15 @@ public class Ship {
             }
         }
         return null;
+    }
+
+    public String getTorpedoWeaponId() {
+        for (WeaponProfile weapon : this.weapons) {
+            if (weapon.isTorpedo()) {
+                return weapon.id();
+            }
+        }
+        return "";
     }
 
     public int ammoOf(String weaponId) {

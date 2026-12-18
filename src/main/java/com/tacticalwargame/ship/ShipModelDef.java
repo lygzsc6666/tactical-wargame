@@ -319,6 +319,18 @@ public class ShipModelDef {
         return this.deckIncline;
     }
 
+    /** 装甲类型标签（展示用）与斜角修正：入射角超过 30° 后线性增加，最高 +armorObliquityBonus。 */
+    private String armorType = "";
+    private double armorObliquityBonus = 0.0D;
+
+    public String getArmorType() {
+        return this.armorType;
+    }
+
+    public double getArmorObliquityBonus() {
+        return this.armorObliquityBonus;
+    }
+
     /** 损管力度（漏水系数/模块修复的每秒百分比）。 */
     private double dcPower = 2.0D;
 

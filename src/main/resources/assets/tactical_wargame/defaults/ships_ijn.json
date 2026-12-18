@@ -320,7 +320,9 @@
                                           ]
                                       ],
                        "dcPower":  2,
-                       "deckIncline":  0
+                       "deckIncline":  0,
+                       "armorType":  "软钢",
+                       "armorObliquityBonus":  0
                    },
                    {
                        "modelId":  "kitakami",
@@ -557,7 +559,9 @@
                                           ]
                                       ],
                        "dcPower":  2.1,
-                       "deckIncline":  0
+                       "deckIncline":  0,
+                       "armorType":  "NVNC 匀质",
+                       "armorObliquityBonus":  0.03
                    },
                    {
                        "modelId":  "夕张",
@@ -738,7 +742,9 @@
                                           ]
                                       ],
                        "dcPower":  2.1,
-                       "deckIncline":  0
+                       "deckIncline":  0,
+                       "armorType":  "NVNC 匀质",
+                       "armorObliquityBonus":  0.04
                    },
                    {
                        "modelId":  "takao",
@@ -953,7 +959,9 @@
                                               0.022522
                                           ]
                                       ],
-                       "dcPower":  2.3
+                       "dcPower":  2.3,
+                       "armorType":  "NVNC 匀质",
+                       "armorObliquityBonus":  0.06
                    },
                    {
                        "modelId":  "kingo",
@@ -1175,7 +1183,9 @@
                                           ]
                                       ],
                        "dcPower":  2.5,
-                       "deckIncline":  0
+                       "deckIncline":  0,
+                       "armorType":  "VC 表面硬化",
+                       "armorObliquityBonus":  0.12
                    }
                ]
 }

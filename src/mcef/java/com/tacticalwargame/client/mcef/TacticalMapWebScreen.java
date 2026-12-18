@@ -527,6 +527,8 @@ public class TacticalMapWebScreen extends Screen implements CefMessageRouterHand
             item.addProperty("torpAmmo", ship.getTorpedoAmmo());
             item.addProperty("wreck", ship.isWreck());
             item.addProperty("grounded", ship.isGrounded());
+            item.addProperty("fire", ship.getFireCount());
+            item.addProperty("torpType", ship.getTorpedoWeaponId());
             ships.add(item);
         }
         com.tacticalwargame.map.MapConfig map = ClientBattleState.map();

@@ -37,6 +37,8 @@ public class ClientShip {
     private int torpedoAmmo;
     private boolean ai;
     private int visibility;
+    private int fireCount;
+    private String torpedoWeaponId = "";
 
     private long updatedAt;
     private boolean wreck;
@@ -67,6 +69,8 @@ public class ClientShip {
         this.torpedoAmmo = snapshot.getTorpedoAmmo();
         this.ai = snapshot.isAi();
         this.visibility = snapshot.getVisibility();
+        this.fireCount = snapshot.getFireCount();
+        this.torpedoWeaponId = snapshot.getTorpedoWeaponId();
         this.updatedAt = now;
     }
 
@@ -91,6 +95,8 @@ public class ClientShip {
         this.torpedoAmmo = snapshot.getTorpedoAmmo();
         this.ai = snapshot.isAi();
         this.visibility = snapshot.getVisibility();
+        this.fireCount = snapshot.getFireCount();
+        this.torpedoWeaponId = snapshot.getTorpedoWeaponId();
         this.updatedAt = now;
     }
 
@@ -201,6 +207,14 @@ public class ClientShip {
 
     public int getVisibility() {
         return this.visibility;
+    }
+
+    public int getFireCount() {
+        return this.fireCount;
+    }
+
+    public String getTorpedoWeaponId() {
+        return this.torpedoWeaponId;
     }
 
     public boolean isAi() {
