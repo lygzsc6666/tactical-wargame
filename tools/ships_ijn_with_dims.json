@@ -197,21 +197,27 @@
                                                    "from":  0.1,
                                                    "to":  0.24,
                                                    "heightFrom":  -1.8,
-                                                   "heightTo":  1.3
+                                                   "heightTo":  1.3,
+                                                   "lateralFrom":  -0.3,
+                                                   "lateralTo":  0.3
                                                },
                                                {
                                                    "type":  "engine",
                                                    "from":  0.34,
                                                    "to":  0.62,
                                                    "heightFrom":  -1.8,
-                                                   "heightTo":  2.2
+                                                   "heightTo":  2.2,
+                                                   "lateralFrom":  -0.45,
+                                                   "lateralTo":  0.45
                                                },
                                                {
                                                    "type":  "magazine",
                                                    "from":  0.72,
                                                    "to":  0.82,
                                                    "heightFrom":  -1.8,
-                                                   "heightTo":  1.3
+                                                   "heightTo":  1.3,
+                                                   "lateralFrom":  -0.3,
+                                                   "lateralTo":  0.3
                                                }
                                            ],
                        "turretHeight":  2.5,
@@ -313,21 +319,27 @@
                                                    "from":  0.13,
                                                    "to":  0.25,
                                                    "heightFrom":  -2.6,
-                                                   "heightTo":  1.8
+                                                   "heightTo":  1.8,
+                                                   "lateralFrom":  -0.3,
+                                                   "lateralTo":  0.3
                                                },
                                                {
                                                    "type":  "engine",
                                                    "from":  0.3,
                                                    "to":  0.66,
                                                    "heightFrom":  -2.6,
-                                                   "heightTo":  3
+                                                   "heightTo":  3,
+                                                   "lateralFrom":  -0.45,
+                                                   "lateralTo":  0.45
                                                },
                                                {
                                                    "type":  "magazine",
                                                    "from":  0.7,
                                                    "to":  0.86,
                                                    "heightFrom":  -2.6,
-                                                   "heightTo":  1.8
+                                                   "heightTo":  1.8,
+                                                   "lateralFrom":  -0.3,
+                                                   "lateralTo":  0.3
                                                }
                                            ],
                        "torpedoMounts":  [
@@ -471,21 +483,27 @@
                                                    "from":  0.14,
                                                    "to":  0.26,
                                                    "heightFrom":  -2.1,
-                                                   "heightTo":  1.6
+                                                   "heightTo":  1.6,
+                                                   "lateralFrom":  -0.3,
+                                                   "lateralTo":  0.3
                                                },
                                                {
                                                    "type":  "engine",
                                                    "from":  0.34,
                                                    "to":  0.62,
                                                    "heightFrom":  -2.1,
-                                                   "heightTo":  2.6
+                                                   "heightTo":  2.6,
+                                                   "lateralFrom":  -0.45,
+                                                   "lateralTo":  0.45
                                                },
                                                {
                                                    "type":  "magazine",
                                                    "from":  0.7,
                                                    "to":  0.82,
                                                    "heightFrom":  -2.1,
-                                                   "heightTo":  1.6
+                                                   "heightTo":  1.6,
+                                                   "lateralFrom":  -0.3,
+                                                   "lateralTo":  0.3
                                                }
                                            ],
                        "torpedoMounts":  [
@@ -596,21 +614,27 @@
                                                    "from":  0.22,
                                                    "to":  0.32,
                                                    "heightFrom":  -3.5,
-                                                   "heightTo":  3
+                                                   "heightTo":  3,
+                                                   "lateralFrom":  -0.3,
+                                                   "lateralTo":  0.3
                                                },
                                                {
                                                    "type":  "engine",
                                                    "from":  0.4,
                                                    "to":  0.66,
                                                    "heightFrom":  -3.5,
-                                                   "heightTo":  4.5
+                                                   "heightTo":  4.5,
+                                                   "lateralFrom":  -0.45,
+                                                   "lateralTo":  0.45
                                                },
                                                {
                                                    "type":  "magazine",
                                                    "from":  0.68,
                                                    "to":  0.78,
                                                    "heightFrom":  -3.5,
-                                                   "heightTo":  3
+                                                   "heightTo":  3,
+                                                   "lateralFrom":  -0.3,
+                                                   "lateralTo":  0.3
                                                }
                                            ],
                        "torpedoMounts":  [
@@ -705,21 +729,27 @@
                                                    "from":  0.2,
                                                    "to":  0.28,
                                                    "heightFrom":  -5.3,
-                                                   "heightTo":  1
+                                                   "heightTo":  1,
+                                                   "lateralFrom":  -0.3,
+                                                   "lateralTo":  0.3
                                                },
                                                {
                                                    "type":  "engine",
                                                    "from":  0.32,
                                                    "to":  0.62,
                                                    "heightFrom":  -5.3,
-                                                   "heightTo":  2.5
+                                                   "heightTo":  2.5,
+                                                   "lateralFrom":  -0.45,
+                                                   "lateralTo":  0.45
                                                },
                                                {
                                                    "type":  "magazine",
                                                    "from":  0.68,
                                                    "to":  0.84,
                                                    "heightFrom":  -5.3,
-                                                   "heightTo":  1
+                                                   "heightTo":  1,
+                                                   "lateralFrom":  -0.3,
+                                                   "lateralTo":  0.3
                                                }
                                            ],
                        "turretHeight":  4.5,

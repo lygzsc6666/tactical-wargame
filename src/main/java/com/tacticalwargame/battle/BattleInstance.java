@@ -420,7 +420,8 @@ public class BattleInstance {
         for (com.tacticalwargame.ship.ShipModelDef.InternalModule module : model.getInternalModules()) {
             internalModules.add(new String[]{module.getType(),
                     String.valueOf(module.getFrom()), String.valueOf(module.getTo()),
-                    String.valueOf(module.getHeightFrom()), String.valueOf(module.getHeightTo())});
+                    String.valueOf(module.getHeightFrom()), String.valueOf(module.getHeightTo()),
+                    String.valueOf(module.getLateralFrom()), String.valueOf(module.getLateralTo())});
         }
         ship.setInternalModules(internalModules);
         if (model.getCitadelEnd() > model.getCitadelStart()) {
@@ -1209,10 +1210,17 @@ public class BattleInstance {
         double tanFallForModules = Math.tan(Math.toRadians(Math.min(85.0D,
                 Math.max(0.0D, fallAngle))));
         double burstHeight = shell.getEntryHeight() - tanFallForModules * burstTravel;
+        double halfBeamForModule = Math.max(1.0D, target.getBeamWidth() * 0.5D);
+        double entryLatMeters = (shell.getImpactX() - target.getPosX()) * beamX
+                + (shell.getImpactY() - target.getPosY()) * beamY;
+        double entryLatFraction = entryLatMeters / halfBeamForModule;
+        double burstLatFraction = ((burstX - target.getPosX()) * beamX
+                + (burstY - target.getPosY()) * beamY) / halfBeamForModule;
         int entryModule = canHitInternal
-                ? target.internalModuleIndexAt(alongForHit, shell.getEntryHeight()) : -1;
+                ? target.internalModuleIndexAt(alongForHit, shell.getEntryHeight(),
+                        entryLatFraction) : -1;
         int burstModule = canHitInternal && !overpen
-                ? target.internalModuleIndexAt(burstAlong, burstHeight) : -1;
+                ? target.internalModuleIndexAt(burstAlong, burstHeight, burstLatFraction) : -1;
         int internalIndex = overpen ? entryModule : burstModule;
         String internalType = internalIndex >= 0
                 ? target.getInternalModules().get(internalIndex)[0] : null;
@@ -1348,6 +1356,7 @@ public class BattleInstance {
                                 shell.getImpactY() + shellDirY * chord)
                         : burstAlong;
                 double alongPerMeter = (endAlongForModule - alongForHit) / Math.max(0.001D, chord);
+                double latPerMeter = shellDirX * beamX + shellDirY * beamY;
                 for (int mi = 0; mi < target.getInternalModules().size(); mi++) {
                     String[] mm = target.getInternalModules().get(mi);
                     double from = Double.parseDouble(mm[1]);
@@ -1368,9 +1377,24 @@ public class BattleInstance {
                             continue;
                         }
                     }
+                    double modLatFrom = mm.length >= 7 ? Double.parseDouble(mm[5]) * halfBeamForModule : -1000.0D;
+                    double modLatTo = mm.length >= 7 ? Double.parseDouble(mm[6]) * halfBeamForModule : 1000.0D;
+                    if (Math.abs(latPerMeter) < 1.0E-9D) {
+                        if (entryLatMeters < modLatFrom || entryLatMeters > modLatTo) {
+                            continue;
+                        }
+                    } else {
+                        double latA = (modLatFrom - entryLatMeters) / latPerMeter;
+                        double latB = (modLatTo - entryLatMeters) / latPerMeter;
+                        sLo = Math.max(sLo, Math.min(latA, latB));
+                        sHi = Math.min(sHi, Math.max(latA, latB));
+                        if (sHi < sLo - 1.0E-6D) {
+                            continue;
+                        }
+                    }
                     double hLo = shell.getEntryHeight() - tanFallForModules * sHi;
                     double hHi = shell.getEntryHeight() - tanFallForModules * sLo;
-                    if (hHi < modHFrom || hLo > modHTo) {
+                    if (hLo > modHTo || hHi < modHFrom) {
                         continue;
                     }
                     double dmg = moduleKinetic;

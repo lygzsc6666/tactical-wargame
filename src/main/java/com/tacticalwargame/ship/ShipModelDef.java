@@ -51,12 +51,17 @@ public class ShipModelDef {
         /** 内构高度范围（水线以上米，负数为水线以下）；缺省视为全高。 */
         private double heightFrom = -1000.0D;
         private double heightTo = 1000.0D;
+        /** 内构横向范围（相对半宽的 -1~1，0 为中线）；缺省视为全宽。 */
+        private double lateralFrom = -1.0D;
+        private double lateralTo = 1.0D;
 
         public String getType() { return this.type; }
         public double getFrom() { return this.from; }
         public double getTo() { return this.to; }
         public double getHeightFrom() { return this.heightFrom; }
         public double getHeightTo() { return this.heightTo; }
+        public double getLateralFrom() { return this.lateralFrom; }
+        public double getLateralTo() { return this.lateralTo; }
     }
 
     private java.util.List<InternalModule> internalModules = new java.util.ArrayList<>();
