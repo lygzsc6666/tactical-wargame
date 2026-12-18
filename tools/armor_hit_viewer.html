@@ -42,7 +42,7 @@
 </head>
 <body>
 <h1>炮弹 → 装甲 → 爆炸点</h1>
-<div class="sub">离线可视化工具（不进入模组 / 不打包进 jar） · 数据快照：0.74.127 · 规则：当前 <code>BattleInstance.resolveImpact</code> + <code>PenetrationTables</code> + <code>BallisticsTable</code></div>
+<div class="sub">离线可视化工具（不进入模组 / 不打包进 jar） · 数据快照：0.74.128 · 规则：当前 <code>BattleInstance.resolveImpact</code> + <code>PenetrationTables</code> + <code>BallisticsTable</code></div>
 <div class="layout">
   <aside class="controls">
     <label>炮弹</label>
@@ -197,13 +197,8 @@ function lookupTable(table, d) {
 }
 
 // ---------------------------------------------------------------- 穿深表（PenetrationTables.java 移植）
-function interpolation(entry, distance, incidenceDeg) {
-  if (!entry || !entry.ranges || entry.ranges.length === 0) return -1;
-  let curve = entry.p0;
-  if (incidenceDeg >= 45) curve = entry.p60;
-  else if (incidenceDeg >= 15) curve = entry.p30;
+function curveValue(entry, curve, d) {
   if (!curve || curve.length !== entry.ranges.length) return -1;
-  const d = Math.max(0, distance);
   if (d <= entry.ranges[0]) return curve[0];
   for (let i = 1; i < entry.ranges.length; i++) {
     if (d <= entry.ranges[i]) {
@@ -213,6 +208,17 @@ function interpolation(entry, distance, incidenceDeg) {
     }
   }
   return curve[curve.length - 1];
+}
+function interpolation(entry, distance, incidenceDeg) {
+  if (!entry || !entry.ranges || entry.ranges.length === 0) return -1;
+  const d = Math.max(0, distance);
+  const v0 = curveValue(entry, entry.p0, d), v30 = curveValue(entry, entry.p30, d), v60 = curveValue(entry, entry.p60, d);
+  if (v0 < 0 || v30 < 0 || v60 < 0) return -1;
+  const angle = Math.max(0, Math.min(89, incidenceDeg));
+  if (angle <= 30) return v0 + (v30 - v0) * (angle / 30);
+  if (angle <= 60) return v30 + (v60 - v30) * ((angle - 30) / 30);
+  const factor = Math.cos(angle * Math.PI / 180) / Math.cos(60 * Math.PI / 180);
+  return v60 * Math.max(0, factor);
 }
 function ricochetChance(entry, angleDeg) {
   if (!entry || !entry.ricochetAngle || entry.ricochetAngle <= 0) return 0;
@@ -395,7 +401,7 @@ function computeHit(state) {
         if (atMax[2] > 1) kinetic *= Math.pow(impactSpeed / atMax[2], 1.2);
       }
       total = kinetic;
-      ricochetChancePct = deckHit ? 0 : ricochetChance(entry, fallAngle) * 100;
+      ricochetChancePct = ricochetChance(entry, incidence) * 100;
       bounced = ricochetChancePct >= 100;
       penetrated = !bounced && total >= effectiveForPen;
       partial = !penetrated && !bounced && total >= effectiveForPen * 0.7;
@@ -438,7 +444,7 @@ function computeHit(state) {
 
   // 横向舱壁（游戏新增）
   let bulkhit = null;
-  if (!deckHit) {
+  if (!deckHit && !insideCit && !inMag) {
     const zones = [];
     if (ship.citadelEnd > ship.citadelStart && (ship.beltArmor || 0) > 0) {
       zones.push({ label: '装甲盒端面舱壁', from: ship.citadelStart, to: ship.citadelEnd, armor: ship.beltArmor, incline: ship.beltIncline || 0 });

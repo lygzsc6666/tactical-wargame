@@ -99,21 +99,11 @@ public final class PenetrationTables {
         return (angleDeg - start) / (end - start);
     }
 
-    /** 插值：返回动能穿深；没有数据返回 -1。 */
-    public static double kineticPen(Entry entry, double distance, double incidenceDeg) {
-        if (entry == null || entry.ranges == null || entry.ranges.length == 0) {
-            return -1.0D;
-        }
-        double[] curve = entry.p0;
-        if (incidenceDeg >= 45.0D) {
-            curve = entry.p60;
-        } else if (incidenceDeg >= 15.0D) {
-            curve = entry.p30;
-        }
+    /** 按距离在某一条角度曲线上插值；数据无效返回 -1。 */
+    private static double curveValue(Entry entry, double[] curve, double d) {
         if (curve == null || curve.length != entry.ranges.length) {
             return -1.0D;
         }
-        double d = Math.max(0.0D, distance);
         if (d <= entry.ranges[0]) {
             return curve[0];
         }
@@ -125,5 +115,31 @@ public final class PenetrationTables {
             }
         }
         return curve[curve.length - 1];
+    }
+
+    /**
+     * 插值：返回动能穿深；没有数据返回 -1。
+     * 0~30°、30~60° 线性插值；超过 60° 不再套用 p60，而是按 cos(入射)/cos(60) 连续衰减。
+     */
+    public static double kineticPen(Entry entry, double distance, double incidenceDeg) {
+        if (entry == null || entry.ranges == null || entry.ranges.length == 0) {
+            return -1.0D;
+        }
+        double d = Math.max(0.0D, distance);
+        double v0 = curveValue(entry, entry.p0, d);
+        double v30 = curveValue(entry, entry.p30, d);
+        double v60 = curveValue(entry, entry.p60, d);
+        if (v0 < 0.0D || v30 < 0.0D || v60 < 0.0D) {
+            return -1.0D;
+        }
+        double angle = Math.max(0.0D, Math.min(89.0D, incidenceDeg));
+        if (angle <= 30.0D) {
+            return v0 + (v30 - v0) * (angle / 30.0D);
+        }
+        if (angle <= 60.0D) {
+            return v30 + (v60 - v30) * ((angle - 30.0D) / 30.0D);
+        }
+        double factor = Math.cos(Math.toRadians(angle)) / Math.cos(Math.toRadians(60.0D));
+        return v60 * Math.max(0.0D, factor);
     }
 }

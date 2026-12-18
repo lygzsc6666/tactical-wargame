@@ -1049,9 +1049,9 @@ public class BattleInstance {
                 }
                 // 动能击穿只看动能；爆炸穿甲另由 blastPenetrated 判定
                 double total = kinetic;
-                double ricochetChance = deckHit ? 0.0D
-                        : com.tacticalwargame.combat.PenetrationTables
-                        .ricochetChance(penTable, fallAngle);
+                // 跳弹按实际入射角（甲板为 90°−落角，舷侧为合成水平入射角）
+                double ricochetChance = com.tacticalwargame.combat.PenetrationTables
+                        .ricochetChance(penTable, incidence);
                 boolean ricochet = ricochetChance >= 1.0D
                         || (ricochetChance > 0.0D && this.random.nextDouble() < ricochetChance);
                 double effective = pen.effectiveArmorMm();
@@ -1060,8 +1060,8 @@ public class BattleInstance {
                 pen = new CombatMath.Penetration(penetrated, partial, ricochet, total, effective);
             }
         }
-        // 横向舱壁：从装甲盒/弹药库区外侧沿舰长方向穿入时，先判定端面装甲
-        if (!deckHit) {
+        // 横向舱壁：仅当入舰点在装甲盒/弹药库保护范围之外时，检查进入端面
+        if (!deckHit && !insideCitadelForHit && !inMagazineArmor) {
             double bdx = shell.getWaterX() - shell.getStartX();
             double bdy = shell.getWaterY() - shell.getStartY();
             double bl = Math.max(1.0E-6D, Math.hypot(bdx, bdy));
