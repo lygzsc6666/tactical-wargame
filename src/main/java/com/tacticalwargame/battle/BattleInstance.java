@@ -227,6 +227,9 @@ public class BattleInstance {
                 double px = anchor.x - i * 500.0D;
                 double[] safe = battle.shrinkIntoWater(px, anchor.y, anchor.x, anchor.y);
                 if (safe == null) {
+                    safe = battle.findFallbackWater(anchor.x, anchor.y);
+                }
+                if (safe == null) {
                     continue;
                 }
                 battle.ships.add(battle.createShip(modelId, player, safe[0], safe[1], 90.0D));
@@ -446,12 +449,41 @@ public class BattleInstance {
 
             double[] safe = shrinkIntoWater(anchor.x + offsetX, anchor.y + offsetY, anchor.x, anchor.y);
             if (safe == null) {
+                safe = this.findFallbackWater(anchor.x, anchor.y);
+            }
+            if (safe == null) {
                 this.warnings.add("编队位 (" + Math.round(anchor.x + offsetX) + ", "
                         + Math.round(anchor.y + offsetY) + ") 落在岛屿内，已跳过 1 艘 " + modelId);
                 continue;
             }
             this.ships.add(this.createShip(modelId, owner, safe[0], safe[1], heading));
         }
+    }
+
+    /** 出生点兜底：指定位置不行时，在锚点周围逐圈找远离已有舰船的水面。 */
+    private double[] findFallbackWater(double anchorX, double anchorY) {
+        for (int ring = 1; ring <= 20; ring++) {
+            double radius = ring * 200.0D;
+            for (int k = 0; k < 24; k++) {
+                double a = Math.PI * 2.0D * k / 24.0D;
+                double px = anchorX + Math.cos(a) * radius;
+                double py = anchorY + Math.sin(a) * radius;
+                if (MapGeometry.isPointInAnyIsland(this.map, px, py)) {
+                    continue;
+                }
+                boolean tooClose = false;
+                for (Ship other : this.ships) {
+                    if (Math.hypot(other.getPosX() - px, other.getPosY() - py) < 120.0D) {
+                        tooClose = true;
+                        break;
+                    }
+                }
+                if (!tooClose) {
+                    return new double[]{px, py};
+                }
+            }
+        }
+        return null;
     }
 
     private double[] shrinkIntoWater(double x, double y, double anchorX, double anchorY) {
