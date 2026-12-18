@@ -25,6 +25,19 @@ Minecraft **1.20.1 / Forge 47.x** 的联机海战兵棋。
 
 
 
+## 安装（必读）
+
+**必须同时安装 MCEF 依赖，否则只有旧版 Java 回退界面（功能不全）。**
+
+1. 客户端：**Minecraft 1.20.1 + Forge 47.x**（实测 47.4.26），Java 17。
+2. 从 [Release v0.74.138](https://github.com/lygzsc6666/tactical-wargame/releases/tag/v0.74.138) 下载两个文件并都放进实例的 `mods/`：
+   - `tactical_wargame-0.74.138-mcef.jar`（本模组）
+   - `mcef-forge-2.1.6-1.20.1.jar`（必需依赖）
+3. 首次启动联网：MCEF 会自动下载 CEF/Chromium 原生库（约 250 MB）到 `mods/mcef-libraries/`；下载源 `https://mcef-download.cinemamod.com`。
+4. Windows 10/11 与 Linux（glibc ≥ 2.31，x86_64/arm64）均支持；Linux 上同样需要两个 jar。
+5. 如果 MCEF 初始化失败：在游戏里执行 `/mcefui` 可切回旧版 Java 界面（但没有带弹量选择、动态鱼雷面板、起火 UI 等新功能）。网络不对或 MCEF 初始化失败时，MCEF 浏览器界面无法正常使用。
+
+MCEF jar 也随仓库提供在 `libs/mcef/mcef-forge-2.1.6-1.20.1.jar`，源码构建 `gradle build -Pmcef` 可直接使用。
 ## 最新版本：0.74.x「命中、穿甲与毁伤」封版（0.74.138）
 
 > 下面 `0.63.x` 及更早的章节为历史记录；当前版本功能以本节为准。
@@ -192,8 +205,8 @@ gradle build -Pmcef
 if (project.hasProperty('mcef')) {
     dependencies {
         // 本地 jar：ForgeGradle 解析远程 MCEF 仓库会触发 artifactural 崩溃，故改为离线依赖
-        compileOnly files('libs/mcef/mcef-2.1.4-1.20.1.jar')
-        runtimeOnly files('libs/mcef/mcef-forge-2.1.4-1.20.1.jar')
+        compileOnly files('libs/mcef/mcef-forge-2.1.6-1.20.1.jar')
+        runtimeOnly files('libs/mcef/mcef-forge-2.1.6-1.20.1.jar')
     }
     sourceSets.main.java.srcDir 'src/mcef/java'
 }
