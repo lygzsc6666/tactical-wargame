@@ -643,32 +643,33 @@ var TORP_SPEEDS = { 20000: 48, 30000: 42, 40000: 36 };
         var wx = sh.sx + (sh.tx - sh.sx) * wp;
         var wy = sh.sy + (sh.ty - sh.sy) * wp;
         var wsx = worldToScreenX(wx), wsy = worldToScreenY(wy);
-        var tScale = Math.max(0.4, Math.min(2.0, zoom / 0.2));
+        var tScale = Math.max(0.4, Math.min(1.6, 0.45 + zoom * 0.45));
+        var wakeAlpha = 0.35 + 0.65 * Math.min(1, wScale);
         var wg = ctx.createLinearGradient(wsx, wsy, sx, sy);
         wg.addColorStop(0, 'rgba(190, 225, 240, 0)');
-        wg.addColorStop(0.6, 'rgba(210, 235, 245, 0.35)');
-        wg.addColorStop(1, 'rgba(240, 250, 255, 0.85)');
+        wg.addColorStop(0.6, 'rgba(210, 235, 245, ' + (0.28 * wakeAlpha).toFixed(3) + ')');
+        wg.addColorStop(1, 'rgba(240, 250, 255, ' + (0.72 * wakeAlpha).toFixed(3) + ')');
         ctx.strokeStyle = wg;
-        ctx.lineWidth = Math.max(0.8, 2.2 * tScale * wScale);
+        ctx.lineWidth = Math.max(0.5, 1.5 * tScale * wScale);
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(wsx, wsy);
         ctx.lineTo(sx, sy);
         ctx.stroke();
         // 两侧泡沫线
-        ctx.strokeStyle = 'rgba(230, 245, 255, 0.35)';
-        ctx.lineWidth = Math.max(0.4, 1.0 * tScale * wScale);
+        ctx.strokeStyle = 'rgba(230, 245, 255, ' + (0.28 * wakeAlpha).toFixed(3) + ')';
+        ctx.lineWidth = Math.max(0.3, 0.6 * tScale * wScale);
         ctx.beginPath();
-        ctx.moveTo(wsx - 2 * tScale, wsy - 2 * tScale);
-        ctx.lineTo(sx - 2 * tScale, sy - 2 * tScale);
-        ctx.moveTo(wsx + 2 * tScale, wsy + 2 * tScale);
-        ctx.lineTo(sx + 2 * tScale, sy + 2 * tScale);
+        ctx.moveTo(wsx - 1.5 * tScale, wsy - 1.5 * tScale);
+        ctx.lineTo(sx - 1.5 * tScale, sy - 1.5 * tScale);
+        ctx.moveTo(wsx + 1.5 * tScale, wsy + 1.5 * tScale);
+        ctx.lineTo(sx + 1.5 * tScale, sy + 1.5 * tScale);
         ctx.stroke();
         // 弹头：小亮点，无光晕（弱发现时只显示尾流）
         if (!wakeOnly) {
           ctx.fillStyle = 'rgba(240, 250, 255, 0.95)';
           ctx.beginPath();
-          ctx.arc(sx, sy, Math.max(0.8, 1.4 * tScale), 0, Math.PI * 2);
+          ctx.arc(sx, sy, Math.max(0.7, 1.0 * tScale * Math.max(0.5, wScale)), 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.lineCap = 'butt';

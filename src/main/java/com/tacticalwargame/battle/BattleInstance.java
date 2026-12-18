@@ -1671,7 +1671,7 @@ public class BattleInstance {
                     int originalMount = (int) mount[5];
                     double mountAngle = attacker.getTorpedoAngle(originalMount);
                     for (int ti = 0; ti < tubes; ti++) {
-                        double off = (ti - (tubes - 1) / 2.0D) * 1.2D;
+                        double off = (ti - (tubes - 1) / 2.0D) * 2.4D;
                         tubeStarts.add(new double[]{mx + torpBX * off, my + torpBY * off,
                                 ti, tubes, em, eligibleCount, originalMount, mountAngle});
                     }
