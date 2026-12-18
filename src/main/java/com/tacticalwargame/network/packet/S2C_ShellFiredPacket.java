@@ -22,10 +22,20 @@ public class S2C_ShellFiredPacket {
     private final int flightTicks;
     private final boolean torpedo;
     private final float[] curve;
+    private final double weakM;
+    private final double strongM;
+    private final double wakeScale;
 
     public S2C_ShellFiredPacket(long shellId, int attackerId, double startX, double startY,
                                 double targetX, double targetY, int flightTicks, boolean torpedo,
                                 float[] curve) {
+        this(shellId, attackerId, startX, startY, targetX, targetY, flightTicks, torpedo, curve,
+                0.0D, 0.0D, 1.0D);
+    }
+
+    public S2C_ShellFiredPacket(long shellId, int attackerId, double startX, double startY,
+                                double targetX, double targetY, int flightTicks, boolean torpedo,
+                                float[] curve, double weakM, double strongM, double wakeScale) {
         this.shellId = shellId;
         this.attackerId = attackerId;
         this.startX = startX;
@@ -35,6 +45,9 @@ public class S2C_ShellFiredPacket {
         this.flightTicks = flightTicks;
         this.torpedo = torpedo;
         this.curve = curve == null ? new float[]{0.25f, 0.5f, 0.75f, 1.0f} : curve;
+        this.weakM = weakM;
+        this.strongM = strongM;
+        this.wakeScale = wakeScale;
     }
 
     public S2C_ShellFiredPacket(FriendlyByteBuf buf) {
@@ -51,6 +64,9 @@ public class S2C_ShellFiredPacket {
         for (int i = 0; i < this.curve.length; i++) {
             this.curve[i] = buf.readFloat();
         }
+        this.weakM = buf.readDouble();
+        this.strongM = buf.readDouble();
+        this.wakeScale = buf.readDouble();
     }
 
     public void encode(FriendlyByteBuf buf) {
@@ -66,6 +82,9 @@ public class S2C_ShellFiredPacket {
         for (float v : this.curve) {
             buf.writeFloat(v);
         }
+        buf.writeDouble(this.weakM);
+        buf.writeDouble(this.strongM);
+        buf.writeDouble(this.wakeScale);
     }
 
     public long shellId() {
@@ -102,6 +121,18 @@ public class S2C_ShellFiredPacket {
 
     public boolean torpedo() {
         return this.torpedo;
+    }
+
+    public double weakM() {
+        return this.weakM;
+    }
+
+    public double strongM() {
+        return this.strongM;
+    }
+
+    public double wakeScale() {
+        return this.wakeScale;
     }
 
     public static void handle(S2C_ShellFiredPacket msg, Supplier<NetworkEvent.Context> ctxSupplier) {

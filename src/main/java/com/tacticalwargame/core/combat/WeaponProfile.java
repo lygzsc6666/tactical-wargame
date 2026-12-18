@@ -86,6 +86,22 @@ public record WeaponProfile(String id,
         return TorpedoSpecs.maxRange(this.id);
     }
 
+    public double torpedoConcealment() {
+        return TorpedoSpecs.concealment(this.id, 0.5D);
+    }
+
+    public double torpedoWeakDetectM() {
+        return TorpedoSpecs.weakDetectM(this.id, torpedoConcealment());
+    }
+
+    public double torpedoStrongDetectM() {
+        return TorpedoSpecs.strongDetectM(this.id, torpedoConcealment());
+    }
+
+    public double torpedoWakeScale() {
+        return TorpedoSpecs.wakeScale(torpedoConcealment());
+    }
+
     public boolean isTorpedo() {
         return TYPE_TORPEDO.equalsIgnoreCase(this.type);
     }

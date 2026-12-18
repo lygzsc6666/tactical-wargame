@@ -30,6 +30,13 @@ public interface TacticalMapView {
         onShellFiredCurve(attackerId, startX, startY, targetX, targetY, flightTicks, torpedo, curve);
     }
 
+    default void onShellFiredCurve(long id, int attackerId, double startX, double startY,
+                                   double targetX, double targetY, int flightTicks,
+                                   boolean torpedo, float[] curve,
+                                   double weakM, double strongM, double wakeScale) {
+        onShellFiredCurve(id, attackerId, startX, startY, targetX, targetY, flightTicks, torpedo, curve);
+    }
+
     default void onShellImpact(long id, double x, double y, boolean hit, double damage) {
         onShellImpact(x, y, hit, damage);
     }

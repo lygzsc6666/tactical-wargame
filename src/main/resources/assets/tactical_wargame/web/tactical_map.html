@@ -618,6 +618,25 @@ var TORP_SPEEDS = { 20000: 48, 30000: 42, 40000: 36 };
       var sy = worldToScreenY(y);
 
       if (sh.torpedo) {
+        // 敌方鱼雷按与己方舰船的最近距离决定可见性
+        var torpOwn = false;
+        for (var ti2 = 0; ti2 < world.ships.length; ti2++) {
+          var ts2 = world.ships[ti2];
+          if (ts2.id === sh.attackerId && ts2.mine) { torpOwn = true; break; }
+        }
+        var wakeOnly = false;
+        if (!torpOwn) {
+          var minObs = 1e18;
+          for (var ti3 = 0; ti3 < world.ships.length; ti3++) {
+            var obs = world.ships[ti3];
+            if (!obs.mine || obs.wreck) continue;
+            var od = Math.hypot(obs.x - x, obs.y - y);
+            if (od < minObs) minObs = od;
+          }
+          if (minObs > sh.weakM) continue;
+          wakeOnly = minObs > sh.strongM;
+        }
+        var wScale = Math.max(0.3, sh.wakeScale || 1);
         // 鱼雷：水面尾流，不发光的浅色航迹
         var wakeLen = 0.035;
         var wp = Math.max(0, p - wakeLen);
@@ -630,7 +649,7 @@ var TORP_SPEEDS = { 20000: 48, 30000: 42, 40000: 36 };
         wg.addColorStop(0.6, 'rgba(210, 235, 245, 0.35)');
         wg.addColorStop(1, 'rgba(240, 250, 255, 0.85)');
         ctx.strokeStyle = wg;
-        ctx.lineWidth = Math.max(1.2, 2.2 * tScale);
+        ctx.lineWidth = Math.max(0.8, 2.2 * tScale * wScale);
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(wsx, wsy);
@@ -638,18 +657,20 @@ var TORP_SPEEDS = { 20000: 48, 30000: 42, 40000: 36 };
         ctx.stroke();
         // 两侧泡沫线
         ctx.strokeStyle = 'rgba(230, 245, 255, 0.35)';
-        ctx.lineWidth = Math.max(0.6, 1.0 * tScale);
+        ctx.lineWidth = Math.max(0.4, 1.0 * tScale * wScale);
         ctx.beginPath();
         ctx.moveTo(wsx - 2 * tScale, wsy - 2 * tScale);
         ctx.lineTo(sx - 2 * tScale, sy - 2 * tScale);
         ctx.moveTo(wsx + 2 * tScale, wsy + 2 * tScale);
         ctx.lineTo(sx + 2 * tScale, sy + 2 * tScale);
         ctx.stroke();
-        // 弹头：小亮点，无光晕
-        ctx.fillStyle = 'rgba(240, 250, 255, 0.95)';
-        ctx.beginPath();
-        ctx.arc(sx, sy, Math.max(0.8, 1.4 * tScale), 0, Math.PI * 2);
-        ctx.fill();
+        // 弹头：小亮点，无光晕（弱发现时只显示尾流）
+        if (!wakeOnly) {
+          ctx.fillStyle = 'rgba(240, 250, 255, 0.95)';
+          ctx.beginPath();
+          ctx.arc(sx, sy, Math.max(0.8, 1.4 * tScale), 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.lineCap = 'butt';
         continue;
       }
@@ -1643,6 +1664,9 @@ var TORP_SPEEDS = { 20000: 48, 30000: 42, 40000: 36 };
     shells.push({
       id: json.id || 0,
       torpedo: !!json.torpedo,
+      weakM: json.weakM || 0,
+      strongM: json.strongM || 0,
+      wakeScale: json.wakeScale || 1,
       sx: json.startX, sy: json.startY,
       tx: json.targetX, ty: json.targetY,
       start: performance.now(),

@@ -55,7 +55,8 @@
                               10,
                               12,
                               16
-                          ]
+                          ],
+        "torpedoConcealment":  0.85
     },
     {
         "id":  "type3_gun",
@@ -227,7 +228,8 @@
                               6,
                               8,
                               10
-                          ]
+                          ],
+        "torpedoConcealment":  0.35
     },
     {
         "id":  "type93_torpedo3",
@@ -265,7 +267,8 @@
                               10,
                               12,
                               16
-                          ]
+                          ],
+        "torpedoConcealment":  0.85
     },
     {
         "id":  "mk6_406gun",

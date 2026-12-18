@@ -103,8 +103,14 @@ public final class BattleManager {
             double endX = launch.startX() + launch.dirX() * launch.rangeM();
             double endY = launch.startY() + launch.dirY() * launch.rangeM();
             int ticks = (int) Math.ceil(launch.rangeM() / Math.max(0.5D, launch.speedMps()) * 20.0D);
+            com.tacticalwargame.core.combat.WeaponProfile tp =
+                    com.tacticalwargame.combat.WeaponCatalog.get(launch.weaponId());
+            double weak = tp == null ? 2900.0D : tp.torpedoWeakDetectM();
+            double strong = tp == null ? 1015.0D : tp.torpedoStrongDetectM();
+            double wake = tp == null ? 1.0D : tp.torpedoWakeScale();
             S2C_ShellFiredPacket packet = new S2C_ShellFiredPacket(launch.id(), launch.attackerId(),
-                    launch.startX(), launch.startY(), endX, endY, Math.max(1, ticks), true, null);
+                    launch.startX(), launch.startY(), endX, endY, Math.max(1, ticks), true, null,
+                    weak, strong, wake);
             sendTo(server, instance.getPlayerA(), packet);
             sendTo(server, instance.getPlayerB(), packet);
         }

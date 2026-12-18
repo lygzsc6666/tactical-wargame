@@ -2035,7 +2035,8 @@ public class BattleInstance {
 
     /** 取走本 tick 结算完的命中事件。 */
     public record TorpedoLaunch(long id, int attackerId, double startX, double startY,
-                                double dirX, double dirY, double rangeM, double speedMps) {
+                                double dirX, double dirY, double rangeM, double speedMps,
+                                String weaponId) {
     }
 
     private final List<TorpedoLaunch> pendingTorpedoLaunches = new ArrayList<>();
@@ -2043,7 +2044,7 @@ public class BattleInstance {
     private void addTorpedoLaunchEvent(TorpedoProjectile torp) {
         this.pendingTorpedoLaunches.add(new TorpedoLaunch(torp.getId(), torp.getAttackerId(),
                 torp.getX(), torp.getY(), torp.getDirX(), torp.getDirY(),
-                torp.getMaxRangeM(), torp.getSpeedMps()));
+                torp.getMaxRangeM(), torp.getSpeedMps(), torp.getWeaponId()));
     }
 
     public List<TorpedoLaunch> drainTorpedoLaunches() {
