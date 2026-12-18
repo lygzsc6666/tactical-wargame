@@ -606,6 +606,10 @@ function applyImportedModel(index) {
   document.getElementById('hBow').value = bow;
   document.getElementById('hStern').value = stern;
   genHull();
+  // 舰船数据带 hullPoints 时直接使用其多边形轮廓（与游戏一致）
+  if (Array.isArray(m.hullPoints) && m.hullPoints.length >= 3) {
+    hullPts = m.hullPoints.map(function (pt) { return [Number(pt[0]), Number(pt[1])]; });
+  }
   if (m.beltZones || m.beltArmor || m.upperBeltArmor || m.deckArmor
       || m.internalModules || m.turretPositions || m.deckLayers) {
     buildFromModel(m);

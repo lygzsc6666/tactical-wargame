@@ -424,6 +424,7 @@ public class BattleInstance {
                     String.valueOf(module.getLateralFrom()), String.valueOf(module.getLateralTo())});
         }
         ship.setInternalModules(internalModules);
+        ship.setHullPolygon(model.getHullPoints());
         if (model.getCitadelEnd() > model.getCitadelStart()) {
             ship.setCitadel(model.getCitadelStart(), model.getCitadelEnd());
         }
@@ -948,10 +949,78 @@ public class BattleInstance {
         double cosFall = Math.cos(Math.toRadians(Math.max(0.0D, Math.min(90.0D, fallAngle))));
         double sideIncidence = Math.toDegrees(Math.acos(
                 Math.max(0.0D, Math.min(1.0D, cosFall * lateralCos))));
+        // 上层建筑命中：弹道从落水点倒推，检查是否先穿过甲板以上的炮塔/指挥塔命中框
+        boolean superstructureHit = false;
+        String structAspect = null;
+        int structTurretIndex = -1;
+        double structArmor = 0.0D;
+        double scanTan = Math.tan(Math.toRadians(Math.max(0.05D, Math.min(85.0D, fallAngle))));
+        if (fallAngle > 0.1D && scanTan > 0.0001D) {
+            double backDx = shell.getStartX() - shell.getWaterX();
+            double backDy = shell.getStartY() - shell.getWaterY();
+            double backLen = Math.hypot(backDx, backDy);
+            if (backLen > 1.0D) {
+                backDx /= backLen;
+                backDy /= backLen;
+                double maxBoxH = Math.max(target.getTurretHeight(), target.getCtHeight());
+                double sMax = (target.getDeckHeight() + maxBoxH) / scanTan;
+                sMax = Math.min(sMax, 3000.0D);
+                for (double s = sMax; s >= 0.0D; s -= 0.5D) {
+                    double h = s * scanTan;
+                    if (h < target.getDeckHeight()) {
+                        break;
+                    }
+                    if (h > target.getDeckHeight() + maxBoxH + 0.01D) {
+                        continue;
+                    }
+                    double px = shell.getWaterX() + backDx * s;
+                    double py = shell.getWaterY() + backDy * s;
+                    double aF = target.alongFraction(px, py);
+                    if (aF < 0.0D || aF > 1.0D) {
+                        continue;
+                    }
+                    double latM = (px - target.getPosX()) * beamX + (py - target.getPosY()) * beamY;
+                    double halfBeamTarget = target.getBeamWidth() * 0.5D;
+                    if ((target.getTurretArmor() > 0.0D && h <= target.getDeckHeight() + target.getTurretHeight())
+                            && Math.abs((aF - 0.5D) * target.getHullLength() - 0.0D) >= 0.0D) {
+                        for (int ti = 0; ti < target.getTurretPositions().size(); ti++) {
+                            double tp = target.getTurretPositions().get(ti);
+                            if (Math.abs((aF - tp) * target.getHullLength()) < 7.0D
+                                    && Math.abs(latM) < halfBeamTarget * 0.35D) {
+                                superstructureHit = true;
+                                structAspect = "炮塔";
+                                structTurretIndex = ti;
+                                structArmor = target.getTurretArmor();
+                                break;
+                            }
+                        }
+                    }
+                    if (superstructureHit) {
+                        break;
+                    }
+                    if (target.getCtPosition() > 0.0D && target.getCtArmor() > 0.0D
+                            && h <= target.getDeckHeight() + target.getCtHeight()
+                            && Math.abs((aF - target.getCtPosition()) * target.getHullLength()) < 5.0D
+                            && Math.abs(latM) < Math.min(6.0D, halfBeamTarget)) {
+                        superstructureHit = true;
+                        structAspect = "指挥塔";
+                        structArmor = target.getCtArmor();
+                        break;
+                    }
+                }
+            }
+        }
+        if (superstructureHit) {
+            deckHit = false;
+        }
+
         String aspect;
         double armorMm;
         double beltIncline = 0.0D;
-        if (deckHit) {
+        if (superstructureHit) {
+            aspect = structAspect;
+            armorMm = structArmor / Math.cos(Math.toRadians(Math.min(85.0D, sideIncidence)));
+        } else if (deckHit) {
             aspect = "甲板";
             armorMm = protectedForDeck ? target.getDeckArmor() : 12.0D;
         } else {
@@ -995,10 +1064,10 @@ public class BattleInstance {
                     Math.min(85.0D, sideIncidence + beltIncline)));
         }
         // 模块命中：炮塔 / 指挥塔（按高度区分）
-        String moduleName = null;
-        int turretIndex = -1;
+        String moduleName = superstructureHit ? structAspect : null;
+        int turretIndex = superstructureHit ? structTurretIndex : -1;
         boolean aboveDeck = shell.getEntryHeight() > target.getDeckHeight();
-        if (!deckHit && aboveDeck) {
+        if (!superstructureHit && !deckHit && aboveDeck) {
             double len = Math.max(1.0D, target.getHullLength());
             double axial = (alongForHit - 0.5D) * len;
             double lateral = Math.abs((shell.getImpactX() - target.getPosX()) * beamX
@@ -1202,7 +1271,7 @@ public class BattleInstance {
             penText = "未击穿";
         }
         double damageMultiplierModule = 1.0D;
-        boolean canHitInternal = deckHit || shell.getEntryHeight() <= target.getDeckHeight() + 0.01D;
+        boolean canHitInternal = !superstructureHit && (deckHit || shell.getEntryHeight() <= target.getDeckHeight() + 0.01D);
         double burstTravel = Math.min(Math.max(0.0D, travelBeforeBurst), chord);
         double burstX = shell.getImpactX() + shellDirX * burstTravel;
         double burstY = shell.getImpactY() + shellDirY * burstTravel;
@@ -1347,7 +1416,7 @@ public class BattleInstance {
                 shell.getImpactX() + shellDirX * chord,
                 shell.getImpactY() + shellDirY * chord) : burstAlong);
         boolean anyDetonation = false;
-        if (deckHit || shell.getEntryHeight() <= target.getDeckHeight() + 0.01D) {
+        if (!superstructureHit && (deckHit || shell.getEntryHeight() <= target.getDeckHeight() + 0.01D)) {
             if (pen.penetrated()) {
                 // 路径上的模块（沿舰长 + 弹道高度同时匹配）
                 double pathEndTravel = overpen ? chord : burstTravel;

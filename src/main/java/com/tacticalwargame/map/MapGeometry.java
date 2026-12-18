@@ -114,6 +114,22 @@ public final class MapGeometry {
         double dy = y - ship.getPosY();
         double along = dx * fx + dy * fy;
         double lateral = Math.abs(dx * bx + dy * by);
+        double[][] hull = ship.getHullPolygon();
+        if (hull != null && hull.length >= 3) {
+            double xNorm = along / len + 0.5D;
+            double yNorm = lateral / len;
+            boolean inside = false;
+            for (int i = 0, j = hull.length - 1; i < hull.length; j = i++) {
+                double xi = hull[i][0], yi = hull[i][1];
+                double xj = hull[j][0], yj = hull[j][1];
+                boolean crosses = ((yi > yNorm) != (yj > yNorm))
+                        && (xNorm < (xj - xi) * (yNorm - yi) / (yj - yi) + xi);
+                if (crosses) {
+                    inside = !inside;
+                }
+            }
+            return inside;
+        }
         if (Math.abs(along) > len * 0.5D) {
             return false;
         }

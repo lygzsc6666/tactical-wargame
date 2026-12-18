@@ -69,6 +69,12 @@ public class ShipModelDef {
     public java.util.List<InternalModule> getInternalModules() {
         return this.internalModules;
     }
+    /** 舰体多边形（与编辑器 hull.points 相同：x 0艏→1艉，y 以舰长归一化的横向偏移）。 */
+    private double[][] hullPoints = new double[0][];
+
+    public double[][] getHullPoints() {
+        return this.hullPoints;
+    }
 
     /** 鱼雷发射管/发射架：位置（舰长比例 x、半宽比例 y）、管数、射界（相对舰艏角度）。 */
     public static class TorpedoMount {
