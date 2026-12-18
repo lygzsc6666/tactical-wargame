@@ -91,8 +91,8 @@
   <main class="main">
     <div id="verdict" class="verdict"></div>
     <div id="cards" class="cards"></div>
-    <div class="canvasTitle">侧视装甲剖面（横轴沿舰长 0艏→1艉，纵轴高度 0 水线→甲板；点击选择入舰点）</div>
-    <canvas id="sideCanvas" width="1000" height="285"></canvas>
+    <div class="canvasTitle">侧视装甲剖面（色块=装甲区，不是内构；内构画在水下船体内，仅纵向范围；点击选择入舰点）</div>
+    <canvas id="sideCanvas" width="1000" height="255"></canvas>
     <div class="legend" id="armorLegend"></div>
     <div class="canvasTitle">俯视：入舰点 → 舰内行程 → 爆炸点 / 飞出（横向放大示意；点击选择入舰点）</div>
     <canvas id="topCanvas" width="1000" height="250"></canvas>
@@ -582,7 +582,6 @@ function drawSideCanvas(res) {
   ctx.clearRect(0, 0, W, H);
   const plot = { x: 60, y: 20, w: W - 90, h: 150 };
   const maxH = Math.max(0.5, ship.deckHeight || 5);
-  const modY = plot.y + plot.h + 66, modH = 22;
   const topAt = a => plot.y + plot.h - (maxH * (0.3 + 0.7 * hullFactor(ship, a)) / maxH) * plot.h;
   function silhouette() {
     ctx.beginPath();
@@ -626,8 +625,30 @@ function drawSideCanvas(res) {
   ctx.closePath();
   ctx.fillStyle = '#0f2936'; ctx.fill();
   ctx.strokeStyle = '#4e7689'; ctx.lineWidth = 1; ctx.stroke();
-  ctx.fillStyle = '#6f94a6'; ctx.font = '10px Microsoft YaHei'; ctx.textAlign = 'center';
-  ctx.fillText('水下船体（示意，压缩显示）  吃水 ' + (ship.draft || 0) + ' m', plot.x + plot.w / 2, uwTop + uwH * 0.72);
+  // 内构只有纵向范围（无高度数据）：画在水下船体内示意
+  ctx.save();
+  ctx.beginPath();
+  for (let i = 0; i <= 120; i++) {
+    const a = i / 120, x = plot.x + a * plot.w, y = uwTop + uwH * (0.35 + 0.65 * hullFactor(ship, a));
+    if (i === 0) ctx.moveTo(x, uwTop); else ctx.lineTo(x, y);
+  }
+  for (let i = 120; i >= 0; i--) {
+    const a = i / 120, x = plot.x + a * plot.w;
+    ctx.lineTo(x, uwTop);
+  }
+  ctx.closePath();
+  ctx.clip();
+  for (const m of ship.internalModules || []) {
+    const x1 = plot.x + m.from * plot.w, x2 = plot.x + m.to * plot.w;
+    ctx.fillStyle = m.type === 'magazine' ? 'rgba(215,120,58,.92)' : 'rgba(72,144,199,.92)';
+    ctx.fillRect(x1, uwTop + 2, x2 - x1, uwH - 3);
+    ctx.strokeStyle = '#08151d'; ctx.lineWidth = 1; ctx.strokeRect(x1, uwTop + 2, x2 - x1, uwH - 3);
+    ctx.fillStyle = '#fff'; ctx.font = '11px Microsoft YaHei'; ctx.textAlign = 'center';
+    ctx.fillText(modName(m.type), (x1 + x2) / 2, uwTop + uwH * 0.68);
+  }
+  ctx.restore();
+  ctx.fillStyle = '#6f94a6'; ctx.font = '10px Microsoft YaHei'; ctx.textAlign = 'left';
+  ctx.fillText('水下船体示意（压缩） 吃水 ' + (ship.draft || 0) + ' m · 内构仅纵向范围，无高度数据', plot.x + 4, uwTop + uwH + 36);
   // 水线
   ctx.strokeStyle = 'rgba(160,210,235,.75)'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.2;
   ctx.beginPath(); ctx.moveTo(plot.x, plot.y + plot.h); ctx.lineTo(plot.x + plot.w, plot.y + plot.h); ctx.stroke(); ctx.setLineDash([]);
@@ -641,17 +662,6 @@ function drawSideCanvas(res) {
   // 甲板标注
   ctx.fillStyle = '#a9c0cc'; ctx.textAlign = 'left';
   ctx.fillText('甲板装甲 ' + (ship.deckArmor || 0) + ' mm', plot.x + 6, plot.y - 7);
-  // 内构模块条
-  ctx.fillStyle = '#9fb8c5'; ctx.font = '11px Microsoft YaHei'; ctx.textAlign = 'right';
-  ctx.fillText('内构', plot.x - 14, modY + 16);
-  for (const m of ship.internalModules || []) {
-    const x1 = plot.x + m.from * plot.w, x2 = plot.x + m.to * plot.w;
-    ctx.fillStyle = m.type === 'magazine' ? '#b85f34' : '#3e7ba6';
-    ctx.fillRect(x1, modY, x2 - x1, modH);
-    ctx.strokeStyle = '#0b141b'; ctx.lineWidth = 1; ctx.strokeRect(x1, modY, x2 - x1, modH);
-    ctx.fillStyle = '#fff'; ctx.font = '11px Microsoft YaHei'; ctx.textAlign = 'center';
-    ctx.fillText(modName(m.type), (x1 + x2) / 2, modY + 16);
-  }
   // 沿舰长刻度
   ctx.fillStyle = '#7e97a4'; ctx.font = '10px Consolas'; ctx.textAlign = 'center';
   for (let i = 0; i <= 5; i++) {
@@ -792,7 +802,7 @@ function drawSideCanvas(res) {
   ctx.fillText('艏 ←→ 艉　横向放大 ×' + (scaleY / scaleX).toFixed(1), W - 8, H - 8);
 }
 function legendHtml() {
-  const items = [['弹药库装甲', '#b8562e'], ['上层带', '#1f6f7c'], ['主装甲带', '#2a5c9a'], ['端部装甲带', '#6d4a9e'], ['船壳', '#3c4650'], ['甲板', '#4b7954']];
+  const items = [['弹药库装甲区', '#b8562e'], ['上层带', '#1f6f7c'], ['主装甲带', '#2a5c9a'], ['端部装甲带', '#6d4a9e'], ['船壳', '#3c4650'], ['甲板', '#4b7954']];
   return items.map(x => `<span><i style="background:${x[1]}"></i>${x[0]}</span>`).join('');
 }
 function renderSteps(r) {
