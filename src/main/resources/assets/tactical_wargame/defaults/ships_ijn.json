@@ -274,7 +274,7 @@
                        "deckArmor":  28.6,
                        "beltArmor":  63.5,
                        "turretArmor":  7.62,
-                       "citadelStart":  0.3,
+                       "citadelStart":  0.13,
                        "citadelEnd":  0.86,
                        "ctArmor":  51,
                        "armorFactor":  1,
@@ -419,8 +419,8 @@
                        "deckArmor":  25.4,
                        "beltArmor":  57.15,
                        "turretArmor":  25,
-                       "citadelStart":  0.29,
-                       "citadelEnd":  0.71,
+                       "citadelStart":  0.14,
+                       "citadelEnd":  0.82,
                        "armorFactor":  1,
                        "crewCount":  328,
                        "deckHeight":  3.66,
@@ -445,8 +445,8 @@
                        "upperBeltIncline":  0,
                        "beltZones":  [
                                          {
-                                             "from":  0.29,
-                                             "to":  0.71,
+                                             "from":  0.14,
+                                             "to":  0.82,
                                              "armor":  57.15,
                                              "incline":  10,
                                              "height":  4.15
@@ -646,7 +646,7 @@
                        "internalModules":  [
                                                {
                                                    "type":  "magazine",
-                                                   "from":  0.12,
+                                                   "from":  0.2,
                                                    "to":  0.28
                                                },
                                                {
