@@ -637,39 +637,28 @@ var TORP_SPEEDS = { 20000: 48, 30000: 42, 40000: 36 };
           wakeOnly = minObs > sh.strongM;
         }
         var wScale = Math.max(0.3, sh.wakeScale || 1);
-        // 鱼雷：水面尾流，不发光的浅色航迹
-        var wakeLen = 0.035;
-        var wp = Math.max(0, p - wakeLen);
-        var wx = sh.sx + (sh.tx - sh.sx) * wp;
-        var wy = sh.sy + (sh.ty - sh.sy) * wp;
-        var wsx = worldToScreenX(wx), wsy = worldToScreenY(wy);
-        var tScale = Math.max(0.4, Math.min(1.6, 0.45 + zoom * 0.45));
-        var wakeAlpha = 0.35 + 0.65 * Math.min(1, wScale);
-        var wg = ctx.createLinearGradient(wsx, wsy, sx, sy);
-        wg.addColorStop(0, 'rgba(190, 225, 240, 0)');
-        wg.addColorStop(0.6, 'rgba(210, 235, 245, ' + (0.28 * wakeAlpha).toFixed(3) + ')');
-        wg.addColorStop(1, 'rgba(240, 250, 255, ' + (0.72 * wakeAlpha).toFixed(3) + ')');
-        ctx.strokeStyle = wg;
-        ctx.lineWidth = Math.max(0.5, 1.5 * tScale * wScale);
+        // 参考 Naval-Combat-1894-1918：只在鱼雷身后画一小段青白色尾线
+        var viewH = canvas.height / Math.max(0.0001, zoom);
+        var refLineW = Math.max(1, viewH / 1600);
+        var headSx = sx, headSy = sy;
+        var startSx = worldToScreenX(sh.sx), startSy = worldToScreenY(sh.sy);
+        var pathDx = headSx - startSx, pathDy = headSy - startSy;
+        var pathLen = Math.hypot(pathDx, pathDy) || 1;
+        var tailPx = Math.min(Math.max(30, viewH * 0.004) * zoom * (0.55 + 0.45 * wScale), pathLen);
+        var tailSx = headSx - pathDx / pathLen * tailPx;
+        var tailSy = headSy - pathDy / pathLen * tailPx;
+        ctx.strokeStyle = wakeOnly ? 'rgba(153, 230, 230, 0.55)' : 'rgba(153, 230, 230, 0.92)';
+        ctx.lineWidth = Math.max(1, refLineW * 0.7 * Math.max(0.6, wScale));
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(wsx, wsy);
-        ctx.lineTo(sx, sy);
+        ctx.moveTo(tailSx, tailSy);
+        ctx.lineTo(headSx, headSy);
         ctx.stroke();
-        // 两侧泡沫线
-        ctx.strokeStyle = 'rgba(230, 245, 255, ' + (0.28 * wakeAlpha).toFixed(3) + ')';
-        ctx.lineWidth = Math.max(0.3, 0.6 * tScale * wScale);
-        ctx.beginPath();
-        ctx.moveTo(wsx - 1.5 * tScale, wsy - 1.5 * tScale);
-        ctx.lineTo(sx - 1.5 * tScale, sy - 1.5 * tScale);
-        ctx.moveTo(wsx + 1.5 * tScale, wsy + 1.5 * tScale);
-        ctx.lineTo(sx + 1.5 * tScale, sy + 1.5 * tScale);
-        ctx.stroke();
-        // 弹头：小亮点，无光晕（弱发现时只显示尾流）
+        // 强发现/己方：尾线端点表示鱼雷当前位置（弱发现时不画本体）
         if (!wakeOnly) {
-          ctx.fillStyle = 'rgba(240, 250, 255, 0.95)';
+          ctx.fillStyle = 'rgba(205, 248, 248, 0.95)';
           ctx.beginPath();
-          ctx.arc(sx, sy, Math.max(0.7, 1.0 * tScale * Math.max(0.5, wScale)), 0, Math.PI * 2);
+          ctx.arc(headSx, headSy, Math.max(0.9, refLineW * 0.35), 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.lineCap = 'butt';
