@@ -1,0 +1,850 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>炮弹 → 装甲 → 爆炸点（离线可视化）</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 18px 22px 40px; background: #0b141b; color: #d6e3e8; font: 13px/1.55 "Microsoft YaHei", Consolas, sans-serif; }
+  h1 { margin: 0 0 4px; font-size: 20px; color: #ffe08a; }
+  .sub { color: #8296a2; font-size: 12px; margin-bottom: 14px; }
+  .layout { display: flex; gap: 16px; align-items: flex-start; }
+  .controls { width: 310px; flex: none; background: #101f29; border: 1px solid #284352; padding: 12px 13px; border-radius: 5px; position: sticky; top: 10px; }
+  .controls label { display: block; margin: 9px 0 2px; color: #9fb8c5; font-size: 12px; }
+  select, input[type=number], input[type=text] { width: 100%; background: #0a151d; color: #e1edf2; border: 1px solid #355568; border-radius: 3px; padding: 4px 6px; font: inherit; }
+  input[type=range] { width: 100%; accent-color: #64d6e6; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+  .val { color: #ffd97a; }
+  .hint { color: #78909c; font-size: 11px; margin-top: 2px; }
+  button { background: #163340; color: #d8f4fb; border: 1px solid #4d889d; border-radius: 3px; padding: 6px 10px; cursor: pointer; font: inherit; margin-top: 10px; }
+  button:hover { background: #204b5e; }
+  button.primary { background: #2a5b48; border-color: #61bb8d; color: #e9fff1; }
+  .main { flex: 1; min-width: 0; }
+  .verdict { font-size: 18px; font-weight: bold; margin: 0 0 8px; color: #ffd76e; }
+  .cards { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .card { background: #10212b; border: 1px solid #2b4858; border-radius: 4px; padding: 6px 10px; min-width: 135px; }
+  .card .k { color: #7e97a4; font-size: 11px; }
+  .card .v { color: #eaf6fa; font-size: 15px; }
+  canvas { display: block; width: 100%; height: auto; background: #0b1922; border: 1px solid #253f4e; border-radius: 4px; cursor: crosshair; }
+  .canvasTitle { margin: 12px 0 4px; color: #9fb8c5; font-size: 12px; }
+  #steps { background: #101f29; border: 1px solid #254250; border-radius: 4px; padding: 8px 12px; margin-top: 10px; }
+  #steps div { padding: 3px 0; border-bottom: 1px dashed #213847; }
+  #steps div:last-child { border-bottom: 0; }
+  .ok { color: #77e39a; } .bad { color: #ff8e88; } .warn { color: #ffd479; } .dim { color: #8da3af; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; color: #9fb8c5; font-size: 11px; }
+  .legend i { display: inline-block; width: 11px; height: 11px; margin-right: 3px; vertical-align: -1px; border: 1px solid rgba(255,255,255,.25); }
+  .note { background: #14242e; border-left: 3px solid #4d889d; padding: 6px 9px; color: #9fb8c5; font-size: 11px; margin-top: 10px; }
+  @media (max-width: 900px) { .layout { flex-direction: column; } .controls { width: 100%; position: static; } }
+</style>
+</head>
+<body>
+<h1>炮弹 → 装甲 → 爆炸点</h1>
+<div class="sub">离线可视化工具（不进入模组 / 不打包进 jar） · 数据快照：0.74.126 · 规则：当前 <code>BattleInstance.resolveImpact</code> + <code>PenetrationTables</code> + <code>BallisticsTable</code></div>
+<div class="layout">
+  <aside class="controls">
+    <label>炮弹</label>
+    <select id="weaponSel"></select>
+    <div id="weaponInfo" class="hint"></div>
+
+    <label>目标舰</label>
+    <select id="shipSel"></select>
+
+    <label>距离 <span id="distVal" class="val"></span></label>
+    <input id="distRange" type="range" min="100" max="40000" step="100">
+
+    <label>入舰点：沿舰长 <span id="alongVal" class="val"></span></label>
+    <input id="alongRange" type="range" min="0" max="1" step="0.001">
+    <div class="hint">0 = 舰首，1 = 舰尾</div>
+
+    <label>入舰高度 <span id="heightVal" class="val"></span></label>
+    <input id="heightRange" type="range" min="0" max="12" step="0.05">
+    <div class="hint">0 = 水线；高于 deckHeight 才可能视作炮塔/上层建筑（本工具侧甲判定只到甲板高度）</div>
+
+    <label>命中面</label>
+    <select id="faceSel">
+      <option value="side">侧舷 / 舷侧装甲</option>
+      <option value="deck">甲板（水平装甲）</option>
+    </select>
+
+    <label>水平入射角（与舷侧法线）：<span id="angleVal" class="val"></span></label>
+    <input id="angleRange" type="range" min="0" max="85" step="1">
+    <div class="hint">0° = 正横来弹；越大越斜。舰长方向分量：</div>
+    <select id="dirSel">
+      <option value="stern">朝舰尾</option>
+      <option value="bow">朝舰首</option>
+    </select>
+
+    <label style="margin-top:12px"><input id="manualChk" type="checkbox"> 手动指定落角 / 落速</label>
+    <div class="row">
+      <div><label>落角 °</label><input id="fallInput" type="number" step="0.1" min="0" max="89"></div>
+      <div><label>落速 m/s</label><input id="speedInput" type="number" step="1" min="10"></div>
+    </div>
+    <div id="ballisticNote" class="hint"></div>
+    <button id="playBtn" class="primary">▶ 播放撞击 / 爆炸动画</button>
+    <div class="note">
+      颜色和判定按游戏当前代码复刻：先判入舰点装甲（弹药库装甲优先，其次上层带、主带、艏艉端带、船壳），再查穿深表与跳弹，之后判横向舱壁、穿深余量 / 引信起爆 / 过穿；HE、SAP 动能没穿时再判爆炸穿甲。
+    </div>
+  </aside>
+  <main class="main">
+    <div id="verdict" class="verdict"></div>
+    <div id="cards" class="cards"></div>
+    <div class="canvasTitle">侧视装甲剖面（横轴沿舰长 0艏→1艉，纵轴高度 0 水线→甲板；点击选择入舰点）</div>
+    <canvas id="sideCanvas" width="1000" height="235"></canvas>
+    <div class="legend" id="armorLegend"></div>
+    <div class="canvasTitle">俯视：入舰点 → 舰内行程 → 爆炸点 / 飞出（横向放大示意；点击选择入舰点）</div>
+    <canvas id="topCanvas" width="1000" height="250"></canvas>
+    <div id="steps"></div>
+  </main>
+</div>
+<script>
+const SHIPS = [{"modelId":"fubiki","displayName":"吹雪","classId":"destroyer","defaultWeapons":["type3_127gun","type93_torpedo3"],"weapons":[{"id":"type3_127gun","mounts":3,"salvo":0},{"id":"type93_torpedo3","mounts":3,"salvo":0}],"length":118.4,"beam":10.4,"draft":3.2,"bow":"clipper","stern":"cruiser","deckArmor":10,"beltArmor":12,"turretArmor":3.2,"armorFactor":1,"crewCount":219,"deckHeight":3.05,"turretPositions":[0.13,0.28,0.78],"ctPosition":0.34,"internalModules":[{"type":"magazine","from":0.1,"to":0.24},{"type":"engine","from":0.34,"to":0.62},{"type":"magazine","from":0.72,"to":0.82}],"turretHeight":2.5,"floodResistance":1,"torpedoBulge":0,"reserveBuoyancy":1750,"resistanceLevel":"普通","torpedoBulgeCap":0,"torpedoBulgeHp":0,"torpedoBulgeTons":0,"waterlineBeltTop":0,"ctHeight":3,"upperBeltArmor":0,"upperBeltStart":0,"upperBeltEnd":0,"upperBeltIncline":0,"torpedoMounts":[{"x":0.38,"y":0,"tubes":3,"arcFrom":-150,"arcTo":150},{"x":0.55,"y":0,"tubes":3,"arcFrom":-150,"arcTo":150},{"x":0.72,"y":0,"tubes":3,"arcFrom":-150,"arcTo":150}]},{"modelId":"kitakami","displayName":"北上","classId":"torpedo_cruiser","defaultWeapons":["type93_torpedo","type3_gun"],"weapons":[{"id":"type93_torpedo","mounts":10,"salvo":0},{"id":"type3_gun","mounts":4,"salvo":0}],"length":162.2,"beam":14.2,"draft":4.8,"bow":"straight","stern":"cruiser","deckArmor":28.6,"beltArmor":63.5,"turretArmor":7.62,"citadelStart":0.3,"citadelEnd":0.86,"ctArmor":51,"armorFactor":1,"crewCount":450,"deckHeight":4.04,"turretPositions":[0.13,0.27,0.72,0.85],"ctPosition":0.33,"turretHeight":2.5,"floodResistance":1,"torpedoBulge":0,"reserveBuoyancy":5100,"resistanceLevel":"普通","torpedoBulgeCap":0,"torpedoBulgeHp":0,"torpedoBulgeTons":0,"waterlineBeltTop":4.04,"ctHeight":4,"upperBeltArmor":0,"upperBeltStart":0,"upperBeltEnd":0,"upperBeltIncline":0,"internalModules":[{"type":"magazine","from":0.13,"to":0.25},{"type":"engine","from":0.3,"to":0.66},{"type":"magazine","from":0.7,"to":0.86}],"torpedoMounts":[{"x":0.2,"y":0.95,"tubes":4,"arcFrom":15,"arcTo":165},{"x":0.2,"y":-0.95,"tubes":4,"arcFrom":-165,"arcTo":-15},{"x":0.28,"y":0.95,"tubes":4,"arcFrom":15,"arcTo":165},{"x":0.28,"y":-0.95,"tubes":4,"arcFrom":-165,"arcTo":-15},{"x":0.36,"y":0.95,"tubes":4,"arcFrom":15,"arcTo":165},{"x":0.36,"y":-0.95,"tubes":4,"arcFrom":-165,"arcTo":-15},{"x":0.44,"y":0.95,"tubes":4,"arcFrom":15,"arcTo":165},{"x":0.44,"y":-0.95,"tubes":4,"arcFrom":-165,"arcTo":-15},{"x":0.52,"y":0.95,"tubes":4,"arcFrom":15,"arcTo":165},{"x":0.52,"y":-0.95,"tubes":4,"arcFrom":-165,"arcTo":-15}]},{"modelId":"夕张","displayName":"夕张","classId":"light_cruiser","defaultWeapons":["type3_gun","type93_torpedo"],"weapons":[{"id":"type3_gun","mounts":6,"salvo":0},{"id":"type93_torpedo","mounts":1,"salvo":0}],"length":139.5,"beam":12,"draft":3.9,"bow":"clipper","stern":"cruiser","deckArmor":25.4,"beltArmor":57.15,"turretArmor":25,"citadelStart":0.29,"citadelEnd":0.71,"armorFactor":1,"crewCount":328,"deckHeight":3.66,"turretPositions":[0.14,0.8],"ctPosition":0.34,"turretHeight":2.5,"floodResistance":1,"torpedoBulge":0,"reserveBuoyancy":2890,"resistanceLevel":"普通","torpedoBulgeCap":0,"torpedoBulgeHp":0,"torpedoBulgeTons":0,"waterlineBeltTop":3.66,"ctHeight":4,"upperBeltArmor":0,"upperBeltStart":0,"upperBeltEnd":0,"upperBeltIncline":0,"beltZones":[{"from":0.29,"to":0.71,"armor":57.15,"incline":10,"height":4.15}],"beltIncline":10,"internalModules":[{"type":"magazine","from":0.14,"to":0.26},{"type":"engine","from":0.34,"to":0.62},{"type":"magazine","from":0.7,"to":0.82}],"torpedoMounts":[{"x":0.52,"y":0,"tubes":4,"arcFrom":-150,"arcTo":150}],"magazineArmorZones":[{"from":0.14,"to":0.26,"armor":57.15,"incline":10,"height":4.15},{"from":0.7,"to":0.82,"armor":57.15,"incline":10,"height":4.15}]},{"modelId":"takao","displayName":"高雄","classId":"heavy_cruiser","defaultWeapons":["type3_203gun","type3_127gun","type93_torpedo"],"weapons":[{"id":"type3_203gun","mounts":5,"salvo":0},{"id":"type3_127gun","mounts":4,"salvo":0},{"id":"type93_torpedo","mounts":4,"salvo":0}],"floatplanes":1,"length":203.8,"beam":20.4,"draft":6.3,"bow":"clipper","stern":"cruiser","deckArmor":37,"beltArmor":102,"beltIncline":12,"citadelStart":0.21,"citadelEnd":0.79,"beltForwardArmor":76.2,"beltSplit":0.47,"turretArmor":25,"deckIncline":1,"ctArmor":16,"armorFactor":1.05,"crewCount":760,"deckHeight":6,"turretPositions":[0.16,0.26,0.44,0.72,0.82],"ctPosition":0,"turretHeight":3.5,"floodResistance":1,"torpedoBulge":0,"reserveBuoyancy":12500,"resistanceLevel":"高","torpedoBulgeCap":0,"torpedoBulgeHp":0,"torpedoBulgeTons":0,"waterlineBeltTop":1.3,"ctHeight":7,"upperBeltArmor":0,"upperBeltStart":0,"upperBeltEnd":0,"upperBeltIncline":0,"beltZones":[{"from":0.21,"to":0.79,"armor":102,"incline":12,"height":3.5}],"internalModules":[{"type":"magazine","from":0.22,"to":0.32},{"type":"engine","from":0.4,"to":0.66},{"type":"magazine","from":0.68,"to":0.78}],"torpedoMounts":[{"x":0.36,"y":0.92,"tubes":4,"arcFrom":15,"arcTo":165},{"x":0.36,"y":-0.92,"tubes":4,"arcFrom":-165,"arcTo":-15},{"x":0.6,"y":0.92,"tubes":4,"arcFrom":15,"arcTo":165},{"x":0.6,"y":-0.92,"tubes":4,"arcFrom":-165,"arcTo":-15}],"magazineArmorZones":[{"from":0.22,"to":0.32,"armor":102,"incline":12,"height":3.5},{"from":0.68,"to":0.78,"armor":102,"incline":12,"height":3.5}]},{"modelId":"kingo","displayName":"金刚","classId":"fast_battleship","defaultWeapons":["type41_356gun"],"weapons":[{"id":"type41_356gun","mounts":4,"salvo":0}],"length":222,"beam":31,"draft":9.7,"bow":"straight","stern":"cruiser","deckArmor":28,"beltArmor":203,"beltIncline":3,"beltForwardArmor":76,"beltSplit":0.2,"citadelStart":0.2,"citadelEnd":0.85,"turretArmor":254,"turretIncline":13,"ctArmor":254,"armorFactor":1.1,"crewCount":1437,"deckHeight":3.56,"turretPositions":[0.16,0.28,0.72,0.84],"ctPosition":0.36,"internalModules":[{"type":"magazine","from":0.2,"to":0.28},{"type":"engine","from":0.32,"to":0.62},{"type":"magazine","from":0.68,"to":0.84}],"turretHeight":4.5,"floodResistance":1,"torpedoBulge":0,"reserveBuoyancy":22000,"resistanceLevel":"高","torpedoBulgeCap":0,"torpedoBulgeHp":0,"torpedoBulgeTons":0,"waterlineBeltTop":1,"ctHeight":8,"upperBeltArmor":152,"upperBeltStart":0.2,"upperBeltEnd":0.78,"upperBeltIncline":6,"beltZones":[{"from":0,"to":0.2,"armor":76,"incline":17,"height":2},{"from":0.85,"to":1,"armor":76,"incline":17,"height":2},{"from":0.2,"to":0.78,"armor":152,"incline":6,"height":4}],"deckLayers":[{"thickness":28,"height":3.56,"incline":0},{"thickness":83,"height":2.5,"incline":0},{"thickness":102,"height":1,"incline":0}],"torpedoMounts":[],"magazineArmorZones":[{"from":0.2,"to":0.28,"armor":203,"incline":3,"height":2},{"from":0.68,"to":0.84,"armor":203,"incline":3,"height":2}]}];
+const ALL_WEAPONS = [{"id":"type3_127gun","name":"50倍径三年式127mm双联装炮","type":"MAIN_GUN","damage":500,"range":18445,"dispersion":39,"reloadTime":6,"projectileSpeed":910,"caliber":127,"ballisticK":0,"ammo":240,"salvoCount":2,"shellMass":23,"shellType":"HE","dragScale":1,"explosiveMass":2.31,"fuzeSensitivity":0.1,"fuzeDelay":0.001},{"id":"type93_torpedo","name":"九三式酸素鱼雷（四连）","type":"TORPEDO","damage":8000,"range":20000,"dispersion":20,"reloadTime":30,"projectileSpeed":60,"caliber":610,"ballisticK":0,"ammo":8,"salvoCount":4,"explosiveMass":490,"torpedoSettings":[{"speedKnots":48,"rangeM":20000},{"speedKnots":42,"rangeM":30000},{"speedKnots":36,"rangeM":40000}],"depthSettings":[2,4,6,8,10,12,16],"torpedoConcealment":0.85},{"id":"type3_gun","name":"50口径三年式14cm砲","type":"MAIN_GUN","damage":1200,"range":19000,"dispersion":80,"reloadTime":10,"projectileSpeed":850,"caliber":140,"ballisticK":0,"ammo":240,"salvoCount":1,"shellMass":38,"shellType":"SAP","dragScale":1.2,"explosiveMass":2.21,"fuzeSensitivity":6,"fuzeDelay":0.05},{"id":"type3_203gun","name":"五十口径三年式二号二十糎砲","type":"MAIN_GUN","damage":1500,"range":25000,"dispersion":71,"reloadTime":20,"projectileSpeed":835,"caliber":203,"ballisticK":0,"ammo":240,"salvoCount":2,"shellMass":125.9,"shellType":"AP","dragScale":0.73,"explosiveMass":3.25,"fuzeSensitivity":9,"fuzeDelay":0.035},{"id":"type41_356gun","name":"四一式三十六糎砲","type":"MAIN_GUN","damage":1200,"range":35450,"dispersion":47,"reloadTime":50,"projectileSpeed":771,"caliber":356,"ballisticK":0,"ammo":240,"salvoCount":2,"shellMass":671.3,"shellType":"AP","dragScale":0.66,"explosiveMass":11.66,"fuzeSensitivity":26,"fuzeDelay":0.05},{"id":"mk12_127gun","name":"5英寸/38倍径 Mk12","type":"MAIN_GUN","damage":500,"range":15900,"dispersion":34,"reloadTime":4,"projectileSpeed":792,"caliber":127,"ballisticK":0,"ammo":240,"salvoCount":2,"shellMass":25,"shellType":"HE","dragScale":1.04,"explosiveMass":0.9065,"fuzeSensitivity":6,"fuzeDelay":0.035},{"id":"mk16_152gun","name":"6英寸/47倍径 Mk16","type":"MAIN_GUN","damage":1200,"range":25000,"dispersion":50,"reloadTime":6,"projectileSpeed":762,"caliber":152,"ballisticK":0,"ammo":240,"salvoCount":3,"shellMass":58.9,"shellType":"AP","dragScale":0.82,"explosiveMass":0.884,"fuzeSensitivity":7,"fuzeDelay":0.03},{"id":"mk14_203gun","name":"8英寸/55倍径mk14","type":"MAIN_GUN","damage":1200,"range":29100,"dispersion":60,"reloadTime":15,"projectileSpeed":823,"caliber":203,"ballisticK":0,"ammo":240,"salvoCount":3,"shellMass":117.9,"shellType":"AP","dragScale":0.81,"explosiveMass":1.65,"fuzeSensitivity":9,"fuzeDelay":0.035},{"id":"mk7_406gun","name":"16英寸/50倍径 Mk7","type":"MAIN_GUN","damage":1200,"range":38100,"dispersion":32,"reloadTime":30,"projectileSpeed":762,"caliber":406,"ballisticK":0,"ammo":240,"salvoCount":3,"shellMass":1225,"shellType":"AP","dragScale":0.7,"explosiveMass":18.18,"fuzeSensitivity":38,"fuzeDelay":0.035},{"id":"mk15_torpedo","name":"Mk 15型鱼雷","type":"TORPEDO","damage":5000,"range":9144,"dispersion":83,"reloadTime":10000,"projectileSpeed":45,"caliber":533,"ballisticK":0,"ammo":240,"salvoCount":5,"explosiveMass":224,"torpedoSettings":[{"speedKnots":45,"rangeM":5500},{"speedKnots":33.5,"rangeM":12500}],"depthSettings":[2,4,6,8,10],"torpedoConcealment":0.35},{"id":"type93_torpedo3","name":"九三式酸素鱼雷（三联）","type":"TORPEDO","damage":8000,"range":20000,"dispersion":20,"reloadTime":30,"projectileSpeed":60,"caliber":610,"ballisticK":0,"ammo":6,"salvoCount":3,"explosiveMass":490,"torpedoSettings":[{"speedKnots":48,"rangeM":20000},{"speedKnots":42,"rangeM":30000},{"speedKnots":36,"rangeM":40000}],"depthSettings":[2,4,6,8,10,12,16],"torpedoConcealment":0.85},{"id":"mk6_406gun","name":"16英寸/45倍径 Mk6","type":"MAIN_GUN","damage":3000,"range":36900,"dispersion":90,"reloadTime":30,"projectileSpeed":701,"caliber":406,"ballisticK":0,"ammo":100,"salvoCount":3,"shellMass":1225,"shellType":"AP","dragScale":0.55,"explosiveMass":18.18,"fuzeSensitivity":38,"fuzeDelay":0.035},{"id":"type4_152gun","name":"四式 152mm 常规弹","type":"MAIN_GUN","damage":1200,"range":21000,"dispersion":55,"reloadTime":10,"projectileSpeed":850,"caliber":152,"ballisticK":0,"ammo":200,"salvoCount":2,"shellMass":45.26,"shellType":"SAP","dragScale":1,"explosiveMass":2.92,"fuzeSensitivity":7,"fuzeDelay":0.01},{"id":"type3_155gun","name":"三年式 155mm 穿甲弹","type":"MAIN_GUN","damage":1800,"range":27400,"dispersion":60,"reloadTime":12,"projectileSpeed":925,"caliber":155,"ballisticK":0,"ammo":150,"salvoCount":2,"shellMass":55.79,"shellType":"AP","dragScale":0.95,"explosiveMass":1.21,"fuzeSensitivity":7,"fuzeDelay":0.035}];
+const PEN = {"type3_127gun":{"blast":28.1,"ricochetAngle":79.0,"ranges":[1000,2500,5000,7500,10000,15000],"p0":[24,19,12,8,6,5],"p30":[23,18,12,8,6,4],"p60":[10,8,5,4,2,2],"ricochetEnd":81},"type3_gun":{"blast":27.1,"ricochetAngle":48,"ricochetEnd":71,"ranges":[1000,2500,5000,7500,10000,15000],"p0":[116,102,81,64,49,33],"p30":[103,92,74,59,46,31],"p60":[70,66,59,47,36,24]},"type3_203gun":{"blast":35.6,"ricochetAngle":48,"ricochetEnd":71,"ranges":[1000,2500,5000,7500,10000,15000],"p0":[365,327,269,219,176,116],"p30":[307,277,231,191,157,106],"p60":[148,140,127,115,104,85]},"type41_356gun":{"blast":63.1,"ricochetAngle":48,"ricochetEnd":71,"ranges":[1000,2500,5000,7500,10000,15000],"p0":[641,604,547,496,448,363],"p30":[495,469,428,390,355,291],"p60":[231,220,204,188,174,146]},"mk12_127gun":{"blast":12.9,"ricochetAngle":48,"ricochetEnd":71,"ranges":[1000,2500,5000,7500,10000,15000],"p0":[146,116,79,55,40,34],"p30":[127,103,72,51,37,32],"p60":[74,66,55,41,29,25]},"mk16_152gun":{"blast":12.4,"ricochetAngle":48,"ricochetEnd":71,"ranges":[1000,2500,5000,7500,10000,15000],"p0":[270,239,193,154,122,93],"p30":[209,187,153,124,99,76],"p60":[98,89,75,62,49,37]},"mk14_203gun":{"blast":20.7,"ricochetAngle":48,"ricochetEnd":71,"ranges":[1000,2500,5000,7500,10000,15000],"p0":[367,329,274,228,191,137],"p30":[284,256,216,182,154,112],"p60":[132,121,105,90,77,55]},"mk6_406gun":{"blast":64,"ricochetAngle":48,"ricochetEnd":71,"ranges":[1000,2500,5000,7500,10000,15000],"p0":[761,729,680,635,594,522],"p30":[587,564,528,496,466,414],"p60":[272,263,249,235,223,202]},"mk7_406gun":{"blast":64,"ricochetAngle":48,"ricochetEnd":71,"ranges":[1000,2500,5000,7500,10000,15000],"p0":[857,821,765,714,666,578],"p30":[657,631,590,553,518,455],"p60":[300,290,274,259,245,219]},"type4_152gun":{"blast":34.2,"ricochetAngle":47,"ricochetEnd":65,"ranges":[1000,2500,5000,7500,10000,15000],"p0":[116,97,70,50,36,31],"p30":[103,89,68,49,35,31],"p60":[49,41,30,21,15,13]},"type3_155gun":{"blast":16.2,"ricochetAngle":48,"ricochetEnd":71,"ranges":[1000,2500,5000,7500,10000,15000],"p0":[317,277,218,169,127,80],"p30":[264,233,186,147,114,74],"p60":[120,112,100,88,77,59]}};
+const WEAPONS = ALL_WEAPONS.filter(w => w.type !== 'TORPEDO' && w.shellMass > 0 && w.caliber > 0);
+
+// ---------------------------------------------------------------- 外弹道（Ballistics.java 移植）
+const G = 9.80665, DT = 0.02, MAX_STEPS = 60000;
+const MACH = [0, 0.5, 0.7, 0.85, 0.95, 1.05, 1.2, 1.5, 2, 2.5, 3, 4];
+const G7_CD = [0.120, 0.119, 0.125, 0.150, 0.290, 0.380, 0.360, 0.300, 0.245, 0.215, 0.195, 0.180];
+function cdAt(mach) {
+  if (mach <= MACH[0]) return G7_CD[0];
+  for (let i = 1; i < MACH.length; i++) {
+    if (mach <= MACH[i]) {
+      const t = (mach - MACH[i - 1]) / (MACH[i] - MACH[i - 1]);
+      return G7_CD[i - 1] + (G7_CD[i] - G7_CD[i - 1]) * t;
+    }
+  }
+  return G7_CD[G7_CD.length - 1];
+}
+function estimateDragK(massKg, caliberMm) {
+  if (massKg <= 0 || caliberMm <= 0) return 0.00002;
+  const area = Math.PI * Math.pow(caliberMm / 2000, 2);
+  return 0.5 * 1.225 * 0.3 * area / massKg;
+}
+function accel(vx, vy, k) {
+  const v = Math.hypot(vx, vy);
+  let drag = k * v;
+  const mach = v / 340.29;
+  drag *= cdAt(mach) / 0.3;
+  return [-drag * vx, -drag * vy - G];
+}
+function rk4(x, y, vx, vy, k, dt) {
+  const a = accel(vx, vy, k);
+  const b = accel(vx + a[0] * dt / 2, vy + a[1] * dt / 2, k);
+  const c = accel(vx + b[0] * dt / 2, vy + b[1] * dt / 2, k);
+  const d = accel(vx + c[0] * dt, vy + c[1] * dt, k);
+  const ax = (a[0] + 2 * b[0] + 2 * c[0] + d[0]) / 6;
+  const ay = (a[1] + 2 * b[1] + 2 * c[1] + d[1]) / 6;
+  return [x + vx * dt + ax * dt * dt / 2, y + vy * dt + ay * dt * dt / 2, vx + ax * dt, vy + ay * dt];
+}
+function flight(v0, angleDeg, k, maxRange) {
+  const rad = angleDeg * Math.PI / 180;
+  let x = 0, y = 0, vx = v0 * Math.cos(rad), vy = v0 * Math.sin(rad), t = 0;
+  for (let step = 0; step < MAX_STEPS; step++) {
+    const n = rk4(x, y, vx, vy, k, DT);
+    x = n[0]; y = n[1]; vx = n[2]; vy = n[3]; t += DT;
+    if (y <= 0 && t > 0.1) {
+      return { time: t, speed: Math.hypot(vx, vy), angle: Math.atan2(-vy, Math.max(1e-6, vx)) * 180 / Math.PI, range: x };
+    }
+    if (x > maxRange * 3 + 5000) break;
+  }
+  return { time: t, speed: Math.hypot(vx, vy), angle: Math.atan2(-vy, Math.max(1e-6, vx)) * 180 / Math.PI, range: x };
+}
+function solveElevation(v0, range, k) {
+  let lo = -5, hi = 45;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    const r = flight(v0, mid, k, range);
+    if (r.range < range) lo = mid; else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+const tableCache = {};
+function getTable(weapon) {
+  if (tableCache[weapon.id]) return tableCache[weapon.id];
+  const maxRange = Math.max(1000, weapon.range || 10000);
+  const count = Math.ceil(maxRange / 1000) + 1;
+  const ranges = [], times = [], angles = [], speeds = [];
+  const v0 = weapon.projectileSpeed || 700;
+  const k = estimateDragK(weapon.shellMass, weapon.caliber) * Math.max(0.05, weapon.dragScale || 1);
+  for (let i = 0; i < count; i++) {
+    const range = Math.min(maxRange, i * 1000);
+    const ang = solveElevation(v0, range, k);
+    const r = flight(v0, ang, k, range);
+    ranges.push(range); times.push(r.time); angles.push(r.angle); speeds.push(r.speed);
+  }
+  const t = { ranges, times, angles, speeds };
+  tableCache[weapon.id] = t;
+  return t;
+}
+function lookupTable(table, d) {
+  d = Math.max(0, d);
+  let i = 1;
+  while (i < table.ranges.length && table.ranges[i] < d) i++;
+  if (i >= table.ranges.length) {
+    const last = table.ranges.length - 1;
+    return [table.times[last], table.angles[last], table.speeds[last]];
+  }
+  const prev = i - 1;
+  const span = table.ranges[i] - table.ranges[prev];
+  const t = span <= 1e-6 ? 0 : (d - table.ranges[prev]) / span;
+  return [table.times[prev] + (table.times[i] - table.times[prev]) * t,
+          table.angles[prev] + (table.angles[i] - table.angles[prev]) * t,
+          table.speeds[prev] + (table.speeds[i] - table.speeds[prev]) * t];
+}
+
+// ---------------------------------------------------------------- 穿深表（PenetrationTables.java 移植）
+function interpolation(entry, distance, incidenceDeg) {
+  if (!entry || !entry.ranges || entry.ranges.length === 0) return -1;
+  let curve = entry.p0;
+  if (incidenceDeg >= 45) curve = entry.p60;
+  else if (incidenceDeg >= 15) curve = entry.p30;
+  if (!curve || curve.length !== entry.ranges.length) return -1;
+  const d = Math.max(0, distance);
+  if (d <= entry.ranges[0]) return curve[0];
+  for (let i = 1; i < entry.ranges.length; i++) {
+    if (d <= entry.ranges[i]) {
+      const span = entry.ranges[i] - entry.ranges[i - 1];
+      const t = span <= 1e-6 ? 0 : (d - entry.ranges[i - 1]) / span;
+      return curve[i - 1] + (curve[i] - curve[i - 1]) * t;
+    }
+  }
+  return curve[curve.length - 1];
+}
+function ricochetChance(entry, angleDeg) {
+  if (!entry || !entry.ricochetAngle || entry.ricochetAngle <= 0) return 0;
+  const start = entry.ricochetAngle;
+  const end = entry.ricochetEnd > start ? entry.ricochetEnd : start + 2;
+  if (angleDeg <= start) return 0;
+  if (angleDeg >= end) return 1;
+  return (angleDeg - start) / (end - start);
+}
+
+// ---------------------------------------------------------------- 舰体 / 装甲选择
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function hullFactor(ship, along) {
+  const t = Math.abs(along * 2 - 1); // 0 中段，1 两端
+  return t < 0.75 ? 1 : Math.max(0.15, 1 - (t - 0.75) / 0.25 * 0.85);
+}
+function halfWidth(ship, along) {
+  return ship.beam * 0.5 * hullFactor(ship, along);
+}
+function insideHullLocal(ship, x, y) {
+  const L = ship.length, half = L / 2;
+  if (Math.abs(x - half) > half) return false;
+  const t = Math.abs((x - half) / half);
+  const f = t < 0.75 ? 1 : Math.max(0.15, 1 - (t - 0.75) / 0.25 * 0.85);
+  return Math.abs(y) <= ship.beam * 0.5 * f;
+}
+function pathThroughHullLocal(ship, x, y, dx, dy) {
+  for (let d = 1; d <= 600; d++) {
+    if (!insideHullLocal(ship, x + dx * d, y + dy * d)) return d;
+  }
+  return 600;
+}
+function findMagZone(ship, along) {
+  return (ship.magazineArmorZones || []).find(z => along >= z.from && along <= z.to) || null;
+}
+function selectBeltArmor(ship, along, height) {
+  const af = ship.armorFactor || 1;
+  const insideCit = (ship.citadelEnd <= ship.citadelStart) ||
+      (along >= ship.citadelStart && along <= ship.citadelEnd);
+  const mag = findMagZone(ship, along);
+  if (mag) return { cat: '弹药库装甲', armor: mag.armor, incline: mag.incline || 0, zone: true };
+  const upperZone = (ship.upperBeltArmor || 0) > 0
+      && height > (ship.waterlineBeltTop || 0)
+      && height <= (ship.deckHeight || 0) + 0.01
+      && along >= (ship.upperBeltStart || 0) && along <= (ship.upperBeltEnd || 0);
+  if (upperZone) return { cat: '上层带', armor: ship.upperBeltArmor, incline: ship.upperBeltIncline || 0 };
+  const bz = ship.beltZones || [];
+  if (bz.length > 0) {
+    if (insideCit && (ship.beltArmor || 0) > 0) {
+      return { cat: '主装甲带（盒内）', armor: ship.beltArmor, incline: ship.beltIncline || 0 };
+    }
+    const z = bz.find(z => along >= z.from && along <= z.to);
+    if (z) return { cat: '端部装甲带', armor: z.armor, incline: z.incline || 0 };
+    return { cat: '12mm 船壳', armor: 12, incline: 0 };
+  }
+  const end = along < 0.07 || along > 0.93;
+  if (end) return { cat: '艏艉船壳', armor: Math.max(10, (ship.beltArmor || 12) * 0.4), incline: ship.beltIncline || 0 };
+  return { cat: '舷侧主装甲带', armor: ship.beltArmor || 12, incline: ship.beltIncline || 0 };
+}
+function insideCitadel(ship, along) {
+  return ship.citadelEnd <= ship.citadelStart || (along >= ship.citadelStart && along <= ship.citadelEnd);
+}
+function moduleAt(ship, along) {
+  const mods = ship.internalModules || [];
+  for (let i = 0; i < mods.length; i++) {
+    if (along >= mods[i].from && along <= mods[i].to) return { index: i, type: mods[i].type, mod: mods[i] };
+  }
+  return null;
+}
+function modName(t) { return t === 'magazine' ? '弹药库' : (t === 'engine' ? '动力舱' : (t === 'boiler' ? '锅炉舱' : t)); }
+
+// ---------------------------------------------------------------- 核心计算
+function computeHit(state) {
+  const weapon = WEAPONS.find(w => w.id === state.weaponId);
+  const ship = SHIPS.find(s => s.modelId === state.shipId);
+  const af = ship.armorFactor || 1;
+  const deckHit = state.face === 'deck';
+  const along = clamp(state.hitAlong, 0, 1);
+  const height = clamp(state.hitHeight, 0, 99);
+  const table = getTable(weapon);
+  let bt;
+  if (state.manual) {
+    bt = { angle: state.manualFall, speed: state.manualSpeed, time: lookupTable(table, state.distance)[0] };
+  } else {
+    const v = lookupTable(table, state.distance);
+    bt = { time: v[0], angle: v[1], speed: v[2] };
+  }
+  const fallAngle = bt.angle;
+  const impactSpeed = bt.speed;
+  const cosFall = Math.cos(fallAngle * Math.PI / 180);
+
+  // 水平路径：局部坐标 x（0 艏 → L 艉），y 横向
+  const L = ship.length;
+  const dirSign = state.towardStern ? 1 : -1;
+  const ang = state.sideAngle * Math.PI / 180;
+  let entryX, entryY, dirX, dirY;
+  if (deckHit) {
+    entryX = along * L;
+    entryY = 0;
+    dirX = Math.sin(ang) * dirSign;
+    dirY = -Math.cos(ang);
+  } else {
+    entryX = along * L;
+    entryY = halfWidth(ship, along) - 0.05;
+    dirX = Math.sin(ang) * dirSign;
+    dirY = -Math.cos(ang);
+  }
+  const lateralCos = Math.abs(dirY);
+  const sideIncidence = Math.acos(clamp(Math.cos(fallAngle * Math.PI / 180) * lateralCos, 0, 1)) * 180 / Math.PI;
+  const chord = pathThroughHullLocal(ship, entryX, entryY, dirX, dirY);
+  const exitX = entryX + dirX * chord;
+  const exitY = entryY + dirY * chord;
+  const exitAlong = clamp(exitX / L, 0, 1);
+  const towardStern = exitAlong > along;
+  const longAngle = Math.acos(clamp(Math.abs(dirX), 0, 1)) * 180 / Math.PI;
+
+  // 装甲选择
+  let aspect = deckHit ? '甲板' : (along < 0.07 ? '舰艏' : (along > 0.93 ? '舰艉' : '舷侧'));
+  let armorBase, armorIncline = 0, armorCat, protectedForDeck, inMag = false;
+  const insideCit = insideCitadel(ship, along);
+  const mag = findMagZone(ship, along);
+  inMag = !!mag;
+  protectedForDeck = insideCit || inMag;
+  let armorMm; // 与游戏同名变量：已含侧向角度/安装角/装甲系数
+  let effective; // 表格比较用的等效厚度
+  let thickness = 0;
+  if (deckHit) {
+    armorCat = protectedForDeck ? '甲板装甲' : '盒外甲板（船壳）';
+    thickness = protectedForDeck ? (ship.deckArmor || 0) : 12;
+    armorBase = thickness;
+    armorMm = thickness * af;
+    effective = armorMm / Math.max(0.15, cosFall);
+  } else {
+    const sel = selectBeltArmor(ship, along, height);
+    armorCat = sel.cat; armorBase = sel.armor; armorIncline = sel.incline;
+    thickness = sel.armor;
+    armorMm = sel.armor / Math.cos(Math.min(85, sideIncidence + armorIncline) * Math.PI / 180) * af;
+    effective = armorMm;
+  }
+  let armorForBlast = armorMm;
+
+  // 穿深表
+  const entry = PEN[weapon.id];
+  let total, effectiveForPen = effective, bounced = false, partial = false, penetrated = false;
+  let ricochetChancePct = 0;
+  if (entry) {
+    const incidence = deckHit ? (90 - fallAngle) : sideIncidence;
+    let kinetic = interpolation(entry, state.distance, incidence);
+    if (kinetic >= 0) {
+      const tableMax = entry.ranges[entry.ranges.length - 1];
+      if (state.distance > tableMax) {
+        const atMax = lookupTable(table, tableMax);
+        if (atMax[2] > 1) kinetic *= Math.pow(impactSpeed / atMax[2], 1.2);
+      }
+      total = kinetic;
+      ricochetChancePct = deckHit ? 0 : ricochetChance(entry, fallAngle) * 100;
+      bounced = ricochetChancePct >= 100;
+      penetrated = !bounced && total >= effectiveForPen;
+      partial = !penetrated && !bounced && total >= effectiveForPen * 0.7;
+    }
+  }
+  if (total === undefined) {
+    // 兜底公式
+    const mass = Math.max(1, weapon.shellMass), cal = Math.max(20, weapon.caliber);
+    const speed = Math.max(50, impactSpeed), type = String(weapon.shellType || '').toUpperCase();
+    total = 1.5 * Math.pow(mass, 0.8) * Math.pow(speed, 1.2) / Math.pow(cal, 1.3);
+    if (type !== 'AP') total *= 0.35;
+    if (!deckHit && type === 'AP' && fallAngle > 60) bounced = true;
+    penetrated = !bounced && total >= effectiveForPen;
+    partial = !penetrated && !bounced && total >= effectiveForPen * 0.7;
+  }
+  let deckLayerInfo = null;
+  // 多层甲板逐层消耗
+  if (deckHit && protectedForDeck && (ship.deckLayers || []).length > 0) {
+    let remaining = total, cumulative = 0, all = true, part = false;
+    const cosd = Math.cos(Math.min(85, Math.max(0, fallAngle)) * Math.PI / 180);
+    const layers = ship.deckLayers.slice().sort((a, b) => b.height - a.height);
+    const details = [];
+    for (const layer of layers) {
+      const eff = layer.thickness / Math.max(0.15, cosd);
+      cumulative += eff;
+      const before = remaining;
+      if (remaining >= eff) {
+        remaining -= eff * 0.8;
+        details.push(`${layer.thickness}mm@${layer.height}m 等效 ${eff.toFixed(1)} → 穿透（剩 ${remaining.toFixed(1)}）`);
+      } else {
+        all = false; part = remaining >= eff * 0.7;
+        details.push(`${layer.thickness}mm@${layer.height}m 等效 ${eff.toFixed(1)} → 剩余 ${before.toFixed(1)} 不足，${part ? '半穿' : '未穿'}`);
+        break;
+      }
+    }
+    penetrated = all; partial = !all && part; bounced = false;
+    effectiveForPen = cumulative;
+    deckLayerInfo = details;
+  }
+
+  // 横向舱壁（游戏新增）
+  let bulkhit = null;
+  if (!deckHit) {
+    const zones = [];
+    if (ship.citadelEnd > ship.citadelStart && (ship.beltArmor || 0) > 0) {
+      zones.push({ label: '装甲盒端面舱壁', from: ship.citadelStart, to: ship.citadelEnd, armor: ship.beltArmor, incline: ship.beltIncline || 0 });
+    }
+    for (const mz of (ship.magazineArmorZones || [])) {
+      if (mz.armor > 0) zones.push({ label: '弹药库区端面舱壁', from: mz.from, to: mz.to, armor: mz.armor, incline: mz.incline || 0 });
+    }
+    for (const mod of (ship.internalModules || [])) {
+      if (['magazine', 'engine', 'boiler'].includes(mod.type) && (ship.beltArmor || 0) > 0) {
+        zones.push({ label: modName(mod.type) + '核心舱端面', from: mod.from, to: mod.to, armor: ship.beltArmor, incline: ship.beltIncline || 0 });
+      }
+    }
+    let bestDist = Infinity, bestZone = null, boundary = -1;
+    for (const z of zones) {
+      let b = -1;
+      if (towardStern) {
+        if (along < z.from - 1e-4 && exitAlong >= z.from - 1e-4) b = z.from;
+      } else if (along > z.to + 1e-4 && exitAlong <= z.to + 1e-4) {
+        b = z.to;
+      }
+      if (b < 0) continue;
+      const dist = Math.abs(b - along);
+      if (dist < bestDist) { bestDist = dist; bestZone = z; boundary = b; }
+    }
+    if (bestZone) {
+      const bulkEff = bestZone.armor * af / Math.cos(Math.min(85, longAngle + bestZone.incline) * Math.PI / 180);
+      if (total < bulkEff) {
+        penetrated = false; partial = total >= bulkEff * 0.7; bounced = false;
+        effectiveForPen = bulkEff; aspect = '舱壁'; armorBase = bestZone.armor; armorMm = bestZone.armor; armorForBlast = bestZone.armor;
+        armorCat = bestZone.label + '（' + bestZone.armor + 'mm）';
+        bulkhit = { label: bestZone.label, armor: bestZone.armor, effective: bulkEff, penetrates: false };
+      } else {
+        bulkhit = { label: bestZone.label, armor: bestZone.armor, effective: bulkEff, penetrates: true };
+      }
+    }
+  }
+
+  // 引信 / 过穿
+  const fuzeSens = weapon.fuzeSensitivity || 0;
+  const fuzeDelay = weapon.fuzeDelay || 0;
+  const fuzeArmed = fuzeSens <= 0 || armorMm >= fuzeSens;
+  const ratio = total > 0 ? armorMm / total : 1;
+  const residual = Math.sqrt(Math.max(0, 1 - ratio * ratio));
+  const internalSpeed = impactSpeed * Math.max(0.1, residual);
+  const travelBurst = internalSpeed * fuzeDelay;
+  const pathInside = Math.max(3, chord);
+  const lateBurst = penetrated && fuzeArmed && travelBurst > pathInside;
+  const overpen = penetrated && (!fuzeArmed || lateBurst);
+  const burstTravel = overpen ? chord : Math.min(Math.max(0, travelBurst), chord);
+  const burstX = entryX + dirX * burstTravel;
+  const burstY = entryY + dirY * burstTravel;
+  const burstAlong = clamp(burstX / L, 0, 1);
+  const canHitInternal = deckHit || height <= (ship.deckHeight || 0) + 0.01;
+  const burstMod = canHitInternal && penetrated && !overpen ? moduleAt(ship, burstAlong) : null;
+  const entryMod = canHitInternal ? moduleAt(ship, along) : null;
+  const pathLo = Math.min(along, overpen ? exitAlong : (penetrated ? burstAlong : along));
+  const pathHi = Math.max(along, overpen ? exitAlong : (penetrated ? burstAlong : along));
+  const pathMods = (ship.internalModules || []).filter(m => m.to >= pathLo && m.from <= pathHi).map(m => modName(m.type));
+
+  // 爆炸穿甲（HE / SAP）
+  const st = String(weapon.shellType || '').toUpperCase();
+  const isSap = st === 'SAP', isHe = st === 'HE';
+  const blastVal = entry && entry.blast != null ? entry.blast : (weapon.explosiveMass || 0) * 10;
+  const blastPen = (isSap || isHe) && !penetrated && !bounced && blastVal >= armorForBlast;
+
+  // 是否停止 / 爆炸点
+  let outcome, burstLabel, burstPoint = null;
+  if (!penetrated && !blastPen) {
+    outcome = bounced ? '跳弹' : (partial ? '半穿（停在装甲处）' : '未击穿（停在装甲处）');
+    burstLabel = bounced ? '跳弹：无爆炸' : (partial ? '装甲处（半穿）' : '装甲处（未炸穿）');
+    burstPoint = { x: entryX, y: entryY, along: along, kind: 'stop' };
+  } else if (!penetrated && blastPen) {
+    outcome = (isHe ? 'HE ' : 'SAP ') + '动能未穿 → 爆炸炸穿';
+    burstLabel = '装甲表面爆炸（炸穿）';
+    burstPoint = { x: entryX, y: entryY, along: along, kind: 'blast' };
+  } else if (overpen) {
+    outcome = penetrated && (!fuzeArmed ? '过穿（未起爆，飞出）' : '过穿（引信延迟，飞出）');
+    burstLabel = '飞出舰体（不爆炸）';
+  } else {
+    outcome = '击穿，内部起爆';
+    burstLabel = burstMod ? ('爆炸点：' + modName(burstMod.type) + '（沿舰长 ' + (burstAlong * 100).toFixed(1) + '%）')
+        : ('爆炸点：舰内（沿舰长 ' + (burstAlong * 100).toFixed(1) + '%）');
+    burstPoint = { x: burstX, y: burstY, along: burstAlong, kind: 'burst' };
+  }
+  return {
+    weapon, ship, state, along, height, deckHit, fallAngle, impactSpeed, chord, alongExit: exitAlong,
+    entryX, entryY, dirX, dirY, burstX, burstY, burstAlong, exitX, exitY,
+    armorCat, armorBase, armorIncline, armorMm, armorForBlast, af, sideIncidence, effective: effectiveForPen,
+    total, penetrated, partial, bounced, ricochetChancePct, deckLayerInfo,
+    fuzeArmed, fuzeSens, fuzeDelay, residual, internalSpeed, travelBurst, pathInside, lateBurst, overpen,
+    blastVal, blastPen, isSap, isHe, blastText: (isSap || isHe) ? `${blastVal.toFixed(1)} mm ${blastPen ? '≥' : '<'} 装甲 ${armorForBlast.toFixed(1)} mm` : '—',
+    outcome, burstLabel, burstPoint, burstMod, entryMod, pathMods, aspect, bulkhit, pathLo, pathHi,
+    travelPath: overpen ? chord : (penetrated && !bounced && !deckHit ? Math.min(travelBurst, chord) : 0)
+  };
+}
+
+// ---------------------------------------------------------------- UI / 绘制
+const $ = id => document.getElementById(id);
+const state = { weaponId: '', shipId: '', distance: 5000, hitAlong: 0.5, hitHeight: 2.0, face: 'side', sideAngle: 0, towardStern: true, manual: false, manualFall: 0, manualSpeed: 0 };
+let current = null;
+let anim = null;
+
+function fillSelects() {
+  $('weaponSel').innerHTML = WEAPONS.map(w => `<option value="${w.id}">${w.name}（${w.caliber}mm ${w.shellType}）</option>`).join('');
+  $('shipSel').innerHTML = SHIPS.map(s => `<option value="${s.modelId}">${s.displayName}（${s.modelId}）</option>`).join('');
+  state.weaponId = WEAPONS[0].id; state.shipId = SHIPS[SHIPS.length - 1].modelId;
+  $('weaponSel').value = state.weaponId; $('shipSel').value = state.shipId;
+}
+function syncControls() {
+  const w = WEAPONS.find(w => w.id === state.weaponId);
+  const ship = SHIPS.find(s => s.modelId === state.shipId);
+  $('weaponInfo').textContent = `${w.shellType} · ${w.caliber}mm · ${w.shellMass}kg · 初速 ${w.projectileSpeed} m/s · 装药 ${w.explosiveMass}kg · 引信 ${w.fuzeSensitivity}mm / ${w.fuzeDelay}s`;
+  $('distRange').max = Math.max(100, Math.round(w.range / 100) * 100);
+  state.distance = Math.min(state.distance, Math.round(w.range / 100) * 100);
+  $('distRange').value = state.distance;
+  $('alongRange').value = state.hitAlong;
+  $('heightRange').max = Math.max(1, (ship.deckHeight || 5));
+  state.hitHeight = Math.min(state.hitHeight, $('heightRange').max);
+  $('heightRange').value = state.hitHeight;
+  $('faceSel').value = state.face;
+  $('angleRange').value = state.sideAngle;
+  $('dirSel').value = state.towardStern ? 'stern' : 'bow';
+  $('manualChk').checked = state.manual;
+  $('fallInput').value = state.manualFall.toFixed(2);
+  $('speedInput').value = state.manualSpeed.toFixed(1);
+  $('distVal').textContent = Math.round(state.distance) + ' m';
+  $('alongVal').textContent = state.hitAlong.toFixed(3) + '（' + (state.hitAlong < 0.07 ? '舰艏' : state.hitAlong > 0.93 ? '舰艉' : '舯部') + '）';
+  $('heightVal').textContent = state.hitHeight.toFixed(2) + ' m';
+  $('angleVal').textContent = state.sideAngle + '°';
+}
+function fmt(n, d = 1) { return (n == null || !isFinite(n)) ? '—' : Number(n).toFixed(d); }
+function colorOfCat(cat) {
+  if (cat.includes('弹药库')) return '#b8562e';
+  if (cat.includes('上层带')) return '#1f6f7c';
+  if (cat.includes('端部装甲带')) return '#6d4a9e';
+  if (cat.includes('主装甲带') || cat.includes('盒内')) return '#2a5c9a';
+  if (cat.includes('艏艉船壳')) return '#59606c';
+  if (cat.includes('船壳')) return '#3c4650';
+  if (cat.includes('甲板')) return '#4b7954';
+  return '#44515c';
+}
+function drawHullPath(ctx, ship, plot, xScale, yScale, cy) {
+  const L = ship.length;
+  ctx.beginPath();
+  for (let i = 0; i <= 100; i++) {
+    const a = i / 100;
+    const x = plot.x + a * L * xScale;
+    const y = cy - halfWidth(ship, a) * yScale;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  for (let i = 100; i >= 0; i--) {
+    const a = i / 100;
+    const x = plot.x + a * L * xScale;
+    const y = cy + halfWidth(ship, a) * yScale;
+    ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+}
+function drawSideCanvas(res) {
+  const c = $('sideCanvas'), ctx = c.getContext('2d');
+  const W = c.width, H = c.height, ship = res.ship;
+  ctx.clearRect(0, 0, W, H);
+  const plot = { x: 55, y: 24, w: W - 75, h: 145 };
+  const maxH = Math.max(0.5, ship.deckHeight || 5);
+  const modY = plot.y + plot.h + 12, modH = 24;
+  // 色块装甲（以当前命中高为基准的侧视：显示高度 0~deckHeight）
+  const cols = 190, rows = 56;
+  for (let ix = 0; ix < cols; ix++) {
+    const along = (ix + 0.5) / cols;
+    for (let iy = 0; iy < rows; iy++) {
+      const h = (iy + 0.5) / rows * maxH;
+      const sel = selectBeltArmor(ship, along, h);
+      ctx.fillStyle = colorOfCat(sel.cat);
+      ctx.fillRect(plot.x + ix * plot.w / cols, plot.y + plot.h - (iy + 1) * plot.h / rows, plot.w / cols + 1, plot.h / rows + 1);
+    }
+  }
+  // 甲板线
+  ctx.strokeStyle = '#84a0ae'; ctx.setLineDash([5, 4]); ctx.beginPath();
+  ctx.moveTo(plot.x, plot.y); ctx.lineTo(plot.x + plot.w, plot.y); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#a9c0cc'; ctx.font = '11px Consolas'; ctx.textAlign = 'left';
+  ctx.fillText('甲板 ' + ship.deckArmor + ' mm', plot.x + 4, plot.y - 7);
+  ctx.fillText('水线', plot.x - 34, plot.y + plot.h + 4);
+  // 模块条
+  ctx.fillStyle = '#9fb8c5'; ctx.fillText('内构：', plot.x - 46, modY + 16);
+  for (const m of ship.internalModules || []) {
+    const x1 = plot.x + m.from * plot.w, x2 = plot.x + m.to * plot.w;
+    ctx.fillStyle = m.type === 'magazine' ? '#d67b42' : '#4f94c9';
+    ctx.fillRect(x1, modY, x2 - x1, modH);
+    ctx.strokeStyle = '#0b141b'; ctx.strokeRect(x1, modY, x2 - x1, modH);
+    ctx.fillStyle = '#fff'; ctx.font = '11px Microsoft YaHei'; ctx.textAlign = 'center';
+    ctx.fillText(modName(m.type), (x1 + x2) / 2, modY + 16);
+  }
+  // 刻度
+  ctx.fillStyle = '#7e97a4'; ctx.font = '10px Consolas'; ctx.textAlign = 'center';
+  for (let i = 0; i <= 5; i++) {
+    const a = i / 5, x = plot.x + a * plot.w;
+    ctx.fillText(a.toFixed(1), x, plot.y + plot.h + 44);
+    if (i === 0) ctx.fillText('艏', x, plot.y + plot.h + 59);
+    if (i === 5) ctx.fillText('艉', x, plot.y + plot.h + 59);
+  }
+  // 命中点
+  const hx = plot.x + res.along * plot.w;
+  const hy = plot.y + plot.h - clamp(res.height / maxH, 0, 1) * plot.h;
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath();
+  ctx.arc(hx, hy, 7, 0, Math.PI * 2); ctx.moveTo(hx - 13, hy); ctx.lineTo(hx + 13, hy); ctx.moveTo(hx, hy - 13); ctx.lineTo(hx, hy + 13); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.font = '11px Microsoft YaHei'; ctx.textAlign = 'left'; ctx.fillText('入舰点', hx + 10, hy - 10);
+  ctx.lineWidth = 1;
+}
+function drawTopCanvas(res, animProgress) {
+  const c = $('topCanvas'), ctx = c.getContext('2d');
+  const W = c.width, H = c.height, ship = res.ship;
+  ctx.clearRect(0, 0, W, H);
+  const plot = { x: 45, y: 16, w: W - 85, h: H - 36 };
+  const scaleX = plot.w / ship.length;
+  const scaleY = Math.min(plot.h / ship.beam, scaleX * 4.2);
+  const cy = plot.y + plot.h / 2;
+  const toPx = (lx, ly) => [plot.x + lx * scaleX, cy + ly * scaleY];
+  // 船体装甲色带（按当前命中的高度；甲板则整船用甲板色）
+  ctx.save();
+  drawHullPath(ctx, ship, plot, scaleX, scaleY, cy);
+  ctx.clip();
+  if (res.deckHit) {
+    ctx.fillStyle = colorOfCat(res.armorCat); ctx.fillRect(plot.x, plot.y, plot.w, plot.h);
+  } else {
+    for (let i = 0; i < 240; i++) {
+      const along = (i + 0.5) / 240;
+      const sel = selectBeltArmor(ship, along, res.height);
+      ctx.fillStyle = colorOfCat(sel.cat);
+      ctx.fillRect(plot.x + along * ship.length * scaleX - 2, plot.y, ship.length * scaleX / 240 + 3, plot.h);
+    }
+  }
+  // 装甲区/盒边界线
+  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1;
+  if (ship.citadelEnd > ship.citadelStart) {
+    for (const a of [ship.citadelStart, ship.citadelEnd]) {
+      const x = plot.x + a * ship.length * scaleX;
+      ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(x, plot.y); ctx.lineTo(x, cy + halfWidth(ship, a) * scaleY + 3); ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+  ctx.restore();
+  // 船体轮廓
+  drawHullPath(ctx, ship, plot, scaleX, scaleY, cy);
+  ctx.strokeStyle = '#b8d5e0'; ctx.lineWidth = 1.3; ctx.stroke();
+
+  // 内构模块矩形
+  for (const m of ship.internalModules || []) {
+    const x1 = plot.x + m.from * ship.length * scaleX, x2 = plot.x + m.to * ship.length * scaleX;
+    const hh = halfWidth(ship, (m.from + m.to) / 2) * scaleY * 0.46;
+    ctx.fillStyle = m.type === 'magazine' ? 'rgba(255,132,64,.78)' : 'rgba(86,169,235,.72)';
+    ctx.fillRect(x1, cy - hh, x2 - x1, hh * 2);
+    ctx.strokeStyle = '#0b141b'; ctx.lineWidth = 1; ctx.strokeRect(x1, cy - hh, x2 - x1, hh * 2);
+    ctx.fillStyle = '#fff'; ctx.font = '11px Microsoft YaHei'; ctx.textAlign = 'center';
+    ctx.fillText(modName(m.type), (x1 + x2) / 2, cy + 4);
+  }
+  // 弹药库装甲区轮廓
+  for (const z of ship.magazineArmorZones || []) {
+    const x1 = plot.x + z.from * ship.length * scaleX, x2 = plot.x + z.to * ship.length * scaleX;
+    const hh = halfWidth(ship, (z.from + z.to) / 2) * scaleY + 4;
+    ctx.strokeStyle = '#ffb26e'; ctx.lineWidth = 1.2; ctx.setLineDash([6, 3]); ctx.strokeRect(x1, cy - hh, x2 - x1, hh * 2); ctx.setLineDash([]);
+  }
+  // 路径：入舰 → 出舰
+  const [ex, ey] = toPx(res.entryX, res.entryY);
+  const [xx, xy] = toPx(res.exitX, res.exitY);
+  ctx.strokeStyle = 'rgba(140,220,255,.55)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(xx, xy); ctx.stroke(); ctx.setLineDash([]);
+  // 路径（到爆炸点）
+  let travel = 0;
+  if (animProgress != null) {
+    if (res.penetrated) travel = res.overpen ? res.chord + 90 : res.travelBurst;
+    else travel = 0;
+  }
+  const shellPx = animProgress == null ? null : (() => {
+    const d = Math.min(travel, res.chord + 90) * animProgress;
+    return toPx(res.entryX + res.dirX * d, res.entryY + res.dirY * d);
+  })();
+  // 爆炸 / 停止标记
+  if (animProgress == null || animProgress >= 1) {
+    if (res.penetrated && !res.overpen && res.burstPoint) {
+      const [bx, by] = toPx(res.burstPoint.x, res.burstPoint.y);
+      ctx.fillStyle = '#ff7043'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(bx, by, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffe0b2'; ctx.font = '12px Microsoft YaHei'; ctx.textAlign = 'left'; ctx.fillText('爆炸点', bx + 9, by - 7);
+    } else if (!res.penetrated && !res.overpen) {
+      ctx.fillStyle = res.blastPen ? '#ff7043' : '#ffd166'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(ex, ey, res.blastPen ? 7 : 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffe0b2'; ctx.font = '12px Microsoft YaHei'; ctx.textAlign = 'left'; ctx.fillText(res.blastPen ? '装甲表面爆炸（炸穿）' : '停在装甲处', ex + 10, ey - 8);
+    } else if (res.overpen) {
+      const [ox, oy] = toPx(res.exitX, res.exitY);
+      ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(ox, oy, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffe0b2'; ctx.font = '12px Microsoft YaHei'; ctx.textAlign = 'left'; ctx.fillText('飞出', ox + 8, oy - 8);
+    }
+  }
+  // 入舰点
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(ex, ey, 3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.font = '11px Microsoft YaHei'; ctx.textAlign = 'left'; ctx.fillText('入舰点', ex + 7, ey - 7);
+  // 飞行动画：弹头 + 碰到装甲的闪光 / 爆炸
+  if (shellPx) {
+    ctx.fillStyle = '#ffe26a'; ctx.strokeStyle = '#302000'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(shellPx[0], shellPx[1], 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    if (animProgress < 1) {
+      if (res.penetrated && !res.overpen) {
+        const d = animProgress * (res.chord + 90);
+        if (d >= res.burstTravel) {
+          const age = clamp((d - res.burstTravel) / 45, 0, 1);
+          const bp = toPx(res.burstX, res.burstY);
+          ctx.fillStyle = `rgba(255,130,60,${(0.6 * (1 - age)).toFixed(3)})`;
+          ctx.beginPath(); ctx.arc(bp[0], bp[1], 4 + age * 22, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = `rgba(255,190,105,${(1 - age).toFixed(3)})`; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(bp[0], bp[1], 4 + age * 30, 0, Math.PI * 2); ctx.stroke();
+        }
+      } else if (!res.penetrated && !res.bounced) {
+        // 撞上装甲：先闪撞击光；HE/SAP 若爆炸炸穿，再出现第二次爆炸光
+        const hitAge = clamp(animProgress / 0.4, 0, 1);
+        ctx.strokeStyle = `rgba(255,245,210,${(1 - hitAge).toFixed(3)})`; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(ex, ey, 3 + hitAge * 12, 0, Math.PI * 2); ctx.stroke();
+        if (res.blastPen && animProgress >= 0.45) {
+          const age = clamp((animProgress - 0.45) / 0.45, 0, 1);
+          ctx.fillStyle = `rgba(255,130,60,${(0.65 * (1 - age)).toFixed(3)})`;
+          ctx.beginPath(); ctx.arc(ex, ey, 5 + age * 24, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = `rgba(255,190,105,${(1 - age).toFixed(3)})`; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(ex, ey, 5 + age * 30, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+    }
+  }
+  // 图例文字
+  ctx.fillStyle = '#7e97a4'; ctx.font = '11px Consolas'; ctx.textAlign = 'right';
+  ctx.fillText('艏 ←→ 艉　横向放大 ×' + (scaleY / scaleX).toFixed(1), W - 8, H - 8);
+}
+function legendHtml() {
+  const items = [['弹药库装甲', '#b8562e'], ['上层带', '#1f6f7c'], ['主装甲带', '#2a5c9a'], ['端部装甲带', '#6d4a9e'], ['船壳', '#3c4650'], ['甲板', '#4b7954']];
+  return items.map(x => `<span><i style="background:${x[1]}"></i>${x[0]}</span>`).join('');
+}
+function renderSteps(r) {
+  const w = r.weapon, ship = r.ship;
+  const lines = [];
+  lines.push(`<div><b>① 入舰</b>：${ship.displayName} · ${r.deckHit ? '甲板' : '侧舷'} · 沿舰长 ${(r.along * 100).toFixed(1)}% · 入舰高度 ${r.height.toFixed(2)} m · 落角 ${fmt(r.fallAngle)}° · 落速 ${fmt(r.impactSpeed)} m/s · 水平入射角 ${fmt(r.sideIncidence)}°</div>`);
+  lines.push(`<div><b>② 装甲选择</b>：<span class="warn">${r.armorCat}</span> ${fmt(r.armorBase)} mm${r.armorIncline ? ' / 倾角 ' + r.armorIncline + '°' : ''} × 装甲系数 ${r.af} → <b>等效 ${fmt(r.effective)} mm</b>${r.deckHit ? '（按落角折算 ' + fmt(r.effective) + '）' : ''}</div>`);
+  lines.push(`<div><b>③ 动能穿深</b>：穿深表 <b>${fmt(r.total)} mm</b> vs 等效 ${fmt(r.effective)} mm → <span class="${r.penetrated ? 'ok' : r.bounced ? 'warn' : 'bad'}">${r.bounced ? '跳弹' : r.penetrated ? '击穿' : r.partial ? '半穿（未击穿）' : '未击穿'}</span>${r.ricochetChancePct > 0 && r.ricochetChancePct < 100 ? '（跳弹概率 ' + r.ricochetChancePct.toFixed(1) + '%，本显示按未跳弹）' : ''}</div>`);
+  if (r.deckLayerInfo) lines.push(`<div><b>③b 多层甲板逐层</b>：${r.deckLayerInfo.map(x => x.replace(/→/g, ' → ')).join('；')}</div>`);
+  if (r.bulkhit) lines.push(`<div><b>③c 横向舱壁</b>：${r.bulkhit.label} ${r.bulkhit.armor} mm → 端面等效 ${fmt(r.bulkhit.effective)} mm（倾斜 ${fmt(90 - Math.acos(Math.abs(r.dirX)) * 180 / Math.PI)}° 折算）→ <span class="${r.bulkhit.penetrates ? 'ok' : 'bad'}">${r.bulkhit.penetrates ? '可穿过舱壁' : '被舱壁挡住'}</span></div>`);
+  lines.push(`<div><b>④ 引信 / 内部行程</b>：击穿后剩余速度 ${fmt(r.internalSpeed)} m/s（速度系数 ${fmt(r.internalSpeed / Math.max(1, r.impactSpeed), 2)}）；引信灵敏度 ${r.fuzeSens} mm → ${r.fuzeArmed ? '起爆' : '未起爆'}；延时 ${r.fuzeDelay}s → 起爆前行程 ${fmt(r.travelBurst)} m；舰内弦长 ${fmt(r.chord)} m ${r.pathInside > r.travelBurst ? '（在舰内起爆）' : '（行程超过舰内）'} </div>`);
+  if (!r.penetrated && !r.bounced) {
+    lines.push(`<div><b>⑤ 爆炸穿甲</b>：${r.isSap || r.isHe ? r.blastText + ' → <span class="' + (r.blastPen ? 'ok' : 'bad') + '">' + (r.blastPen ? '炸穿！' : '爆炸未炸穿') + '</span>' : 'AP 弹：不爆炸，停在装甲处'}</div>`);
+  } else if (r.bounced) {
+    lines.push(`<div><b>⑤ 结果</b>：跳弹，不进入舰体，不爆炸</div>`);
+  } else {
+    lines.push(`<div><b>⑤ 爆炸点</b>：<span class="ok">${r.burstLabel}</span>${r.burstMod ? '（模块：' + modName(r.burstMod.type) + '）' : ''}${r.overpen ? ' · 过穿飞出' : ''}</div>`);
+  }
+  lines.push(`<div class="dim">路径经过模块：${r.pathMods.length ? r.pathMods.join('、') : '无'}　·　舰内弦长 ${fmt(r.chord)} m　·　出口沿舰长 ${(r.alongExit * 100).toFixed(1)}%${r.bulkhit && !r.bulkhit.penetrates ? '　·　被横向舱壁挡住' : ''}</div>`);
+  $('steps').innerHTML = lines.join('');
+}
+function renderResult() {
+  current = computeHit(state);
+  const r = current;
+  // 手动弹道控件显示
+  $('fallInput').value = fmt(r.fallAngle, 2); $('speedInput').value = fmt(r.impactSpeed, 1);
+  $('ballisticNote').textContent = state.manual ? '手动弹道：不自动重算落角/落速' : `自动弹道：距离 ${Math.round(state.distance)} m → 落角 ${fmt(r.fallAngle)}° / 落速 ${fmt(r.impactSpeed)} m/s`;
+  $('verdict').textContent = r.outcome;
+  $('verdict').className = 'verdict ' + (r.penetrated ? (r.overpen ? 'warn' : 'ok') : (r.blastPen ? 'warn' : 'bad'));
+  $('cards').innerHTML = [
+    ['装甲', `${r.armorCat} ${fmt(r.armorBase)} mm`, r.armorBase],
+    ['等效装甲', `${fmt(r.effective)} mm`, r.effective],
+    ['穿深表', `${fmt(r.total)} mm`, r.total],
+    ['引信', r.fuzeArmed ? '起爆' : '未起爆（过穿）', 0],
+    ['起爆前行程 / 弦长', `${fmt(r.travelBurst)} / ${fmt(r.chord)} m`, 0]
+  ].map(c => `<div class="card"><div class="k">${c[0]}</div><div class="v">${c[1]}</div></div>`).join('');
+  drawSideCanvas(r); drawTopCanvas(r, null); renderSteps(r);
+}
+function playAnimation() {
+  if (!current) return;
+  const r = current;
+  anim = { start: performance.now(), dur: r.overpen ? 900 : (r.penetrated ? 850 : 800) };
+  const loop = (now) => {
+    const p = Math.min(1, (now - anim.start) / anim.dur);
+    drawTopCanvas(r, p);
+    if (p < 1) requestAnimationFrame(loop); else { anim = null; drawTopCanvas(r, null); }
+  };
+  requestAnimationFrame(loop);
+}
+
+function bind() {
+  $('weaponSel').addEventListener('change', e => {
+    state.weaponId = e.target.value;
+    const w = WEAPONS.find(w => w.id === state.weaponId);
+    $('distRange').max = Math.max(100, Math.round(w.range / 100) * 100);
+    state.distance = Math.min(state.distance, Math.round(w.range / 100) * 100);
+    state.manual = false; $('manualChk').checked = false;
+    syncControls(); renderResult();
+  });
+  $('shipSel').addEventListener('change', e => { state.shipId = e.target.value; syncControls(); renderResult(); });
+  $('distRange').addEventListener('input', e => { state.distance = +e.target.value; state.manual = false; $('manualChk').checked = false; syncControls(); renderResult(); });
+  $('alongRange').addEventListener('input', e => { state.hitAlong = +e.target.value; syncControls(); renderResult(); });
+  $('heightRange').addEventListener('input', e => { state.hitHeight = +e.target.value; syncControls(); renderResult(); });
+  $('faceSel').addEventListener('change', e => { state.face = e.target.value; syncControls(); renderResult(); });
+  $('angleRange').addEventListener('input', e => { state.sideAngle = +e.target.value; syncControls(); renderResult(); });
+  $('dirSel').addEventListener('change', e => { state.towardStern = e.target.value === 'stern'; syncControls(); renderResult(); });
+  $('manualChk').addEventListener('change', e => {
+    state.manual = e.target.checked;
+    if (state.manual && current) { state.manualFall = current.fallAngle; state.manualSpeed = current.impactSpeed; }
+    syncControls(); renderResult();
+  });
+  $('fallInput').addEventListener('input', e => { state.manual = true; $('manualChk').checked = true; state.manualFall = +e.target.value || 0; renderResult(); });
+  $('speedInput').addEventListener('input', e => { state.manual = true; $('manualChk').checked = true; state.manualSpeed = +e.target.value || 0; renderResult(); });
+  $('playBtn').addEventListener('click', playAnimation);
+  $('sideCanvas').addEventListener('click', e => {
+    const c = $('sideCanvas'), rect = c.getBoundingClientRect();
+    const px = (e.clientX - rect.left) * c.width / rect.width;
+    const py = (e.clientY - rect.top) * c.height / rect.height;
+    const plot = { x: 55, y: 24, w: c.width - 75, h: 145 };
+    if (px < plot.x || px > plot.x + plot.w || py < plot.y || py > plot.y + plot.h) return;
+    state.hitAlong = clamp((px - plot.x) / plot.w, 0, 1);
+    const ship = SHIPS.find(s => s.modelId === state.shipId);
+    state.hitHeight = clamp((plot.y + plot.h - py) / plot.h * Math.max(0.5, ship.deckHeight || 5), 0, ship.deckHeight || 5);
+    state.face = 'side'; syncControls(); renderResult();
+  });
+  $('topCanvas').addEventListener('click', e => {
+    const c = $('topCanvas'), rect = c.getBoundingClientRect();
+    const px = (e.clientX - rect.left) * c.width / rect.width;
+    const plot = { x: 45, y: 16, w: c.width - 85, h: c.height - 36 };
+    if (px < plot.x || px > plot.x + plot.w) return;
+    state.hitAlong = clamp((px - plot.x) / plot.w, 0, 1);
+    syncControls(); renderResult();
+  });
+}
+fillSelects();
+$('armorLegend').innerHTML = legendHtml();
+$('angleRange').value = state.sideAngle; $('distRange').value = state.distance;
+$('alongRange').value = state.hitAlong; $('heightRange').value = state.hitHeight;
+syncControls();
+bind();
+setTimeout(() => { try { getTable(WEAPONS.find(w => w.id === state.weaponId)); } catch (e) {} renderResult(); }, 40);
+</script>
+</body>
+</html>
