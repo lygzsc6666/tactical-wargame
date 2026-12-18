@@ -1,1170 +1,1181 @@
 {
-  "nationId": "ijn",
-  "nationName": "大日本帝国海军",
-  "modifiers": {
-    "torpedoRangeMul": 1.1,
-    "radarRangeMul": 0.7,
-    "nightVisionMul": 1.2,
-    "mainGunRangeMul": 1.05
-  },
-  "classes": [
-    {
-      "classId": "destroyer",
-      "displayName": "驱逐舰",
-      "pointCost": 2,
-      "baseStats": {
-        "firepower": 30,
-        "armor": 15,
-        "maxSpeed": 40,
-        "turnRate": 14,
-        "acceleration": 4,
-        "torpedoCount": 9,
-        "baseRadarRange": 5000,
-        "baseVisualRange": 20000,
-        "nightVisionRange": 10000
-      }
-    },
-    {
-      "classId": "light_cruiser",
-      "displayName": "轻巡洋舰",
-      "pointCost": 4,
-      "baseStats": {
-        "firepower": 55,
-        "armor": 30,
-        "maxSpeed": 35,
-        "turnRate": 12,
-        "acceleration": 4.5,
-        "torpedoCount": 8,
-        "baseRadarRange": 6000,
-        "baseVisualRange": 25000,
-        "nightVisionRange": 12500
-      }
-    },
-    {
-      "classId": "heavy_cruiser",
-      "displayName": "重巡洋舰",
-      "pointCost": 6,
-      "baseStats": {
-        "firepower": 85,
-        "armor": 55,
-        "maxSpeed": 35,
-        "turnRate": 10,
-        "acceleration": 5,
-        "torpedoCount": 8,
-        "baseRadarRange": 8000,
-        "baseVisualRange": 25000,
-        "nightVisionRange": 12500
-      }
-    },
-    {
-      "classId": "torpedo_cruiser",
-      "displayName": "重雷装巡洋舰",
-      "pointCost": 6,
-      "baseStats": {
-        "firepower": 55,
-        "armor": 32,
-        "maxSpeed": 36,
-        "turnRate": 11,
-        "acceleration": 4.8,
-        "torpedoCount": 16,
-        "baseRadarRange": 6000,
-        "baseVisualRange": 25000,
-        "nightVisionRange": 12500
-      }
-    },
-    {
-      "classId": "fast_battleship",
-      "displayName": "高速战列舰",
-      "pointCost": 8,
-      "baseStats": {
-        "firepower": 130,
-        "armor": 85,
-        "maxSpeed": 32,
-        "turnRate": 8,
-        "acceleration": 5.5,
-        "torpedoCount": 4,
-        "baseRadarRange": 10000,
-        "baseVisualRange": 35000,
-        "nightVisionRange": 17500
-      }
-    },
-    {
-      "classId": "battleship",
-      "displayName": "战列舰",
-      "pointCost": 10,
-      "baseStats": {
-        "firepower": 170,
-        "armor": 120,
-        "maxSpeed": 30,
-        "turnRate": 7,
-        "acceleration": 6,
-        "torpedoCount": 3,
-        "baseRadarRange": 11000,
-        "baseVisualRange": 35000,
-        "nightVisionRange": 17500
-      }
-    },
-    {
-      "classId": "light_carrier",
-      "displayName": "轻型航母",
-      "pointCost": 15,
-      "baseStats": {
-        "firepower": 60,
-        "armor": 70,
-        "maxSpeed": 30,
-        "turnRate": 8,
-        "acceleration": 5.5,
-        "torpedoCount": 0,
-        "baseRadarRange": 14000,
-        "baseVisualRange": 30000,
-        "nightVisionRange": 15000
-      }
-    },
-    {
-      "classId": "carrier",
-      "displayName": "航空母舰",
-      "pointCost": 20,
-      "baseStats": {
-        "firepower": 45,
-        "armor": 90,
-        "maxSpeed": 28,
-        "turnRate": 7,
-        "acceleration": 6.5,
-        "torpedoCount": 0,
-        "baseRadarRange": 16000,
-        "baseVisualRange": 30000,
-        "nightVisionRange": 15000
-      }
-    },
-    {
-      "classId": "transport",
-      "displayName": "运输船",
-      "pointCost": 1,
-      "baseStats": {
-        "firepower": 5,
-        "armor": 10,
-        "maxSpeed": 12,
-        "turnRate": 5,
-        "acceleration": 2,
-        "torpedoCount": 0,
-        "baseRadarRange": 3000,
-        "baseVisualRange": 20000,
-        "nightVisionRange": 10000
-      }
-    }
-  ],
-  "models": [
-    {
-      "modelId": "fubiki",
-      "displayName": "吹雪",
-      "classId": "destroyer",
-      "defaultWeapons": [
-        "type3_127gun",
-        "type93_torpedo3"
-      ],
-      "weapons": [
-        {
-          "id": "type3_127gun",
-          "mounts": 3,
-          "salvo": 0
-        },
-        {
-          "id": "type93_torpedo3",
-          "mounts": 3,
-          "salvo": 0
-        }
-      ],
-      "length": 118.4,
-      "beam": 10.4,
-      "draft": 3.2,
-      "bow": "clipper",
-      "stern": "cruiser",
-      "deckArmor": 10,
-      "beltArmor": 12,
-      "turretArmor": 3.2,
-      "armorFactor": 1,
-      "crewCount": 219,
-      "deckHeight": 3.05,
-      "turretPositions": [
-        0.13,
-        0.28,
-        0.78
-      ],
-      "ctPosition": 0.34,
-      "internalModules": [
-        {
-          "type": "magazine",
-          "from": 0.1,
-          "to": 0.24,
-          "heightFrom": -1.8,
-          "heightTo": 1.3,
-          "lateralFrom": -0.25,
-          "lateralTo": 0.25
-        },
-        {
-          "type": "engine",
-          "from": 0.34,
-          "to": 0.62,
-          "heightFrom": -1.8,
-          "heightTo": 2.2,
-          "lateralFrom": -0.35,
-          "lateralTo": 0.35
-        },
-        {
-          "type": "magazine",
-          "from": 0.72,
-          "to": 0.82,
-          "heightFrom": -1.8,
-          "heightTo": 1.3,
-          "lateralFrom": -0.25,
-          "lateralTo": 0.25
-        }
-      ],
-      "turretHeight": 2.5,
-      "floodResistance": 1,
-      "torpedoBulge": 0,
-      "reserveBuoyancy": 1750,
-      "resistanceLevel": "普通",
-      "torpedoBulgeCap": 0,
-      "torpedoBulgeHp": 0,
-      "torpedoBulgeTons": 0,
-      "waterlineBeltTop": 0,
-      "ctHeight": 3,
-      "upperBeltArmor": 0,
-      "upperBeltStart": 0,
-      "upperBeltEnd": 0,
-      "upperBeltIncline": 0,
-      "torpedoMounts": [
-        {
-          "x": 0.38,
-          "y": 0,
-          "tubes": 3,
-          "arcFrom": -150,
-          "arcTo": 150
-        },
-        {
-          "x": 0.55,
-          "y": 0,
-          "tubes": 3,
-          "arcFrom": -150,
-          "arcTo": 150
-        },
-        {
-          "x": 0.72,
-          "y": 0,
-          "tubes": 3,
-          "arcFrom": -150,
-          "arcTo": 150
-        }
-      ],
-      "hullPoints": [
-        [
-          0,
-          0
-        ],
-        [
-          0.105,
-          -0.019764
-        ],
-        [
-          0.21,
-          -0.039527
-        ],
-        [
-          0.3,
-          -0.043919
-        ],
-        [
-          0.8,
-          -0.043919
-        ],
-        [
-          0.92,
-          -0.039527
-        ],
-        [
-          0.98,
-          -0.026351
-        ],
-        [
-          1,
-          -0.008784
-        ],
-        [
-          1,
-          0.008784
-        ],
-        [
-          0.98,
-          0.026351
-        ],
-        [
-          0.92,
-          0.039527
-        ],
-        [
-          0.8,
-          0.043919
-        ],
-        [
-          0.3,
-          0.043919
-        ],
-        [
-          0.21,
-          0.039527
-        ],
-        [
-          0.105,
-          0.019764
-        ]
-      ]
-    },
-    {
-      "modelId": "kitakami",
-      "displayName": "北上",
-      "classId": "torpedo_cruiser",
-      "defaultWeapons": [
-        "type93_torpedo",
-        "type3_gun"
-      ],
-      "weapons": [
-        {
-          "id": "type93_torpedo",
-          "mounts": 10,
-          "salvo": 0
-        },
-        {
-          "id": "type3_gun",
-          "mounts": 4,
-          "salvo": 0
-        }
-      ],
-      "length": 162.2,
-      "beam": 14.2,
-      "draft": 4.8,
-      "bow": "straight",
-      "stern": "cruiser",
-      "deckArmor": 28.6,
-      "beltArmor": 63.5,
-      "turretArmor": 7.62,
-      "citadelStart": 0.3,
-      "citadelEnd": 0.86,
-      "ctArmor": 51,
-      "armorFactor": 1,
-      "crewCount": 450,
-      "deckHeight": 4.04,
-      "turretPositions": [
-        0.13,
-        0.27,
-        0.72,
-        0.85
-      ],
-      "ctPosition": 0.33,
-      "turretHeight": 2.5,
-      "floodResistance": 1,
-      "torpedoBulge": 0,
-      "reserveBuoyancy": 5100,
-      "resistanceLevel": "普通",
-      "torpedoBulgeCap": 0,
-      "torpedoBulgeHp": 0,
-      "torpedoBulgeTons": 0,
-      "waterlineBeltTop": 4.04,
-      "ctHeight": 4,
-      "upperBeltArmor": 0,
-      "upperBeltStart": 0,
-      "upperBeltEnd": 0,
-      "upperBeltIncline": 0,
-      "internalModules": [
-        {
-          "type": "magazine",
-          "from": 0.13,
-          "to": 0.25,
-          "heightFrom": -2.6,
-          "heightTo": 1.8,
-          "lateralFrom": -0.25,
-          "lateralTo": 0.25
-        },
-        {
-          "type": "engine",
-          "from": 0.3,
-          "to": 0.66,
-          "heightFrom": -2.6,
-          "heightTo": 3,
-          "lateralFrom": -0.35,
-          "lateralTo": 0.35
-        },
-        {
-          "type": "magazine",
-          "from": 0.7,
-          "to": 0.86,
-          "heightFrom": -2.6,
-          "heightTo": 1.8,
-          "lateralFrom": -0.25,
-          "lateralTo": 0.25
-        }
-      ],
-      "torpedoMounts": [
-        {
-          "x": 0.2,
-          "y": 0.95,
-          "tubes": 4,
-          "arcFrom": 15,
-          "arcTo": 165
-        },
-        {
-          "x": 0.2,
-          "y": -0.95,
-          "tubes": 4,
-          "arcFrom": -165,
-          "arcTo": -15
-        },
-        {
-          "x": 0.28,
-          "y": 0.95,
-          "tubes": 4,
-          "arcFrom": 15,
-          "arcTo": 165
-        },
-        {
-          "x": 0.28,
-          "y": -0.95,
-          "tubes": 4,
-          "arcFrom": -165,
-          "arcTo": -15
-        },
-        {
-          "x": 0.36,
-          "y": 0.95,
-          "tubes": 4,
-          "arcFrom": 15,
-          "arcTo": 165
-        },
-        {
-          "x": 0.36,
-          "y": -0.95,
-          "tubes": 4,
-          "arcFrom": -165,
-          "arcTo": -15
-        },
-        {
-          "x": 0.44,
-          "y": 0.95,
-          "tubes": 4,
-          "arcFrom": 15,
-          "arcTo": 165
-        },
-        {
-          "x": 0.44,
-          "y": -0.95,
-          "tubes": 4,
-          "arcFrom": -165,
-          "arcTo": -15
-        },
-        {
-          "x": 0.52,
-          "y": 0.95,
-          "tubes": 4,
-          "arcFrom": 15,
-          "arcTo": 165
-        },
-        {
-          "x": 0.52,
-          "y": -0.95,
-          "tubes": 4,
-          "arcFrom": -165,
-          "arcTo": -15
-        }
-      ],
-      "hullPoints": [
-        [
-          0,
-          0
-        ],
-        [
-          0.03,
-          -0.004377
-        ],
-        [
-          0.07,
-          -0.014007
-        ],
-        [
-          0.12,
-          -0.027139
-        ],
-        [
-          0.17,
-          -0.037645
-        ],
-        [
-          0.2,
-          -0.043773
-        ],
-        [
-          0.8,
-          -0.043773
-        ],
-        [
-          0.92,
-          -0.039396
-        ],
-        [
-          0.98,
-          -0.026264
-        ],
-        [
-          1,
-          -0.008755
-        ],
-        [
-          1,
-          0.008755
-        ],
-        [
-          0.98,
-          0.026264
-        ],
-        [
-          0.92,
-          0.039396
-        ],
-        [
-          0.8,
-          0.043773
-        ],
-        [
-          0.2,
-          0.043773
-        ],
-        [
-          0.17,
-          0.037645
-        ],
-        [
-          0.12,
-          0.027139
-        ],
-        [
-          0.07,
-          0.014007
-        ],
-        [
-          0.03,
-          0.004377
-        ]
-      ]
-    },
-    {
-      "modelId": "夕张",
-      "displayName": "夕张",
-      "classId": "light_cruiser",
-      "defaultWeapons": [
-        "type3_gun",
-        "type93_torpedo"
-      ],
-      "weapons": [
-        {
-          "id": "type3_gun",
-          "mounts": 6,
-          "salvo": 0
-        },
-        {
-          "id": "type93_torpedo",
-          "mounts": 1,
-          "salvo": 0
-        }
-      ],
-      "length": 139.5,
-      "beam": 12,
-      "draft": 3.9,
-      "bow": "clipper",
-      "stern": "cruiser",
-      "deckArmor": 25.4,
-      "beltArmor": 57.15,
-      "turretArmor": 25,
-      "citadelStart": 0.29,
-      "citadelEnd": 0.71,
-      "armorFactor": 1,
-      "crewCount": 328,
-      "deckHeight": 3.66,
-      "turretPositions": [
-        0.14,
-        0.8
-      ],
-      "ctPosition": 0.34,
-      "turretHeight": 2.5,
-      "floodResistance": 1,
-      "torpedoBulge": 0,
-      "reserveBuoyancy": 2890,
-      "resistanceLevel": "普通",
-      "torpedoBulgeCap": 0,
-      "torpedoBulgeHp": 0,
-      "torpedoBulgeTons": 0,
-      "waterlineBeltTop": 3.66,
-      "ctHeight": 4,
-      "upperBeltArmor": 0,
-      "upperBeltStart": 0,
-      "upperBeltEnd": 0,
-      "upperBeltIncline": 0,
-      "beltZones": [
-        {
-          "from": 0.29,
-          "to": 0.71,
-          "armor": 57.15,
-          "incline": 10,
-          "height": 4.15
-        }
-      ],
-      "beltIncline": 10,
-      "internalModules": [
-        {
-          "type": "magazine",
-          "from": 0.14,
-          "to": 0.26,
-          "heightFrom": -2.1,
-          "heightTo": 1.6,
-          "lateralFrom": -0.25,
-          "lateralTo": 0.25
-        },
-        {
-          "type": "engine",
-          "from": 0.34,
-          "to": 0.62,
-          "heightFrom": -2.1,
-          "heightTo": 2.6,
-          "lateralFrom": -0.35,
-          "lateralTo": 0.35
-        },
-        {
-          "type": "magazine",
-          "from": 0.7,
-          "to": 0.82,
-          "heightFrom": -2.1,
-          "heightTo": 1.6,
-          "lateralFrom": -0.25,
-          "lateralTo": 0.25
-        }
-      ],
-      "torpedoMounts": [
-        {
-          "x": 0.52,
-          "y": 0,
-          "tubes": 4,
-          "arcFrom": -150,
-          "arcTo": 150
-        }
-      ],
-      "magazineArmorZones": [
-        {
-          "from": 0.14,
-          "to": 0.26,
-          "armor": 57.15,
-          "incline": 10,
-          "height": 4.15
-        },
-        {
-          "from": 0.7,
-          "to": 0.82,
-          "armor": 57.15,
-          "incline": 10,
-          "height": 4.15
-        }
-      ],
-      "hullPoints": [
-        [
-          0,
-          0
-        ],
-        [
-          0.105,
-          -0.019355
-        ],
-        [
-          0.21,
-          -0.03871
-        ],
-        [
-          0.3,
-          -0.043011
-        ],
-        [
-          0.8,
-          -0.043011
-        ],
-        [
-          0.92,
-          -0.03871
-        ],
-        [
-          0.98,
-          -0.025806
-        ],
-        [
-          1,
-          -0.008602
-        ],
-        [
-          1,
-          0.008602
-        ],
-        [
-          0.98,
-          0.025806
-        ],
-        [
-          0.92,
-          0.03871
-        ],
-        [
-          0.8,
-          0.043011
-        ],
-        [
-          0.3,
-          0.043011
-        ],
-        [
-          0.21,
-          0.03871
-        ],
-        [
-          0.105,
-          0.019355
-        ]
-      ]
-    },
-    {
-      "modelId": "takao",
-      "displayName": "高雄",
-      "classId": "heavy_cruiser",
-      "defaultWeapons": [
-        "type3_203gun",
-        "type3_127gun",
-        "type93_torpedo"
-      ],
-      "weapons": [
-        {
-          "id": "type3_203gun",
-          "mounts": 5,
-          "salvo": 0
-        },
-        {
-          "id": "type3_127gun",
-          "mounts": 4,
-          "salvo": 0
-        },
-        {
-          "id": "type93_torpedo",
-          "mounts": 4,
-          "salvo": 0
-        }
-      ],
-      "floatplanes": 1,
-      "length": 203.8,
-      "beam": 20.4,
-      "draft": 6.3,
-      "bow": "clipper",
-      "stern": "cruiser",
-      "deckArmor": 37,
-      "beltArmor": 102,
-      "beltIncline": 12,
-      "citadelStart": 0.21,
-      "citadelEnd": 0.79,
-      "beltForwardArmor": 76.2,
-      "beltSplit": 0.47,
-      "turretArmor": 25,
-      "deckIncline": 1,
-      "ctArmor": 16,
-      "armorFactor": 1.05,
-      "crewCount": 760,
-      "deckHeight": 6,
-      "turretPositions": [
-        0.16,
-        0.26,
-        0.44,
-        0.72,
-        0.82
-      ],
-      "ctPosition": 0,
-      "turretHeight": 3.5,
-      "floodResistance": 1,
-      "torpedoBulge": 0,
-      "reserveBuoyancy": 12500,
-      "resistanceLevel": "高",
-      "torpedoBulgeCap": 0,
-      "torpedoBulgeHp": 0,
-      "torpedoBulgeTons": 0,
-      "waterlineBeltTop": 1.3,
-      "ctHeight": 7,
-      "upperBeltArmor": 0,
-      "upperBeltStart": 0,
-      "upperBeltEnd": 0,
-      "upperBeltIncline": 0,
-      "beltZones": [
-        {
-          "from": 0.21,
-          "to": 0.79,
-          "armor": 102,
-          "incline": 12,
-          "height": 3.5
-        }
-      ],
-      "internalModules": [
-        {
-          "type": "magazine",
-          "from": 0.22,
-          "to": 0.32,
-          "heightFrom": -3.5,
-          "heightTo": 3,
-          "lateralFrom": -0.25,
-          "lateralTo": 0.25
-        },
-        {
-          "type": "engine",
-          "from": 0.4,
-          "to": 0.66,
-          "heightFrom": -3.5,
-          "heightTo": 4.5,
-          "lateralFrom": -0.35,
-          "lateralTo": 0.35
-        },
-        {
-          "type": "magazine",
-          "from": 0.68,
-          "to": 0.78,
-          "heightFrom": -3.5,
-          "heightTo": 3,
-          "lateralFrom": -0.25,
-          "lateralTo": 0.25
-        }
-      ],
-      "torpedoMounts": [
-        {
-          "x": 0.36,
-          "y": 0.92,
-          "tubes": 4,
-          "arcFrom": 15,
-          "arcTo": 165
-        },
-        {
-          "x": 0.36,
-          "y": -0.92,
-          "tubes": 4,
-          "arcFrom": -165,
-          "arcTo": -15
-        },
-        {
-          "x": 0.6,
-          "y": 0.92,
-          "tubes": 4,
-          "arcFrom": 15,
-          "arcTo": 165
-        },
-        {
-          "x": 0.6,
-          "y": -0.92,
-          "tubes": 4,
-          "arcFrom": -165,
-          "arcTo": -15
-        }
-      ],
-      "magazineArmorZones": [
-        {
-          "from": 0.22,
-          "to": 0.32,
-          "armor": 102,
-          "incline": 12,
-          "height": 3.5
-        },
-        {
-          "from": 0.68,
-          "to": 0.78,
-          "armor": 102,
-          "incline": 12,
-          "height": 3.5
-        }
-      ],
-      "hullPoints": [
-        [
-          0,
-          0
-        ],
-        [
-          0.105,
-          -0.022522
-        ],
-        [
-          0.21,
-          -0.045044
-        ],
-        [
-          0.3,
-          -0.050049
-        ],
-        [
-          0.8,
-          -0.050049
-        ],
-        [
-          0.92,
-          -0.045044
-        ],
-        [
-          0.98,
-          -0.030029
-        ],
-        [
-          1,
-          -0.01001
-        ],
-        [
-          1,
-          0.01001
-        ],
-        [
-          0.98,
-          0.030029
-        ],
-        [
-          0.92,
-          0.045044
-        ],
-        [
-          0.8,
-          0.050049
-        ],
-        [
-          0.3,
-          0.050049
-        ],
-        [
-          0.21,
-          0.045044
-        ],
-        [
-          0.105,
-          0.022522
-        ]
-      ]
-    },
-    {
-      "modelId": "kingo",
-      "displayName": "金刚",
-      "classId": "fast_battleship",
-      "defaultWeapons": [
-        "type41_356gun"
-      ],
-      "weapons": [
-        {
-          "id": "type41_356gun",
-          "mounts": 4,
-          "salvo": 0
-        }
-      ],
-      "length": 222,
-      "beam": 31,
-      "draft": 9.7,
-      "bow": "straight",
-      "stern": "cruiser",
-      "deckArmor": 28,
-      "beltArmor": 203,
-      "beltIncline": 3,
-      "beltForwardArmor": 76,
-      "beltSplit": 0.2,
-      "citadelStart": 0.2,
-      "citadelEnd": 0.85,
-      "turretArmor": 254,
-      "turretIncline": 13,
-      "ctArmor": 254,
-      "armorFactor": 1.1,
-      "crewCount": 1437,
-      "deckHeight": 3.56,
-      "turretPositions": [
-        0.16,
-        0.28,
-        0.72,
-        0.84
-      ],
-      "ctPosition": 0.36,
-      "internalModules": [
-        {
-          "type": "magazine",
-          "from": 0.2,
-          "to": 0.28,
-          "heightFrom": -5.3,
-          "heightTo": 1,
-          "lateralFrom": -0.25,
-          "lateralTo": 0.25
-        },
-        {
-          "type": "engine",
-          "from": 0.32,
-          "to": 0.62,
-          "heightFrom": -5.3,
-          "heightTo": 2.5,
-          "lateralFrom": -0.35,
-          "lateralTo": 0.35
-        },
-        {
-          "type": "magazine",
-          "from": 0.68,
-          "to": 0.84,
-          "heightFrom": -5.3,
-          "heightTo": 1,
-          "lateralFrom": -0.25,
-          "lateralTo": 0.25
-        }
-      ],
-      "turretHeight": 4.5,
-      "floodResistance": 1,
-      "torpedoBulge": 0,
-      "reserveBuoyancy": 22000,
-      "resistanceLevel": "高",
-      "torpedoBulgeCap": 0,
-      "torpedoBulgeHp": 0,
-      "torpedoBulgeTons": 0,
-      "waterlineBeltTop": 1,
-      "ctHeight": 8,
-      "upperBeltArmor": 152,
-      "upperBeltStart": 0.2,
-      "upperBeltEnd": 0.78,
-      "upperBeltIncline": 6,
-      "beltZones": [
-        {
-          "from": 0,
-          "to": 0.2,
-          "armor": 76,
-          "incline": 17,
-          "height": 2
-        },
-        {
-          "from": 0.85,
-          "to": 1,
-          "armor": 76,
-          "incline": 17,
-          "height": 2
-        },
-        {
-          "from": 0.2,
-          "to": 0.78,
-          "armor": 152,
-          "incline": 6,
-          "height": 4
-        }
-      ],
-      "deckLayers": [
-        {
-          "thickness": 28,
-          "height": 3.56,
-          "incline": 0
-        },
-        {
-          "thickness": 83,
-          "height": 2.5,
-          "incline": 0
-        },
-        {
-          "thickness": 102,
-          "height": 1,
-          "incline": 0
-        }
-      ],
-      "torpedoMounts": [],
-      "magazineArmorZones": [
-        {
-          "from": 0.2,
-          "to": 0.28,
-          "armor": 203,
-          "incline": 3,
-          "height": 2
-        },
-        {
-          "from": 0.68,
-          "to": 0.84,
-          "armor": 203,
-          "incline": 3,
-          "height": 2
-        }
-      ],
-      "hullPoints": [
-        [
-          0,
-          0
-        ],
-        [
-          0.03,
-          -0.006982
-        ],
-        [
-          0.07,
-          -0.022342
-        ],
-        [
-          0.12,
-          -0.043288
-        ],
-        [
-          0.17,
-          -0.060045
-        ],
-        [
-          0.2,
-          -0.06982
-        ],
-        [
-          0.8,
-          -0.06982
-        ],
-        [
-          0.92,
-          -0.062838
-        ],
-        [
-          0.98,
-          -0.041892
-        ],
-        [
-          1,
-          -0.013964
-        ],
-        [
-          1,
-          0.013964
-        ],
-        [
-          0.98,
-          0.041892
-        ],
-        [
-          0.92,
-          0.062838
-        ],
-        [
-          0.8,
-          0.06982
-        ],
-        [
-          0.2,
-          0.06982
-        ],
-        [
-          0.17,
-          0.060045
-        ],
-        [
-          0.12,
-          0.043288
-        ],
-        [
-          0.07,
-          0.022342
-        ],
-        [
-          0.03,
-          0.006982
-        ]
-      ]
-    }
-  ]
+    "nationId":  "ijn",
+    "nationName":  "大日本帝国海军",
+    "modifiers":  {
+                      "torpedoRangeMul":  1.1,
+                      "radarRangeMul":  0.7,
+                      "nightVisionMul":  1.2,
+                      "mainGunRangeMul":  1.05
+                  },
+    "classes":  [
+                    {
+                        "classId":  "destroyer",
+                        "displayName":  "驱逐舰",
+                        "pointCost":  2,
+                        "baseStats":  {
+                                          "firepower":  30,
+                                          "armor":  15,
+                                          "maxSpeed":  40,
+                                          "turnRate":  14,
+                                          "acceleration":  4,
+                                          "torpedoCount":  9,
+                                          "baseRadarRange":  5000,
+                                          "baseVisualRange":  20000,
+                                          "nightVisionRange":  10000
+                                      }
+                    },
+                    {
+                        "classId":  "light_cruiser",
+                        "displayName":  "轻巡洋舰",
+                        "pointCost":  4,
+                        "baseStats":  {
+                                          "firepower":  55,
+                                          "armor":  30,
+                                          "maxSpeed":  35,
+                                          "turnRate":  12,
+                                          "acceleration":  4.5,
+                                          "torpedoCount":  8,
+                                          "baseRadarRange":  6000,
+                                          "baseVisualRange":  25000,
+                                          "nightVisionRange":  12500
+                                      }
+                    },
+                    {
+                        "classId":  "heavy_cruiser",
+                        "displayName":  "重巡洋舰",
+                        "pointCost":  6,
+                        "baseStats":  {
+                                          "firepower":  85,
+                                          "armor":  55,
+                                          "maxSpeed":  35,
+                                          "turnRate":  10,
+                                          "acceleration":  5,
+                                          "torpedoCount":  8,
+                                          "baseRadarRange":  8000,
+                                          "baseVisualRange":  25000,
+                                          "nightVisionRange":  12500
+                                      }
+                    },
+                    {
+                        "classId":  "torpedo_cruiser",
+                        "displayName":  "重雷装巡洋舰",
+                        "pointCost":  6,
+                        "baseStats":  {
+                                          "firepower":  55,
+                                          "armor":  32,
+                                          "maxSpeed":  36,
+                                          "turnRate":  11,
+                                          "acceleration":  4.8,
+                                          "torpedoCount":  16,
+                                          "baseRadarRange":  6000,
+                                          "baseVisualRange":  25000,
+                                          "nightVisionRange":  12500
+                                      }
+                    },
+                    {
+                        "classId":  "fast_battleship",
+                        "displayName":  "高速战列舰",
+                        "pointCost":  8,
+                        "baseStats":  {
+                                          "firepower":  130,
+                                          "armor":  85,
+                                          "maxSpeed":  32,
+                                          "turnRate":  8,
+                                          "acceleration":  5.5,
+                                          "torpedoCount":  4,
+                                          "baseRadarRange":  10000,
+                                          "baseVisualRange":  35000,
+                                          "nightVisionRange":  17500
+                                      }
+                    },
+                    {
+                        "classId":  "battleship",
+                        "displayName":  "战列舰",
+                        "pointCost":  10,
+                        "baseStats":  {
+                                          "firepower":  170,
+                                          "armor":  120,
+                                          "maxSpeed":  30,
+                                          "turnRate":  7,
+                                          "acceleration":  6,
+                                          "torpedoCount":  3,
+                                          "baseRadarRange":  11000,
+                                          "baseVisualRange":  35000,
+                                          "nightVisionRange":  17500
+                                      }
+                    },
+                    {
+                        "classId":  "light_carrier",
+                        "displayName":  "轻型航母",
+                        "pointCost":  15,
+                        "baseStats":  {
+                                          "firepower":  60,
+                                          "armor":  70,
+                                          "maxSpeed":  30,
+                                          "turnRate":  8,
+                                          "acceleration":  5.5,
+                                          "torpedoCount":  0,
+                                          "baseRadarRange":  14000,
+                                          "baseVisualRange":  30000,
+                                          "nightVisionRange":  15000
+                                      }
+                    },
+                    {
+                        "classId":  "carrier",
+                        "displayName":  "航空母舰",
+                        "pointCost":  20,
+                        "baseStats":  {
+                                          "firepower":  45,
+                                          "armor":  90,
+                                          "maxSpeed":  28,
+                                          "turnRate":  7,
+                                          "acceleration":  6.5,
+                                          "torpedoCount":  0,
+                                          "baseRadarRange":  16000,
+                                          "baseVisualRange":  30000,
+                                          "nightVisionRange":  15000
+                                      }
+                    },
+                    {
+                        "classId":  "transport",
+                        "displayName":  "运输船",
+                        "pointCost":  1,
+                        "baseStats":  {
+                                          "firepower":  5,
+                                          "armor":  10,
+                                          "maxSpeed":  12,
+                                          "turnRate":  5,
+                                          "acceleration":  2,
+                                          "torpedoCount":  0,
+                                          "baseRadarRange":  3000,
+                                          "baseVisualRange":  20000,
+                                          "nightVisionRange":  10000
+                                      }
+                    }
+                ],
+    "models":  [
+                   {
+                       "modelId":  "fubiki",
+                       "displayName":  "吹雪",
+                       "classId":  "destroyer",
+                       "defaultWeapons":  [
+                                              "type3_127gun",
+                                              "type93_torpedo3"
+                                          ],
+                       "weapons":  [
+                                       {
+                                           "id":  "type3_127gun",
+                                           "mounts":  3,
+                                           "salvo":  0
+                                       },
+                                       {
+                                           "id":  "type93_torpedo3",
+                                           "mounts":  3,
+                                           "salvo":  0
+                                       }
+                                   ],
+                       "length":  118.4,
+                       "beam":  10.4,
+                       "draft":  3.2,
+                       "bow":  "clipper",
+                       "stern":  "cruiser",
+                       "deckArmor":  10,
+                       "beltArmor":  12,
+                       "turretArmor":  3.2,
+                       "armorFactor":  1,
+                       "crewCount":  219,
+                       "deckHeight":  3.05,
+                       "turretPositions":  [
+                                               0.13,
+                                               0.28,
+                                               0.78
+                                           ],
+                       "ctPosition":  0.34,
+                       "internalModules":  [
+                                               {
+                                                   "type":  "magazine",
+                                                   "from":  0.1,
+                                                   "to":  0.24,
+                                                   "heightFrom":  -1.8,
+                                                   "heightTo":  1.3,
+                                                   "lateralFrom":  -0.25,
+                                                   "lateralTo":  0.25
+                                               },
+                                               {
+                                                   "type":  "engine",
+                                                   "from":  0.34,
+                                                   "to":  0.62,
+                                                   "heightFrom":  -1.8,
+                                                   "heightTo":  2.2,
+                                                   "lateralFrom":  -0.35,
+                                                   "lateralTo":  0.35
+                                               },
+                                               {
+                                                   "type":  "magazine",
+                                                   "from":  0.72,
+                                                   "to":  0.82,
+                                                   "heightFrom":  -1.8,
+                                                   "heightTo":  1.3,
+                                                   "lateralFrom":  -0.25,
+                                                   "lateralTo":  0.25
+                                               }
+                                           ],
+                       "turretHeight":  2.5,
+                       "floodResistance":  1,
+                       "torpedoBulge":  0,
+                       "reserveBuoyancy":  1750,
+                       "resistanceLevel":  "普通",
+                       "torpedoBulgeCap":  0,
+                       "torpedoBulgeHp":  0,
+                       "torpedoBulgeTons":  0,
+                       "waterlineBeltTop":  0,
+                       "ctHeight":  3,
+                       "upperBeltArmor":  0,
+                       "upperBeltStart":  0,
+                       "upperBeltEnd":  0,
+                       "upperBeltIncline":  0,
+                       "torpedoMounts":  [
+                                             {
+                                                 "x":  0.38,
+                                                 "y":  0,
+                                                 "tubes":  3,
+                                                 "arcFrom":  -150,
+                                                 "arcTo":  150
+                                             },
+                                             {
+                                                 "x":  0.55,
+                                                 "y":  0,
+                                                 "tubes":  3,
+                                                 "arcFrom":  -150,
+                                                 "arcTo":  150
+                                             },
+                                             {
+                                                 "x":  0.72,
+                                                 "y":  0,
+                                                 "tubes":  3,
+                                                 "arcFrom":  -150,
+                                                 "arcTo":  150
+                                             }
+                                         ],
+                       "hullPoints":  [
+                                          [
+                                              0,
+                                              0
+                                          ],
+                                          [
+                                              0.105,
+                                              -0.019764
+                                          ],
+                                          [
+                                              0.21,
+                                              -0.039527
+                                          ],
+                                          [
+                                              0.3,
+                                              -0.043919
+                                          ],
+                                          [
+                                              0.8,
+                                              -0.043919
+                                          ],
+                                          [
+                                              0.92,
+                                              -0.039527
+                                          ],
+                                          [
+                                              0.98,
+                                              -0.026351
+                                          ],
+                                          [
+                                              1,
+                                              -0.008784
+                                          ],
+                                          [
+                                              1,
+                                              0.008784
+                                          ],
+                                          [
+                                              0.98,
+                                              0.026351
+                                          ],
+                                          [
+                                              0.92,
+                                              0.039527
+                                          ],
+                                          [
+                                              0.8,
+                                              0.043919
+                                          ],
+                                          [
+                                              0.3,
+                                              0.043919
+                                          ],
+                                          [
+                                              0.21,
+                                              0.039527
+                                          ],
+                                          [
+                                              0.105,
+                                              0.019764
+                                          ]
+                                      ],
+                       "dcPower":  2,
+                       "deckIncline":  0
+                   },
+                   {
+                       "modelId":  "kitakami",
+                       "displayName":  "北上",
+                       "classId":  "torpedo_cruiser",
+                       "defaultWeapons":  [
+                                              "type93_torpedo",
+                                              "type3_gun"
+                                          ],
+                       "weapons":  [
+                                       {
+                                           "id":  "type93_torpedo",
+                                           "mounts":  10,
+                                           "salvo":  0
+                                       },
+                                       {
+                                           "id":  "type3_gun",
+                                           "mounts":  4,
+                                           "salvo":  0
+                                       }
+                                   ],
+                       "length":  162.2,
+                       "beam":  14.2,
+                       "draft":  4.8,
+                       "bow":  "straight",
+                       "stern":  "cruiser",
+                       "deckArmor":  28.6,
+                       "beltArmor":  63.5,
+                       "turretArmor":  7.62,
+                       "citadelStart":  0.3,
+                       "citadelEnd":  0.86,
+                       "ctArmor":  51,
+                       "armorFactor":  1,
+                       "crewCount":  450,
+                       "deckHeight":  4.04,
+                       "turretPositions":  [
+                                               0.13,
+                                               0.27,
+                                               0.72,
+                                               0.85
+                                           ],
+                       "ctPosition":  0.33,
+                       "turretHeight":  2.5,
+                       "floodResistance":  1,
+                       "torpedoBulge":  0,
+                       "reserveBuoyancy":  5100,
+                       "resistanceLevel":  "普通",
+                       "torpedoBulgeCap":  0,
+                       "torpedoBulgeHp":  0,
+                       "torpedoBulgeTons":  0,
+                       "waterlineBeltTop":  4.04,
+                       "ctHeight":  4,
+                       "upperBeltArmor":  0,
+                       "upperBeltStart":  0,
+                       "upperBeltEnd":  0,
+                       "upperBeltIncline":  0,
+                       "internalModules":  [
+                                               {
+                                                   "type":  "magazine",
+                                                   "from":  0.13,
+                                                   "to":  0.25,
+                                                   "heightFrom":  -2.6,
+                                                   "heightTo":  1.8,
+                                                   "lateralFrom":  -0.25,
+                                                   "lateralTo":  0.25
+                                               },
+                                               {
+                                                   "type":  "engine",
+                                                   "from":  0.3,
+                                                   "to":  0.66,
+                                                   "heightFrom":  -2.6,
+                                                   "heightTo":  3,
+                                                   "lateralFrom":  -0.35,
+                                                   "lateralTo":  0.35
+                                               },
+                                               {
+                                                   "type":  "magazine",
+                                                   "from":  0.7,
+                                                   "to":  0.86,
+                                                   "heightFrom":  -2.6,
+                                                   "heightTo":  1.8,
+                                                   "lateralFrom":  -0.25,
+                                                   "lateralTo":  0.25
+                                               }
+                                           ],
+                       "torpedoMounts":  [
+                                             {
+                                                 "x":  0.2,
+                                                 "y":  0.95,
+                                                 "tubes":  4,
+                                                 "arcFrom":  15,
+                                                 "arcTo":  165
+                                             },
+                                             {
+                                                 "x":  0.2,
+                                                 "y":  -0.95,
+                                                 "tubes":  4,
+                                                 "arcFrom":  -165,
+                                                 "arcTo":  -15
+                                             },
+                                             {
+                                                 "x":  0.28,
+                                                 "y":  0.95,
+                                                 "tubes":  4,
+                                                 "arcFrom":  15,
+                                                 "arcTo":  165
+                                             },
+                                             {
+                                                 "x":  0.28,
+                                                 "y":  -0.95,
+                                                 "tubes":  4,
+                                                 "arcFrom":  -165,
+                                                 "arcTo":  -15
+                                             },
+                                             {
+                                                 "x":  0.36,
+                                                 "y":  0.95,
+                                                 "tubes":  4,
+                                                 "arcFrom":  15,
+                                                 "arcTo":  165
+                                             },
+                                             {
+                                                 "x":  0.36,
+                                                 "y":  -0.95,
+                                                 "tubes":  4,
+                                                 "arcFrom":  -165,
+                                                 "arcTo":  -15
+                                             },
+                                             {
+                                                 "x":  0.44,
+                                                 "y":  0.95,
+                                                 "tubes":  4,
+                                                 "arcFrom":  15,
+                                                 "arcTo":  165
+                                             },
+                                             {
+                                                 "x":  0.44,
+                                                 "y":  -0.95,
+                                                 "tubes":  4,
+                                                 "arcFrom":  -165,
+                                                 "arcTo":  -15
+                                             },
+                                             {
+                                                 "x":  0.52,
+                                                 "y":  0.95,
+                                                 "tubes":  4,
+                                                 "arcFrom":  15,
+                                                 "arcTo":  165
+                                             },
+                                             {
+                                                 "x":  0.52,
+                                                 "y":  -0.95,
+                                                 "tubes":  4,
+                                                 "arcFrom":  -165,
+                                                 "arcTo":  -15
+                                             }
+                                         ],
+                       "hullPoints":  [
+                                          [
+                                              0,
+                                              0
+                                          ],
+                                          [
+                                              0.03,
+                                              -0.004377
+                                          ],
+                                          [
+                                              0.07,
+                                              -0.014007
+                                          ],
+                                          [
+                                              0.12,
+                                              -0.027139
+                                          ],
+                                          [
+                                              0.17,
+                                              -0.037645
+                                          ],
+                                          [
+                                              0.2,
+                                              -0.043773
+                                          ],
+                                          [
+                                              0.8,
+                                              -0.043773
+                                          ],
+                                          [
+                                              0.92,
+                                              -0.039396
+                                          ],
+                                          [
+                                              0.98,
+                                              -0.026264
+                                          ],
+                                          [
+                                              1,
+                                              -0.008755
+                                          ],
+                                          [
+                                              1,
+                                              0.008755
+                                          ],
+                                          [
+                                              0.98,
+                                              0.026264
+                                          ],
+                                          [
+                                              0.92,
+                                              0.039396
+                                          ],
+                                          [
+                                              0.8,
+                                              0.043773
+                                          ],
+                                          [
+                                              0.2,
+                                              0.043773
+                                          ],
+                                          [
+                                              0.17,
+                                              0.037645
+                                          ],
+                                          [
+                                              0.12,
+                                              0.027139
+                                          ],
+                                          [
+                                              0.07,
+                                              0.014007
+                                          ],
+                                          [
+                                              0.03,
+                                              0.004377
+                                          ]
+                                      ],
+                       "dcPower":  2.1,
+                       "deckIncline":  0
+                   },
+                   {
+                       "modelId":  "夕张",
+                       "displayName":  "夕张",
+                       "classId":  "light_cruiser",
+                       "defaultWeapons":  [
+                                              "type3_gun",
+                                              "type93_torpedo"
+                                          ],
+                       "weapons":  [
+                                       {
+                                           "id":  "type3_gun",
+                                           "mounts":  6,
+                                           "salvo":  0
+                                       },
+                                       {
+                                           "id":  "type93_torpedo",
+                                           "mounts":  1,
+                                           "salvo":  0
+                                       }
+                                   ],
+                       "length":  139.5,
+                       "beam":  12,
+                       "draft":  3.9,
+                       "bow":  "clipper",
+                       "stern":  "cruiser",
+                       "deckArmor":  25.4,
+                       "beltArmor":  57.15,
+                       "turretArmor":  25,
+                       "citadelStart":  0.29,
+                       "citadelEnd":  0.71,
+                       "armorFactor":  1,
+                       "crewCount":  328,
+                       "deckHeight":  3.66,
+                       "turretPositions":  [
+                                               0.14,
+                                               0.8
+                                           ],
+                       "ctPosition":  0.34,
+                       "turretHeight":  2.5,
+                       "floodResistance":  1,
+                       "torpedoBulge":  0,
+                       "reserveBuoyancy":  2890,
+                       "resistanceLevel":  "普通",
+                       "torpedoBulgeCap":  0,
+                       "torpedoBulgeHp":  0,
+                       "torpedoBulgeTons":  0,
+                       "waterlineBeltTop":  3.66,
+                       "ctHeight":  4,
+                       "upperBeltArmor":  0,
+                       "upperBeltStart":  0,
+                       "upperBeltEnd":  0,
+                       "upperBeltIncline":  0,
+                       "beltZones":  [
+                                         {
+                                             "from":  0.29,
+                                             "to":  0.71,
+                                             "armor":  57.15,
+                                             "incline":  10,
+                                             "height":  4.15
+                                         }
+                                     ],
+                       "beltIncline":  10,
+                       "internalModules":  [
+                                               {
+                                                   "type":  "magazine",
+                                                   "from":  0.14,
+                                                   "to":  0.26,
+                                                   "heightFrom":  -2.1,
+                                                   "heightTo":  1.6,
+                                                   "lateralFrom":  -0.25,
+                                                   "lateralTo":  0.25
+                                               },
+                                               {
+                                                   "type":  "engine",
+                                                   "from":  0.34,
+                                                   "to":  0.62,
+                                                   "heightFrom":  -2.1,
+                                                   "heightTo":  2.6,
+                                                   "lateralFrom":  -0.35,
+                                                   "lateralTo":  0.35
+                                               },
+                                               {
+                                                   "type":  "magazine",
+                                                   "from":  0.7,
+                                                   "to":  0.82,
+                                                   "heightFrom":  -2.1,
+                                                   "heightTo":  1.6,
+                                                   "lateralFrom":  -0.25,
+                                                   "lateralTo":  0.25
+                                               }
+                                           ],
+                       "torpedoMounts":  [
+                                             {
+                                                 "x":  0.52,
+                                                 "y":  0,
+                                                 "tubes":  4,
+                                                 "arcFrom":  -150,
+                                                 "arcTo":  150
+                                             }
+                                         ],
+                       "magazineArmorZones":  [
+                                                  {
+                                                      "from":  0.14,
+                                                      "to":  0.26,
+                                                      "armor":  57.15,
+                                                      "incline":  10,
+                                                      "height":  4.15
+                                                  },
+                                                  {
+                                                      "from":  0.7,
+                                                      "to":  0.82,
+                                                      "armor":  57.15,
+                                                      "incline":  10,
+                                                      "height":  4.15
+                                                  }
+                                              ],
+                       "hullPoints":  [
+                                          [
+                                              0,
+                                              0
+                                          ],
+                                          [
+                                              0.105,
+                                              -0.019355
+                                          ],
+                                          [
+                                              0.21,
+                                              -0.03871
+                                          ],
+                                          [
+                                              0.3,
+                                              -0.043011
+                                          ],
+                                          [
+                                              0.8,
+                                              -0.043011
+                                          ],
+                                          [
+                                              0.92,
+                                              -0.03871
+                                          ],
+                                          [
+                                              0.98,
+                                              -0.025806
+                                          ],
+                                          [
+                                              1,
+                                              -0.008602
+                                          ],
+                                          [
+                                              1,
+                                              0.008602
+                                          ],
+                                          [
+                                              0.98,
+                                              0.025806
+                                          ],
+                                          [
+                                              0.92,
+                                              0.03871
+                                          ],
+                                          [
+                                              0.8,
+                                              0.043011
+                                          ],
+                                          [
+                                              0.3,
+                                              0.043011
+                                          ],
+                                          [
+                                              0.21,
+                                              0.03871
+                                          ],
+                                          [
+                                              0.105,
+                                              0.019355
+                                          ]
+                                      ],
+                       "dcPower":  2.1,
+                       "deckIncline":  0
+                   },
+                   {
+                       "modelId":  "takao",
+                       "displayName":  "高雄",
+                       "classId":  "heavy_cruiser",
+                       "defaultWeapons":  [
+                                              "type3_203gun",
+                                              "type3_127gun",
+                                              "type93_torpedo"
+                                          ],
+                       "weapons":  [
+                                       {
+                                           "id":  "type3_203gun",
+                                           "mounts":  5,
+                                           "salvo":  0
+                                       },
+                                       {
+                                           "id":  "type3_127gun",
+                                           "mounts":  4,
+                                           "salvo":  0
+                                       },
+                                       {
+                                           "id":  "type93_torpedo",
+                                           "mounts":  4,
+                                           "salvo":  0
+                                       }
+                                   ],
+                       "floatplanes":  1,
+                       "length":  203.8,
+                       "beam":  20.4,
+                       "draft":  6.3,
+                       "bow":  "clipper",
+                       "stern":  "cruiser",
+                       "deckArmor":  37,
+                       "beltArmor":  102,
+                       "beltIncline":  12,
+                       "citadelStart":  0.21,
+                       "citadelEnd":  0.79,
+                       "beltForwardArmor":  76.2,
+                       "beltSplit":  0.47,
+                       "turretArmor":  25,
+                       "deckIncline":  1,
+                       "ctArmor":  16,
+                       "armorFactor":  1.05,
+                       "crewCount":  760,
+                       "deckHeight":  6,
+                       "turretPositions":  [
+                                               0.16,
+                                               0.26,
+                                               0.44,
+                                               0.72,
+                                               0.82
+                                           ],
+                       "ctPosition":  0,
+                       "turretHeight":  3.5,
+                       "floodResistance":  1,
+                       "torpedoBulge":  0,
+                       "reserveBuoyancy":  12500,
+                       "resistanceLevel":  "高",
+                       "torpedoBulgeCap":  0,
+                       "torpedoBulgeHp":  0,
+                       "torpedoBulgeTons":  0,
+                       "waterlineBeltTop":  1.3,
+                       "ctHeight":  7,
+                       "upperBeltArmor":  0,
+                       "upperBeltStart":  0,
+                       "upperBeltEnd":  0,
+                       "upperBeltIncline":  0,
+                       "beltZones":  [
+                                         {
+                                             "from":  0.21,
+                                             "to":  0.79,
+                                             "armor":  102,
+                                             "incline":  12,
+                                             "height":  3.5
+                                         }
+                                     ],
+                       "internalModules":  [
+                                               {
+                                                   "type":  "magazine",
+                                                   "from":  0.22,
+                                                   "to":  0.32,
+                                                   "heightFrom":  -3.5,
+                                                   "heightTo":  3,
+                                                   "lateralFrom":  -0.25,
+                                                   "lateralTo":  0.25
+                                               },
+                                               {
+                                                   "type":  "engine",
+                                                   "from":  0.4,
+                                                   "to":  0.66,
+                                                   "heightFrom":  -3.5,
+                                                   "heightTo":  4.5,
+                                                   "lateralFrom":  -0.35,
+                                                   "lateralTo":  0.35
+                                               },
+                                               {
+                                                   "type":  "magazine",
+                                                   "from":  0.68,
+                                                   "to":  0.78,
+                                                   "heightFrom":  -3.5,
+                                                   "heightTo":  3,
+                                                   "lateralFrom":  -0.25,
+                                                   "lateralTo":  0.25
+                                               }
+                                           ],
+                       "torpedoMounts":  [
+                                             {
+                                                 "x":  0.36,
+                                                 "y":  0.92,
+                                                 "tubes":  4,
+                                                 "arcFrom":  15,
+                                                 "arcTo":  165
+                                             },
+                                             {
+                                                 "x":  0.36,
+                                                 "y":  -0.92,
+                                                 "tubes":  4,
+                                                 "arcFrom":  -165,
+                                                 "arcTo":  -15
+                                             },
+                                             {
+                                                 "x":  0.6,
+                                                 "y":  0.92,
+                                                 "tubes":  4,
+                                                 "arcFrom":  15,
+                                                 "arcTo":  165
+                                             },
+                                             {
+                                                 "x":  0.6,
+                                                 "y":  -0.92,
+                                                 "tubes":  4,
+                                                 "arcFrom":  -165,
+                                                 "arcTo":  -15
+                                             }
+                                         ],
+                       "magazineArmorZones":  [
+                                                  {
+                                                      "from":  0.22,
+                                                      "to":  0.32,
+                                                      "armor":  102,
+                                                      "incline":  12,
+                                                      "height":  3.5
+                                                  },
+                                                  {
+                                                      "from":  0.68,
+                                                      "to":  0.78,
+                                                      "armor":  102,
+                                                      "incline":  12,
+                                                      "height":  3.5
+                                                  }
+                                              ],
+                       "hullPoints":  [
+                                          [
+                                              0,
+                                              0
+                                          ],
+                                          [
+                                              0.105,
+                                              -0.022522
+                                          ],
+                                          [
+                                              0.21,
+                                              -0.045044
+                                          ],
+                                          [
+                                              0.3,
+                                              -0.050049
+                                          ],
+                                          [
+                                              0.8,
+                                              -0.050049
+                                          ],
+                                          [
+                                              0.92,
+                                              -0.045044
+                                          ],
+                                          [
+                                              0.98,
+                                              -0.030029
+                                          ],
+                                          [
+                                              1,
+                                              -0.01001
+                                          ],
+                                          [
+                                              1,
+                                              0.01001
+                                          ],
+                                          [
+                                              0.98,
+                                              0.030029
+                                          ],
+                                          [
+                                              0.92,
+                                              0.045044
+                                          ],
+                                          [
+                                              0.8,
+                                              0.050049
+                                          ],
+                                          [
+                                              0.3,
+                                              0.050049
+                                          ],
+                                          [
+                                              0.21,
+                                              0.045044
+                                          ],
+                                          [
+                                              0.105,
+                                              0.022522
+                                          ]
+                                      ],
+                       "dcPower":  2.3
+                   },
+                   {
+                       "modelId":  "kingo",
+                       "displayName":  "金刚",
+                       "classId":  "fast_battleship",
+                       "defaultWeapons":  [
+                                              "type41_356gun"
+                                          ],
+                       "weapons":  [
+                                       {
+                                           "id":  "type41_356gun",
+                                           "mounts":  4,
+                                           "salvo":  0
+                                       }
+                                   ],
+                       "length":  222,
+                       "beam":  31,
+                       "draft":  9.7,
+                       "bow":  "straight",
+                       "stern":  "cruiser",
+                       "deckArmor":  28,
+                       "beltArmor":  203,
+                       "beltIncline":  3,
+                       "beltForwardArmor":  76,
+                       "beltSplit":  0.2,
+                       "citadelStart":  0.2,
+                       "citadelEnd":  0.85,
+                       "turretArmor":  254,
+                       "turretIncline":  13,
+                       "ctArmor":  254,
+                       "armorFactor":  1.1,
+                       "crewCount":  1437,
+                       "deckHeight":  3.56,
+                       "turretPositions":  [
+                                               0.16,
+                                               0.28,
+                                               0.72,
+                                               0.84
+                                           ],
+                       "ctPosition":  0.36,
+                       "internalModules":  [
+                                               {
+                                                   "type":  "magazine",
+                                                   "from":  0.2,
+                                                   "to":  0.28,
+                                                   "heightFrom":  -5.3,
+                                                   "heightTo":  1,
+                                                   "lateralFrom":  -0.25,
+                                                   "lateralTo":  0.25
+                                               },
+                                               {
+                                                   "type":  "engine",
+                                                   "from":  0.32,
+                                                   "to":  0.62,
+                                                   "heightFrom":  -5.3,
+                                                   "heightTo":  2.5,
+                                                   "lateralFrom":  -0.35,
+                                                   "lateralTo":  0.35
+                                               },
+                                               {
+                                                   "type":  "magazine",
+                                                   "from":  0.68,
+                                                   "to":  0.84,
+                                                   "heightFrom":  -5.3,
+                                                   "heightTo":  1,
+                                                   "lateralFrom":  -0.25,
+                                                   "lateralTo":  0.25
+                                               }
+                                           ],
+                       "turretHeight":  4.5,
+                       "floodResistance":  1,
+                       "torpedoBulge":  0,
+                       "reserveBuoyancy":  22000,
+                       "resistanceLevel":  "高",
+                       "torpedoBulgeCap":  0,
+                       "torpedoBulgeHp":  0,
+                       "torpedoBulgeTons":  0,
+                       "waterlineBeltTop":  1,
+                       "ctHeight":  8,
+                       "upperBeltArmor":  152,
+                       "upperBeltStart":  0.2,
+                       "upperBeltEnd":  0.78,
+                       "upperBeltIncline":  6,
+                       "beltZones":  [
+                                         {
+                                             "from":  0,
+                                             "to":  0.2,
+                                             "armor":  76,
+                                             "incline":  17,
+                                             "height":  2
+                                         },
+                                         {
+                                             "from":  0.85,
+                                             "to":  1,
+                                             "armor":  76,
+                                             "incline":  17,
+                                             "height":  2
+                                         },
+                                         {
+                                             "from":  0.2,
+                                             "to":  0.78,
+                                             "armor":  152,
+                                             "incline":  6,
+                                             "height":  4
+                                         }
+                                     ],
+                       "deckLayers":  [
+                                          {
+                                              "thickness":  28,
+                                              "height":  3.56,
+                                              "incline":  0
+                                          },
+                                          {
+                                              "thickness":  83,
+                                              "height":  2.5,
+                                              "incline":  0
+                                          },
+                                          {
+                                              "thickness":  102,
+                                              "height":  1,
+                                              "incline":  0
+                                          }
+                                      ],
+                       "torpedoMounts":  [
+
+                                         ],
+                       "magazineArmorZones":  [
+                                                  {
+                                                      "from":  0.2,
+                                                      "to":  0.28,
+                                                      "armor":  203,
+                                                      "incline":  3,
+                                                      "height":  2
+                                                  },
+                                                  {
+                                                      "from":  0.68,
+                                                      "to":  0.84,
+                                                      "armor":  203,
+                                                      "incline":  3,
+                                                      "height":  2
+                                                  }
+                                              ],
+                       "hullPoints":  [
+                                          [
+                                              0,
+                                              0
+                                          ],
+                                          [
+                                              0.03,
+                                              -0.006982
+                                          ],
+                                          [
+                                              0.07,
+                                              -0.022342
+                                          ],
+                                          [
+                                              0.12,
+                                              -0.043288
+                                          ],
+                                          [
+                                              0.17,
+                                              -0.060045
+                                          ],
+                                          [
+                                              0.2,
+                                              -0.06982
+                                          ],
+                                          [
+                                              0.8,
+                                              -0.06982
+                                          ],
+                                          [
+                                              0.92,
+                                              -0.062838
+                                          ],
+                                          [
+                                              0.98,
+                                              -0.041892
+                                          ],
+                                          [
+                                              1,
+                                              -0.013964
+                                          ],
+                                          [
+                                              1,
+                                              0.013964
+                                          ],
+                                          [
+                                              0.98,
+                                              0.041892
+                                          ],
+                                          [
+                                              0.92,
+                                              0.062838
+                                          ],
+                                          [
+                                              0.8,
+                                              0.06982
+                                          ],
+                                          [
+                                              0.2,
+                                              0.06982
+                                          ],
+                                          [
+                                              0.17,
+                                              0.060045
+                                          ],
+                                          [
+                                              0.12,
+                                              0.043288
+                                          ],
+                                          [
+                                              0.07,
+                                              0.022342
+                                          ],
+                                          [
+                                              0.03,
+                                              0.006982
+                                          ]
+                                      ],
+                       "dcPower":  2.5,
+                       "deckIncline":  0
+                   }
+               ]
 }

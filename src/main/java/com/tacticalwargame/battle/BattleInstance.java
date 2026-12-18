@@ -393,6 +393,8 @@ public class BattleInstance {
                 model.getTorpedoBulgeHp(), model.getTorpedoBulgeTons());
         ship.setMaxCrew(model.getCrewCount());
         ship.setDeckArmor(model.getDeckArmor());
+        ship.setDeckIncline(model.getDeckIncline());
+        ship.setDcPower(model.getDcPower());
         ship.setBeltArmor(model.getBeltArmor());
         java.util.List<double[]> deckLayers = new java.util.ArrayList<>();
         for (com.tacticalwargame.ship.ShipModelDef.DeckLayer layer : model.getDeckLayers()) {
@@ -519,6 +521,10 @@ public class BattleInstance {
             ship.clearArrivedFlag();
             ship.tickCombatTimers();
             ship.tickFlooding(this.ticks, dt);
+            if (ship.tickFires(dt)) {
+                this.logTo(ship.getOwnerId(), "[起火] " + ship.getDisplayName()
+                        + " 的火势烧到弹药库，弹药库殉爆！");
+            }
         }
         for (ReconPlane plane : this.planes) {
             plane.tick(this.ticks, dt);
@@ -791,7 +797,54 @@ public class BattleInstance {
         double damage = Math.min(target.getMaxHp() * 0.35D, warhead * 0.4D);
         boolean sunkBefore = target.isAlive();
         target.damage(damage);
+        // 鱼雷爆炸冲击内构模块：爆炸半径随当量增大
+        double torpAlong = target.alongFraction(torp.getX(), torp.getY());
+        double torpHRad = Math.toRadians(target.getHeading());
+        double tBeamX = Math.cos(torpHRad), tBeamY = Math.sin(torpHRad);
+        double torpLatM = (torp.getX() - target.getPosX()) * tBeamX
+                + (torp.getY() - target.getPosY()) * tBeamY;
+        double tHalfBeam = target.getBeamWidth() * 0.5D;
+        double torpBlastRadiusM = 6.0D + Math.cbrt(Math.max(1.0D, warhead)) * 4.0D;
+        boolean torpDetonated = false;
+        for (int mi = 0; mi < target.getInternalModules().size() && target.isAlive(); mi++) {
+            String[] mm = target.getInternalModules().get(mi);
+            if (!("magazine".equals(mm[0]) || "engine".equals(mm[0]) || "boiler".equals(mm[0]))) {
+                continue;
+            }
+            double from = Double.parseDouble(mm[1]);
+            double to = Double.parseDouble(mm[2]);
+            double gapAlong = torpAlong < from ? (from - torpAlong) * target.getHullLength()
+                    : (torpAlong > to ? (torpAlong - to) * target.getHullLength() : 0.0D);
+            double latFrom = mm.length >= 7 ? Double.parseDouble(mm[5]) * tHalfBeam : -tHalfBeam;
+            double latTo = mm.length >= 7 ? Double.parseDouble(mm[6]) * tHalfBeam : tHalfBeam;
+            double gapLat = torpLatM < latFrom ? latFrom - torpLatM
+                    : (torpLatM > latTo ? torpLatM - latTo : 0.0D);
+            if (Math.hypot(gapAlong, gapLat) > torpBlastRadiusM) {
+                continue;
+            }
+            if ("magazine".equals(mm[0])) {
+                target.forceMagazineExplosion(mi, this.ticks);
+                torpDetonated = true;
+                this.logTo(torp.getOwnerId(), "[殉爆] " + target.getDisplayName()
+                        + " 弹药库被鱼雷爆炸引爆！");
+                break;
+            }
+            target.damageInternalModule(mi, warhead * 1.5D, this.ticks);
+        }
+        if (!target.isAlive() && !torpDetonated) {
+            this.logTo(torp.getOwnerId(), "[鱼雷] " + target.getDisplayName() + " 动力舱被毁，失去浮力/动力。");
+        }
         boolean sunk = sunkBefore && !target.isAlive();
+        if (target.isAlive() && warhead > 0.0D) {
+            double fireProb = 0.10D + this.random.nextDouble() * 0.30D;
+            if (this.random.nextDouble() < fireProb) {
+                boolean nearMag = target.magazineNear(torpAlong, 0.04D);
+                double fireSeconds = 60.0D + this.random.nextDouble() * 120.0D;
+                target.addFire(nearMag, this.ticks, fireSeconds);
+                this.logTo(target.getOwnerId(), "[起火] " + target.getDisplayName() + " 中雷起火（"
+                        + (nearMag ? "弹药库附近" : "其他舱室") + "，预计 " + Math.round(fireSeconds) + " 秒）");
+            }
+        }
         boolean attackerIsA = torp.getOwnerId().equals(this.playerA);
         if (attackerIsA) {
             this.damageA += damage;
@@ -1022,7 +1075,13 @@ public class BattleInstance {
             armorMm = structArmor / Math.cos(Math.toRadians(Math.min(85.0D, sideIncidence)));
         } else if (deckHit) {
             aspect = "甲板";
-            armorMm = protectedForDeck ? target.getDeckArmor() : 12.0D;
+            double rawDeckArmor = protectedForDeck ? target.getDeckArmor() : 12.0D;
+            // 甲板安装倾角：等效入射角 = 落角 + deckIncline；把余弦比预补偿后，
+            // 后面 CombatMath/表格仍按原 fallAngle 做甲板折算，结果等效为 raw/cos(落角+倾角)
+            double deckAng = Math.min(85.0D, Math.max(0.0D,
+                    fallAngle + target.getDeckIncline()));
+            double plainCos = Math.cos(Math.toRadians(Math.max(0.0D, Math.min(89.0D, fallAngle))));
+            armorMm = rawDeckArmor * plainCos / Math.max(0.05D, Math.cos(Math.toRadians(deckAng)));
         } else {
             aspect = along > 0.86D ? "舰艏" : (along < -0.86D ? "舰艉" : "舷侧");
             double entryHeight = shell.getEntryHeight();
@@ -1213,7 +1272,8 @@ public class BattleInstance {
         // 多层水平装甲：逐层消耗穿深
         if (deckHit && protectedForDeck && !target.getDeckLayers().isEmpty()) {
             double remaining = pen.penMm();
-            double cos = Math.cos(Math.toRadians(Math.min(85.0D, Math.max(0.0D, fallAngle))));
+            double cos = Math.cos(Math.toRadians(Math.min(85.0D, Math.max(0.0D,
+                    fallAngle + target.getDeckIncline()))));
             double cumulative = 0.0D;
             boolean all = true;
             boolean partial = false;
@@ -1502,6 +1562,16 @@ public class BattleInstance {
                 this.killsA++;
             } else {
                 this.killsB++;
+            }
+        }
+        if (target.isAlive() && hitProfile.explosiveMass() > 0.0D && damage > 0.0D) {
+            double fireProb = 0.10D + this.random.nextDouble() * 0.30D;
+            if (this.random.nextDouble() < fireProb) {
+                boolean nearMag = target.magazineNear(burstAlong, 0.04D);
+                double fireSeconds = 60.0D + this.random.nextDouble() * 120.0D;
+                target.addFire(nearMag, this.ticks, fireSeconds);
+                this.logTo(target.getOwnerId(), "[起火] " + target.getDisplayName() + " 被炮弹击中起火（"
+                        + (nearMag ? "弹药库附近" : "其他舱室") + "，预计 " + Math.round(fireSeconds) + " 秒）");
             }
         }
         shell.resolve(true, damage);

@@ -319,6 +319,13 @@ public class ShipModelDef {
         return this.deckIncline;
     }
 
+    /** 损管力度（漏水系数/模块修复的每秒百分比）。 */
+    private double dcPower = 2.0D;
+
+    public double getDcPower() {
+        return this.dcPower;
+    }
+
     public double getCtArmor() {
         return this.ctArmor;
     }

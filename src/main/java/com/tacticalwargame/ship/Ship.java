@@ -27,6 +27,7 @@ public class Ship {
     private final String displayName;
     private final ShipStats stats;
     private double deckArmor;
+    private double deckIncline = 0.0D;
     private double beltArmor;
     private java.util.List<double[]> deckLayers = new java.util.ArrayList<>();
     private java.util.List<double[]> beltZones = new java.util.ArrayList<>();
@@ -116,7 +117,11 @@ public class Ship {
     private final List<WeaponProfile> weapons = new ArrayList<>();
     /** 每件武器的余弹与冷却（key = weaponId）。 */
     private final Map<String, Integer> ammoMap = new LinkedHashMap<>();
+    private final Map<String, Integer> ammoInitialMap = new LinkedHashMap<>();
     private final Map<String, Integer> cooldownMap = new LinkedHashMap<>();
+    private final java.util.Random shipRandom = new java.util.Random();
+    /** 起火：{是否靠近弹药库, 开始 tick, 剩余 tick, 总时长 tick}。 */
+    private final java.util.List<double[]> fires = new java.util.ArrayList<>();
 
     /** 本 tick 是否刚抵达阵位（由 ShipPhysics 置位，BattleInstance 消费后清除）。 */
     private transient boolean arrivedThisTick;
@@ -153,6 +158,7 @@ public class Ship {
                 this.cooldownMap.put(weapon.id(), 0);
             }
         }
+        this.ammoInitialMap.putAll(this.ammoMap);
     }
 
     /** 兼容旧构造（没有武器列表）：武器为空时开火走 LoadoutResolver 兜底。 */
@@ -268,13 +274,107 @@ public class Ship {
             return false;
         }
         double[] state = this.moduleHp.get(index);
+        double before = state[0];
         state[0] = Math.max(0.0D, state[0] - Math.max(0.0D, dmg));
         state[1] = ticks;
-        if (state[0] <= 0.0D && "magazine".equals(this.internalModules.get(index)[0])) {
-            this.sink();
-            return true;
+        if (before > 0.0D && state[0] <= 0.0D && "magazine".equals(this.internalModules.get(index)[0])) {
+            double chance = this.magazineDetonationChance();
+            if (this.shipRandom.nextDouble() < chance) {
+                this.sink();
+                return true;
+            }
         }
         return false;
+    }
+
+    /** 弹药库殉爆概率：剩弹 >50% → 100%；40% → 25%；40% 以下按平方平滑降到 0。 */
+    public double magazineDetonationChance() {
+        double r = this.getAmmoLoadFraction();
+        if (r > 0.5D) {
+            return 1.0D;
+        }
+        if (r >= 0.4D) {
+            return 0.25D + (r - 0.4D) / 0.1D * 0.75D;
+        }
+        return 0.25D * (r / 0.4D) * (r / 0.4D);
+    }
+
+    public double getAmmoLoadFraction() {
+        int current = 0, initial = 0;
+        for (Integer v : this.ammoMap.values()) {
+            current += v == null ? 0 : v;
+        }
+        for (Integer v : this.ammoInitialMap.values()) {
+            initial += v == null ? 0 : v;
+        }
+        return initial <= 0 ? 1.0D : Math.max(0.0D, Math.min(1.0D, (double) current / initial));
+    }
+
+    public void forceMagazineExplosion(int index, long ticks) {
+        if (index < 0 || index >= this.moduleHp.size()) {
+            return;
+        }
+        this.moduleHp.get(index)[0] = 0.0D;
+        this.moduleHp.get(index)[1] = ticks;
+        this.sink();
+    }
+
+    public void setDcPower(double dcPower) {
+        if (dcPower > 0.0D) {
+            this.dcPower = dcPower;
+        }
+    }
+
+    public double getDcPower() {
+        return this.dcPower;
+    }
+
+    /** 命中点是否在弹药库附近（用于判断起火点）。 */
+    public boolean magazineNear(double along, double tolerance) {
+        for (String[] m : this.internalModules) {
+            if (!"magazine".equals(m[0])) {
+                continue;
+            }
+            double from = Double.parseDouble(m[1]);
+            double to = Double.parseDouble(m[2]);
+            if (along >= from - tolerance && along <= to + tolerance) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public void addFire(boolean nearMagazine, long ticks, double seconds) {
+        if (!this.alive) {
+            return;
+        }
+        double total = Math.max(1.0D, seconds) * 20.0D;
+        this.fires.add(new double[]{nearMagazine ? 1.0D : 0.0D, ticks, total, total});
+    }
+
+    public int getFireCount() {
+        return this.fires.size();
+    }
+
+    /** 每 tick 更新起火；返回 true 表示烧到弹药库、已经殉爆沉没。 */
+    public boolean tickFires(double dt) {
+        if (!this.alive || this.fires.isEmpty()) {
+            return false;
+        }
+        boolean detonated = false;
+        for (int i = this.fires.size() - 1; i >= 0; i--) {
+            double[] f = this.fires.get(i);
+            f[2] -= dt * 20.0D;
+            this.damage(this.maxHp * 0.0005D * dt);
+            if (f[2] <= 0.0D) {
+                this.fires.remove(i);
+                if (f[0] > 0.5D && this.alive) {
+                    this.sink();
+                    detonated = true;
+                }
+            }
+        }
+        return detonated;
     }
 
     public double getModuleHp(int index) {
@@ -427,6 +527,14 @@ public class Ship {
 
     public void setDeckArmor(double deckArmor) {
         this.deckArmor = Math.max(0.0D, deckArmor);
+    }
+
+    public void setDeckIncline(double deckIncline) {
+        this.deckIncline = deckIncline;
+    }
+
+    public double getDeckIncline() {
+        return this.deckIncline;
     }
 
     /** 甲板装甲 mm；未配置时按舷侧的 35% 估算。 */
