@@ -647,16 +647,25 @@ var TORP_SPEEDS = { 20000: 48, 30000: 42, 40000: 36 };
         var tailPx = Math.min(Math.max(30, viewH * 0.004) * zoom * (0.55 + 0.45 * wScale), pathLen);
         var tailSx = headSx - pathDx / pathLen * tailPx;
         var tailSy = headSy - pathDy / pathLen * tailPx;
-        ctx.strokeStyle = wakeOnly ? 'rgba(153, 230, 230, 0.55)' : 'rgba(153, 230, 230, 0.92)';
-        ctx.lineWidth = Math.max(1, refLineW * 0.7 * Math.max(0.6, wScale));
+        var mainWakeW = Math.max(1, refLineW * 0.7 * Math.max(0.6, wScale));
         ctx.lineCap = 'round';
+        // 暗色描边垫底，避免与青绿色海面融在一起
+        ctx.strokeStyle = 'rgba(4, 16, 22, 0.6)';
+        ctx.lineWidth = mainWakeW + 1.6;
+        ctx.beginPath();
+        ctx.moveTo(tailSx, tailSy);
+        ctx.lineTo(headSx, headSy);
+        ctx.stroke();
+        // 主尾迹：亮冰白色（弱发现更淡）
+        ctx.strokeStyle = wakeOnly ? 'rgba(224, 244, 252, 0.6)' : 'rgba(240, 252, 255, 0.97)';
+        ctx.lineWidth = mainWakeW;
         ctx.beginPath();
         ctx.moveTo(tailSx, tailSy);
         ctx.lineTo(headSx, headSy);
         ctx.stroke();
         // 强发现/己方：尾线端点表示鱼雷当前位置（弱发现时不画本体）
         if (!wakeOnly) {
-          ctx.fillStyle = 'rgba(205, 248, 248, 0.95)';
+          ctx.fillStyle = 'rgba(248, 253, 255, 0.98)';
           ctx.beginPath();
           ctx.arc(headSx, headSy, Math.max(0.9, refLineW * 0.35), 0, Math.PI * 2);
           ctx.fill();
