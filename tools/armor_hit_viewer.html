@@ -92,7 +92,7 @@
     <div id="verdict" class="verdict"></div>
     <div id="cards" class="cards"></div>
     <div class="canvasTitle">侧视装甲剖面（横轴沿舰长 0艏→1艉，纵轴高度 0 水线→甲板；点击选择入舰点）</div>
-    <canvas id="sideCanvas" width="1000" height="235"></canvas>
+    <canvas id="sideCanvas" width="1000" height="285"></canvas>
     <div class="legend" id="armorLegend"></div>
     <div class="canvasTitle">俯视：入舰点 → 舰内行程 → 爆炸点 / 飞出（横向放大示意；点击选择入舰点）</div>
     <canvas id="topCanvas" width="1000" height="250"></canvas>
@@ -582,7 +582,7 @@ function drawSideCanvas(res) {
   ctx.clearRect(0, 0, W, H);
   const plot = { x: 60, y: 20, w: W - 90, h: 150 };
   const maxH = Math.max(0.5, ship.deckHeight || 5);
-  const modY = plot.y + plot.h + 18, modH = 24;
+  const modY = plot.y + plot.h + 66, modH = 22;
   const topAt = a => plot.y + plot.h - (maxH * (0.3 + 0.7 * hullFactor(ship, a)) / maxH) * plot.h;
   function silhouette() {
     ctx.beginPath();
@@ -612,8 +612,24 @@ function drawSideCanvas(res) {
   // 侧影轮廓
   silhouette();
   ctx.strokeStyle = '#b8d5e0'; ctx.lineWidth = 1.4; ctx.stroke();
+  // 水下船体（示意，竖向压缩；吃水不是装甲高度）
+  const uwH = 30, uwTop = plot.y + plot.h;
+  ctx.beginPath();
+  for (let i = 0; i <= 120; i++) {
+    const a = i / 120, x = plot.x + a * plot.w, y = uwTop + uwH * (0.35 + 0.65 * hullFactor(ship, a));
+    if (i === 0) ctx.moveTo(x, uwTop); else ctx.lineTo(x, y);
+  }
+  for (let i = 120; i >= 0; i--) {
+    const a = i / 120, x = plot.x + a * plot.w;
+    ctx.lineTo(x, uwTop);
+  }
+  ctx.closePath();
+  ctx.fillStyle = '#0f2936'; ctx.fill();
+  ctx.strokeStyle = '#4e7689'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = '#6f94a6'; ctx.font = '10px Microsoft YaHei'; ctx.textAlign = 'center';
+  ctx.fillText('水下船体（示意，压缩显示）  吃水 ' + (ship.draft || 0) + ' m', plot.x + plot.w / 2, uwTop + uwH * 0.72);
   // 水线
-  ctx.strokeStyle = 'rgba(160,210,235,.55)'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(160,210,235,.75)'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.2;
   ctx.beginPath(); ctx.moveTo(plot.x, plot.y + plot.h); ctx.lineTo(plot.x + plot.w, plot.y + plot.h); ctx.stroke(); ctx.setLineDash([]);
   // 高度刻度
   ctx.font = '10px Consolas'; ctx.textAlign = 'right'; ctx.fillStyle = '#7e97a4';
@@ -640,9 +656,7 @@ function drawSideCanvas(res) {
   ctx.fillStyle = '#7e97a4'; ctx.font = '10px Consolas'; ctx.textAlign = 'center';
   for (let i = 0; i <= 5; i++) {
     const a = i / 5, x = plot.x + a * plot.w;
-    ctx.fillText(a.toFixed(1), x, plot.y + plot.h + 46);
-    if (i === 0) ctx.fillText('艏', x, plot.y + plot.h + 61);
-    if (i === 5) ctx.fillText('艉', x, plot.y + plot.h + 61);
+    ctx.fillText((i === 0 ? '艏 ' : '') + a.toFixed(1) + (i === 5 ? ' 艉' : ''), x, plot.y + plot.h + 48);
   }
   // 命中点（超出侧影高度时夹在甲板下）
   const hx = plot.x + res.along * plot.w;
@@ -674,7 +688,8 @@ function drawSideCanvas(res) {
       const x1 = plot.x + (i + 1) * plot.w / 240;
       const sel = selectBeltArmor(ship, along, res.height);
       ctx.fillStyle = dimColor(colorOfCat(sel.cat), 0.72);
-      ctx.fillRect(x0, plot.y, x1 - x0, plot.h);
+      const rx0 = Math.round(x0), rx1 = Math.round(x1);
+      ctx.fillRect(rx0, plot.y, rx1 - rx0, plot.h);
     }
   }
   // 装甲区/盒边界线
