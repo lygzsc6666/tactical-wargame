@@ -553,7 +553,13 @@ function colorOfCat(cat) {
   if (cat.includes('甲板')) return '#4b7954';
   return '#44515c';
 }
-function drawHullPath(ctx, ship, plot, xScale, yScale, cy) {
+function dimColor(hex, f) {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return hex;
+  const v = parseInt(m[1], 16);
+  const r = Math.round(((v >> 16) & 255) * f), g = Math.round(((v >> 8) & 255) * f), b = Math.round((v & 255) * f);
+  return `rgb(${r},${g},${b})`;
+}function drawHullPath(ctx, ship, plot, xScale, yScale, cy) {
   const L = ship.length;
   ctx.beginPath();
   for (let i = 0; i <= 100; i++) {
@@ -574,11 +580,25 @@ function drawSideCanvas(res) {
   const c = $('sideCanvas'), ctx = c.getContext('2d');
   const W = c.width, H = c.height, ship = res.ship;
   ctx.clearRect(0, 0, W, H);
-  const plot = { x: 55, y: 24, w: W - 75, h: 145 };
+  const plot = { x: 60, y: 20, w: W - 90, h: 150 };
   const maxH = Math.max(0.5, ship.deckHeight || 5);
-  const modY = plot.y + plot.h + 12, modH = 24;
-  // 色块装甲（以当前命中高为基准的侧视：显示高度 0~deckHeight）
-  const cols = 190, rows = 56;
+  const modY = plot.y + plot.h + 18, modH = 24;
+  const topAt = a => plot.y + plot.h - (maxH * (0.3 + 0.7 * hullFactor(ship, a)) / maxH) * plot.h;
+  function silhouette() {
+    ctx.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const a = i / 120, x = plot.x + a * plot.w, y = topAt(a);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.lineTo(plot.x + plot.w, plot.y + plot.h);
+    ctx.lineTo(plot.x, plot.y + plot.h);
+    ctx.closePath();
+  }
+  // 装甲色块，裁进舰体侧影内
+  ctx.save();
+  silhouette();
+  ctx.clip();
+  const cols = 200, rows = 60;
   for (let ix = 0; ix < cols; ix++) {
     const along = (ix + 0.5) / cols;
     for (let iy = 0; iy < rows; iy++) {
@@ -588,39 +608,51 @@ function drawSideCanvas(res) {
       ctx.fillRect(plot.x + ix * plot.w / cols, plot.y + plot.h - (iy + 1) * plot.h / rows, plot.w / cols + 1, plot.h / rows + 1);
     }
   }
-  // 甲板线
-  ctx.strokeStyle = '#84a0ae'; ctx.setLineDash([5, 4]); ctx.beginPath();
-  ctx.moveTo(plot.x, plot.y); ctx.lineTo(plot.x + plot.w, plot.y); ctx.stroke(); ctx.setLineDash([]);
-  ctx.fillStyle = '#a9c0cc'; ctx.font = '11px Consolas'; ctx.textAlign = 'left';
-  ctx.fillText('甲板 ' + ship.deckArmor + ' mm', plot.x + 4, plot.y - 7);
-  ctx.fillText('水线', plot.x - 34, plot.y + plot.h + 4);
-  // 模块条
-  ctx.fillStyle = '#9fb8c5'; ctx.fillText('内构：', plot.x - 46, modY + 16);
+  ctx.restore();
+  // 侧影轮廓
+  silhouette();
+  ctx.strokeStyle = '#b8d5e0'; ctx.lineWidth = 1.4; ctx.stroke();
+  // 水线
+  ctx.strokeStyle = 'rgba(160,210,235,.55)'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(plot.x, plot.y + plot.h); ctx.lineTo(plot.x + plot.w, plot.y + plot.h); ctx.stroke(); ctx.setLineDash([]);
+  // 高度刻度
+  ctx.font = '10px Consolas'; ctx.textAlign = 'right'; ctx.fillStyle = '#7e97a4';
+  for (const hh of [0, maxH / 2, maxH]) {
+    const y = plot.y + plot.h - hh / maxH * plot.h;
+    ctx.fillText(hh === 0 ? '水线' : hh.toFixed(1) + 'm', plot.x - 8, y + 3);
+    ctx.strokeStyle = 'rgba(160,190,205,.14)'; ctx.beginPath(); ctx.moveTo(plot.x, y); ctx.lineTo(plot.x + plot.w, y); ctx.stroke();
+  }
+  // 甲板标注
+  ctx.fillStyle = '#a9c0cc'; ctx.textAlign = 'left';
+  ctx.fillText('甲板装甲 ' + (ship.deckArmor || 0) + ' mm', plot.x + 6, plot.y - 7);
+  // 内构模块条
+  ctx.fillStyle = '#9fb8c5'; ctx.font = '11px Microsoft YaHei'; ctx.textAlign = 'right';
+  ctx.fillText('内构', plot.x - 14, modY + 16);
   for (const m of ship.internalModules || []) {
     const x1 = plot.x + m.from * plot.w, x2 = plot.x + m.to * plot.w;
-    ctx.fillStyle = m.type === 'magazine' ? '#d67b42' : '#4f94c9';
+    ctx.fillStyle = m.type === 'magazine' ? '#b85f34' : '#3e7ba6';
     ctx.fillRect(x1, modY, x2 - x1, modH);
-    ctx.strokeStyle = '#0b141b'; ctx.strokeRect(x1, modY, x2 - x1, modH);
+    ctx.strokeStyle = '#0b141b'; ctx.lineWidth = 1; ctx.strokeRect(x1, modY, x2 - x1, modH);
     ctx.fillStyle = '#fff'; ctx.font = '11px Microsoft YaHei'; ctx.textAlign = 'center';
     ctx.fillText(modName(m.type), (x1 + x2) / 2, modY + 16);
   }
-  // 刻度
+  // 沿舰长刻度
   ctx.fillStyle = '#7e97a4'; ctx.font = '10px Consolas'; ctx.textAlign = 'center';
   for (let i = 0; i <= 5; i++) {
     const a = i / 5, x = plot.x + a * plot.w;
-    ctx.fillText(a.toFixed(1), x, plot.y + plot.h + 44);
-    if (i === 0) ctx.fillText('艏', x, plot.y + plot.h + 59);
-    if (i === 5) ctx.fillText('艉', x, plot.y + plot.h + 59);
+    ctx.fillText(a.toFixed(1), x, plot.y + plot.h + 46);
+    if (i === 0) ctx.fillText('艏', x, plot.y + plot.h + 61);
+    if (i === 5) ctx.fillText('艉', x, plot.y + plot.h + 61);
   }
-  // 命中点
+  // 命中点（超出侧影高度时夹在甲板下）
   const hx = plot.x + res.along * plot.w;
-  const hy = plot.y + plot.h - clamp(res.height / maxH, 0, 1) * plot.h;
+  const shownH = Math.min(res.height, maxH);
+  const hy = plot.y + plot.h - shownH / maxH * plot.h;
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath();
   ctx.arc(hx, hy, 7, 0, Math.PI * 2); ctx.moveTo(hx - 13, hy); ctx.lineTo(hx + 13, hy); ctx.moveTo(hx, hy - 13); ctx.lineTo(hx, hy + 13); ctx.stroke();
   ctx.fillStyle = '#fff'; ctx.font = '11px Microsoft YaHei'; ctx.textAlign = 'left'; ctx.fillText('入舰点', hx + 10, hy - 10);
   ctx.lineWidth = 1;
-}
-function drawTopCanvas(res, animProgress) {
+}function drawTopCanvas(res, animProgress) {
   const c = $('topCanvas'), ctx = c.getContext('2d');
   const W = c.width, H = c.height, ship = res.ship;
   ctx.clearRect(0, 0, W, H);
@@ -634,13 +666,15 @@ function drawTopCanvas(res, animProgress) {
   drawHullPath(ctx, ship, plot, scaleX, scaleY, cy);
   ctx.clip();
   if (res.deckHit) {
-    ctx.fillStyle = colorOfCat(res.armorCat); ctx.fillRect(plot.x, plot.y, plot.w, plot.h);
+    ctx.fillStyle = dimColor(colorOfCat(res.armorCat), 0.72); ctx.fillRect(plot.x, plot.y, plot.w, plot.h);
   } else {
     for (let i = 0; i < 240; i++) {
       const along = (i + 0.5) / 240;
+      const x0 = plot.x + i * plot.w / 240;
+      const x1 = plot.x + (i + 1) * plot.w / 240;
       const sel = selectBeltArmor(ship, along, res.height);
-      ctx.fillStyle = colorOfCat(sel.cat);
-      ctx.fillRect(plot.x + along * ship.length * scaleX - 2, plot.y, ship.length * scaleX / 240 + 3, plot.h);
+      ctx.fillStyle = dimColor(colorOfCat(sel.cat), 0.72);
+      ctx.fillRect(x0, plot.y, x1 - x0, plot.h);
     }
   }
   // 装甲区/盒边界线
