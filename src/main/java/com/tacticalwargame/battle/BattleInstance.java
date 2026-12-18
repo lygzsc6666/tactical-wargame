@@ -419,7 +419,8 @@ public class BattleInstance {
         java.util.List<String[]> internalModules = new java.util.ArrayList<>();
         for (com.tacticalwargame.ship.ShipModelDef.InternalModule module : model.getInternalModules()) {
             internalModules.add(new String[]{module.getType(),
-                    String.valueOf(module.getFrom()), String.valueOf(module.getTo())});
+                    String.valueOf(module.getFrom()), String.valueOf(module.getTo()),
+                    String.valueOf(module.getHeightFrom()), String.valueOf(module.getHeightTo())});
         }
         ship.setInternalModules(internalModules);
         if (model.getCitadelEnd() > model.getCitadelStart()) {
@@ -1205,8 +1206,13 @@ public class BattleInstance {
         double burstX = shell.getImpactX() + shellDirX * burstTravel;
         double burstY = shell.getImpactY() + shellDirY * burstTravel;
         double burstAlong = target.alongFraction(burstX, burstY);
-        int entryModule = canHitInternal ? target.internalModuleIndexAt(alongForHit) : -1;
-        int burstModule = canHitInternal && !overpen ? target.internalModuleIndexAt(burstAlong) : -1;
+        double tanFallForModules = Math.tan(Math.toRadians(Math.min(85.0D,
+                Math.max(0.0D, fallAngle))));
+        double burstHeight = shell.getEntryHeight() - tanFallForModules * burstTravel;
+        int entryModule = canHitInternal
+                ? target.internalModuleIndexAt(alongForHit, shell.getEntryHeight()) : -1;
+        int burstModule = canHitInternal && !overpen
+                ? target.internalModuleIndexAt(burstAlong, burstHeight) : -1;
         int internalIndex = overpen ? entryModule : burstModule;
         String internalType = internalIndex >= 0
                 ? target.getInternalModules().get(internalIndex)[0] : null;
@@ -1335,14 +1341,39 @@ public class BattleInstance {
         boolean anyDetonation = false;
         if (deckHit || shell.getEntryHeight() <= target.getDeckHeight() + 0.01D) {
             if (pen.penetrated()) {
-                // 路径上的模块
+                // 路径上的模块（沿舰长 + 弹道高度同时匹配）
+                double pathEndTravel = overpen ? chord : burstTravel;
+                double endAlongForModule = overpen
+                        ? target.alongFraction(shell.getImpactX() + shellDirX * chord,
+                                shell.getImpactY() + shellDirY * chord)
+                        : burstAlong;
+                double alongPerMeter = (endAlongForModule - alongForHit) / Math.max(0.001D, chord);
                 for (int mi = 0; mi < target.getInternalModules().size(); mi++) {
-                    double from = Double.parseDouble(target.getInternalModules().get(mi)[1]);
-                    double to = Double.parseDouble(target.getInternalModules().get(mi)[2]);
-                    if (to < pathLo || from > pathHi) {
+                    String[] mm = target.getInternalModules().get(mi);
+                    double from = Double.parseDouble(mm[1]);
+                    double to = Double.parseDouble(mm[2]);
+                    double modHFrom = mm.length >= 5 ? Double.parseDouble(mm[3]) : -1000.0D;
+                    double modHTo = mm.length >= 5 ? Double.parseDouble(mm[4]) : 1000.0D;
+                    double sLo = 0.0D, sHi = pathEndTravel;
+                    if (Math.abs(alongPerMeter) < 1.0E-9D) {
+                        if (alongForHit < from || alongForHit > to) {
+                            continue;
+                        }
+                    } else {
+                        double sA = (from - alongForHit) / alongPerMeter;
+                        double sB = (to - alongForHit) / alongPerMeter;
+                        sLo = Math.max(sLo, Math.min(sA, sB));
+                        sHi = Math.min(sHi, Math.max(sA, sB));
+                        if (sHi < sLo - 1.0E-6D) {
+                            continue;
+                        }
+                    }
+                    double hLo = shell.getEntryHeight() - tanFallForModules * sHi;
+                    double hHi = shell.getEntryHeight() - tanFallForModules * sLo;
+                    if (hHi < modHFrom || hLo > modHTo) {
                         continue;
                     }
-                    double dmg = overpen ? moduleKinetic : moduleKinetic;
+                    double dmg = moduleKinetic;
                     if (anyDetonation |= target.damageInternalModule(mi, dmg, this.ticks)) {
                         this.logTo(shell.getOwnerId(), "[殉爆] " + target.getDisplayName() + " 弹药库殉爆，被击沉！");
                     }

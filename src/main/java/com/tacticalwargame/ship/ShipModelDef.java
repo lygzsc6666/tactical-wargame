@@ -48,10 +48,15 @@ public class ShipModelDef {
         private String type = "engine";
         private double from = 0.0D;
         private double to = 0.0D;
+        /** 内构高度范围（水线以上米，负数为水线以下）；缺省视为全高。 */
+        private double heightFrom = -1000.0D;
+        private double heightTo = 1000.0D;
 
         public String getType() { return this.type; }
         public double getFrom() { return this.from; }
         public double getTo() { return this.to; }
+        public double getHeightFrom() { return this.heightFrom; }
+        public double getHeightTo() { return this.heightTo; }
     }
 
     private java.util.List<InternalModule> internalModules = new java.util.ArrayList<>();

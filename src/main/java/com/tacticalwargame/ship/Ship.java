@@ -214,7 +214,7 @@ public class Ship {
         }
     }
 
-    /** 每项：{type, from, to}。 */
+    /** 每项：{type, from, to, heightFrom, heightTo}（旧数据可只有前三项）。 */
     public java.util.List<String[]> getInternalModules() {
         return this.internalModules;
     }
@@ -225,6 +225,21 @@ public class Ship {
             double from = Double.parseDouble(m[1]);
             double to = Double.parseDouble(m[2]);
             if (along >= from && along <= to) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** 沿舰长 + 高度同时匹配内构模块。 */
+    public int internalModuleIndexAt(double along, double height) {
+        for (int i = 0; i < this.internalModules.size(); i++) {
+            String[] m = this.internalModules.get(i);
+            double from = Double.parseDouble(m[1]);
+            double to = Double.parseDouble(m[2]);
+            double heightFrom = m.length >= 5 ? Double.parseDouble(m[3]) : -1000.0D;
+            double heightTo = m.length >= 5 ? Double.parseDouble(m[4]) : 1000.0D;
+            if (along >= from && along <= to && height >= heightFrom && height <= heightTo) {
                 return i;
             }
         }
