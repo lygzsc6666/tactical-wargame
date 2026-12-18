@@ -412,7 +412,11 @@ public class Ship {
         return 0.2D + 0.8D * Math.max(0.0D, Math.min(1.0D, frac));
     }
 
-    /** 完好炮塔比例，用于缩减齐射规模。 */
+    public int getTurretCount() {
+        return this.turretHp.size();
+    }
+
+    /** 完好炮塔比例，用于显示/兼容；主炮齐射现在按单座炮塔逐座过滤。 */
     public double getTurretCombatFactor() {
         if (this.turretPositions.isEmpty()) {
             return 1.0D;

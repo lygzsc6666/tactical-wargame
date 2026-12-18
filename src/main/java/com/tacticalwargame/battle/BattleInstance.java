@@ -1935,9 +1935,7 @@ public class BattleInstance {
             }
 
             int salvo = Math.max(1, profile.salvoCount());
-            if (!profile.isTorpedo()) {
-                salvo = Math.max(1, (int) Math.round(salvo * attacker.getTurretCombatFactor()));
-            }
+            // 主炮塔逐座过滤已在 resolveWeapon 内完成，这里不再按整体比例缩减
             java.util.List<double[]> tubeStarts = new java.util.ArrayList<>();
             if (profile.isTorpedo()) {
                 double torpH = Math.toRadians(attacker.getHeading());
@@ -2116,9 +2114,30 @@ public class BattleInstance {
         boolean torpedo = type == FireWeaponType.TORPEDO;
         WeaponProfile first = null;
         int totalSalvo = 0;
+        // 主炮塔逐座生效：找出主炮武器 id（型号首门非鱼雷武器），按座次对应 turretHp
+        String mainWeaponId = null;
+        ShipModelDef shipModel = ShipCatalog.getModel(ship.getModelId());
+        if (shipModel != null) {
+            for (com.tacticalwargame.ship.WeaponMount wm : shipModel.getWeapons()) {
+                com.tacticalwargame.core.combat.WeaponProfile base = WeaponCatalog.get(wm.getId());
+                if (base != null && !base.isTorpedo()) {
+                    mainWeaponId = wm.getId();
+                    break;
+                }
+            }
+        }
+        int turretIdx = 0;
         for (WeaponProfile candidate : LoadoutResolver.resolve(ship.getModelId())) {
             if (candidate.isTorpedo() != torpedo) {
                 continue;
+            }
+            if (!torpedo && mainWeaponId != null && mainWeaponId.equals(candidate.id())
+                    && turretIdx < ship.getTurretCount()) {
+                boolean aliveTurret = ship.getTurretHp(turretIdx) > 0.0D;
+                turretIdx++;
+                if (!aliveTurret) {
+                    continue;
+                }
             }
             if (first == null) {
                 first = candidate;
