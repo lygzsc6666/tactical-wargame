@@ -1648,13 +1648,16 @@ public class BattleInstance {
                         -(centerY - attacker.getPosY())));
                 double rel = ((aimDeg - attacker.getHeading()) % 360.0D + 540.0D) % 360.0D - 180.0D;
                 java.util.List<double[]> eligibleMounts = new java.util.ArrayList<>();
-                for (double[] mount : attacker.getTorpedoMounts()) {
+                for (int mi = 0; mi < attacker.getTorpedoMounts().size(); mi++) {
+                    double[] mount = attacker.getTorpedoMounts().get(mi);
                     double arcFrom = mount[3], arcTo = mount[4];
                     boolean inArc = arcFrom <= arcTo
                             ? (rel >= arcFrom && rel <= arcTo)
                             : (rel >= arcFrom || rel <= arcTo);
                     if (inArc) {
-                        eligibleMounts.add(mount);
+                        double[] copy = java.util.Arrays.copyOf(mount, 6);
+                        copy[5] = mi;
+                        eligibleMounts.add(copy);
                     }
                 }
                 int eligibleCount = eligibleMounts.size();
@@ -1665,10 +1668,12 @@ public class BattleInstance {
                     double mx = attacker.getPosX() + torpFX * along + torpBX * lat;
                     double my = attacker.getPosY() + torpFY * along + torpBY * lat;
                     int tubes = Math.max(1, (int) Math.round(mount[2]));
+                    int originalMount = (int) mount[5];
+                    double mountAngle = attacker.getTorpedoAngle(originalMount);
                     for (int ti = 0; ti < tubes; ti++) {
                         double off = (ti - (tubes - 1) / 2.0D) * 1.2D;
                         tubeStarts.add(new double[]{mx + torpBX * off, my + torpBY * off,
-                                ti, tubes, em, eligibleCount});
+                                ti, tubes, em, eligibleCount, originalMount, mountAngle});
                     }
                 }
                 if (tubeStarts.isEmpty()) {
@@ -1687,6 +1692,7 @@ public class BattleInstance {
             this.salvos.put(salvoId, salvoTracker);
 
             int predictedTicks = CombatMath.ballisticFlightTicks(profile, distanceToCenter);
+            java.util.Set<Integer> usedTorpMounts = new java.util.HashSet<>();
 
             for (int i = 0; i < salvo; i++) {
                 double u = this.random.nextDouble();
@@ -1717,18 +1723,17 @@ public class BattleInstance {
                     }
                     double startX = attacker.getPosX();
                     double startY = attacker.getPosY();
-                    double tubeIdx = 0.0D, tubeCnt = 1.0D, mountIdx = 0.0D, mountCnt = 1.0D;
+                    double tubeIdx = 0.0D, tubeCnt = 1.0D;
+                    double torpSpreadDeg = 0.0D;
                     if (i < tubeStarts.size()) {
                         startX = tubeStarts.get(i)[0];
                         startY = tubeStarts.get(i)[1];
                         tubeIdx = tubeStarts.get(i)[2];
                         tubeCnt = tubeStarts.get(i)[3];
-                        mountIdx = tubeStarts.get(i)[4];
-                        mountCnt = tubeStarts.get(i)[5];
+                        torpSpreadDeg = tubeStarts.get(i)[7];
+                        usedTorpMounts.add((int) tubeStarts.get(i)[6]);
                     }
                     double baseAng = Math.toDegrees(Math.atan2(dirX, -dirY));
-                    double torpSpreadDeg = (tubeIdx - (tubeCnt - 1.0D) * 0.5D) * 0.15D
-                            + (mountIdx - (mountCnt - 1.0D) * 0.5D) * 0.5D;
                     double spreadRad = Math.toRadians(baseAng + torpSpreadDeg);
                     double dirLen0 = Math.hypot(dirX, dirY);
                     dirX = Math.sin(spreadRad) * dirLen0;
@@ -1769,6 +1774,14 @@ public class BattleInstance {
                 }
                 this.shells.add(shell);
                 spawned.add(shell);
+            }
+            if (!usedTorpMounts.isEmpty()) {
+                for (Integer tmi : usedTorpMounts) {
+                    double oldAngle = attacker.getTorpedoAngle(tmi);
+                    double delta = (this.random.nextDouble() * 2.0D - 1.0D) * 0.6D;
+                    attacker.setTorpedoAngle(tmi,
+                            Math.max(-1.5D, Math.min(1.5D, oldAngle + delta)));
+                }
             }
             fired.add(attacker.getId());
 

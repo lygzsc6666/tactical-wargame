@@ -45,6 +45,7 @@ public class Ship {
     private double beamWidth = 0.0D;
     private double draft = 4.0D;
     private java.util.List<double[]> torpedoMounts = new java.util.ArrayList<>();
+    private double[] torpedoAngles = new double[0];
     private double deckHeight = 4.0D;
     private double turretHeight = 2.5D;
     private double ctHeight = 3.0D;
@@ -517,6 +518,21 @@ public class Ship {
 
     public void setTorpedoMounts(java.util.List<double[]> mounts) {
         this.torpedoMounts = mounts == null ? new java.util.ArrayList<>() : mounts;
+        this.torpedoAngles = new double[this.torpedoMounts.size()];
+        for (int i = 0; i < this.torpedoAngles.length; i++) {
+            this.torpedoAngles[i] = (((this.id * 37L + i * 53L) % 101L) / 100.0D - 0.5D) * 1.0D;
+        }
+    }
+
+    public double getTorpedoAngle(int mountIndex) {
+        return mountIndex >= 0 && mountIndex < this.torpedoAngles.length
+                ? this.torpedoAngles[mountIndex] : 0.0D;
+    }
+
+    public void setTorpedoAngle(int mountIndex, double angleDeg) {
+        if (mountIndex >= 0 && mountIndex < this.torpedoAngles.length) {
+            this.torpedoAngles[mountIndex] = angleDeg;
+        }
     }
 
     /** 每项：{x 比例, y 半宽比例, 管数, arcFrom, arcTo}。 */
