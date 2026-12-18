@@ -1059,6 +1059,86 @@ public class BattleInstance {
                 pen = new CombatMath.Penetration(penetrated, partial, ricochet, total, effective);
             }
         }
+        // 横向舱壁：从装甲盒/弹药库区外侧沿舰长方向穿入时，先判定端面装甲
+        if (!deckHit) {
+            double bdx = shell.getWaterX() - shell.getStartX();
+            double bdy = shell.getWaterY() - shell.getStartY();
+            double bl = Math.max(1.0E-6D, Math.hypot(bdx, bdy));
+            bdx /= bl;
+            bdy /= bl;
+            double bChord = com.tacticalwargame.map.MapGeometry.pathThroughHull(
+                    target, shell.getImpactX(), shell.getImpactY(), bdx, bdy);
+            if (bChord > 0.5D) {
+                double exitT = target.alongFraction(
+                        shell.getImpactX() + bdx * bChord, shell.getImpactY() + bdy * bChord);
+                double entryT = alongForHit;
+                boolean towardStern = exitT > entryT;
+                double bestDist = Double.MAX_VALUE;
+                double bestArmor = 0.0D;
+                double bestIncline = 0.0D;
+                java.util.List<double[]> bulkZones = new java.util.ArrayList<>();
+                if (target.getCitadelEnd() > target.getCitadelStart() && target.getBeltArmor() > 0.0D) {
+                    bulkZones.add(new double[]{target.getCitadelStart(), target.getCitadelEnd(),
+                            target.getBeltArmor(), target.getBeltIncline()});
+                }
+                for (double[] mz : target.getMagazineArmorZones()) {
+                    if (mz[2] > 0.0D) {
+                        bulkZones.add(new double[]{mz[0], mz[1], mz[2], mz[3]});
+                    }
+                }
+                // 核心内构（弹药库/动力/锅炉）：没有单独舱壁数据时，端面按主带厚度兜底
+                String[] coreTypes = new String[]{"magazine", "engine", "boiler"};
+                for (String[] module : target.getInternalModules()) {
+                    boolean core = false;
+                    for (String ct : coreTypes) {
+                        if (ct.equals(module[0])) {
+                            core = true;
+                            break;
+                        }
+                    }
+                    if (!core || target.getBeltArmor() <= 0.0D) {
+                        continue;
+                    }
+                    bulkZones.add(new double[]{Double.parseDouble(module[1]),
+                            Double.parseDouble(module[2]), target.getBeltArmor(), target.getBeltIncline()});
+                }
+                for (double[] zone : bulkZones) {
+                    double boundary = -1.0D;
+                    if (towardStern) {
+                        if (entryT < zone[0] - 1.0E-4D && exitT >= zone[0] - 1.0E-4D) {
+                            boundary = zone[0];
+                        }
+                    } else if (entryT > zone[1] + 1.0E-4D && exitT <= zone[1] + 1.0E-4D) {
+                        boundary = zone[1];
+                    }
+                    if (boundary < 0.0D) {
+                        continue;
+                    }
+                    double dist = Math.abs(boundary - entryT);
+                    if (dist < bestDist) {
+                        bestDist = dist;
+                        bestArmor = zone[2];
+                        bestIncline = zone[3];
+                    }
+                }
+                if (bestArmor > 0.0D && bestDist < Double.MAX_VALUE) {
+                    double shipHRad = Math.toRadians(target.getHeading());
+                    double shipFwdX = Math.sin(shipHRad);
+                    double shipFwdY = -Math.cos(shipHRad);
+                    double longCos = Math.abs(bdx * shipFwdX + bdy * shipFwdY);
+                    longCos = Math.max(0.0D, Math.min(1.0D, longCos));
+                    double longAngle = Math.toDegrees(Math.acos(longCos));
+                    double bulkEff = bestArmor * target.getArmorFactor()
+                            / Math.cos(Math.toRadians(Math.min(85.0D, longAngle + bestIncline)));
+                    if (pen.penMm() < bulkEff) {
+                        boolean bulkPartial = pen.penMm() >= bulkEff * 0.7D;
+                        pen = new CombatMath.Penetration(false, bulkPartial, false, pen.penMm(), bulkEff);
+                        armorMm = bestArmor;
+                        aspect = "舱壁";
+                    }
+                }
+            }
+        }
         // 多层水平装甲：逐层消耗穿深
         if (deckHit && protectedForDeck && !target.getDeckLayers().isEmpty()) {
             double remaining = pen.penMm();
